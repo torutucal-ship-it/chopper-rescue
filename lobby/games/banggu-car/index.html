@@ -219,6 +219,7 @@
     .chev-left { left: 7px; top: 50%; transform: translateY(-50%); }
     .chev-right { right: 7px; top: 50%; transform: translateY(-50%); }
     .chev.lit { opacity: 1; color: #fff8e0; text-shadow: 0 0 8px #ffd43b, 0 0 3px #ffd43b; }
+    .chev.soft { opacity: 0.82; color: #ffe6a6; text-shadow: 0 0 5px rgba(255, 212, 59, 0.6); }
     .lever-knob {
       position: absolute;
       left: 50%;
@@ -677,7 +678,15 @@ body > .app{height:calc(100dvh - 38px);}
   const FLAG_VALUE = 100;
   const STUN_BONUS = 100;
   const STAGE_BONUS = 500;
-  const LEVER_DEADZONE = 8;
+  const LEVER_DEADZONE = 10;   // 넉넉하고 반응 좋은 데드존(px)
+  const DIAG_MIN = 9;          // 보조 축 최소 크기(px) — 이 이상이면 대각선 의도
+  const DIAG_RATIO = 0.42;     // 보조 축/주 축 비율 → 대각선 존 진입
+  const DIAG_TIE_RATIO = 0.72; // 거의 45° 동점 → 새 축(꺾기) 우선
+  const WALL_SLIDE_RATIO = 0.26; // 벽에 막혔을 때 더 너그러운 대각선 허용(wall slide)
+  const CORNER_SNAP_WINDOW = 0.38; // 셀 중심을 지난 뒤에도 꺾을 수 있는 유예(타일 38%)
+  const PRE_TURN_LOOKAHEAD = 3; // 코너 선입력 예약 거리(칸)
+  const SNAP_ANIM_TIME = 0.11;  // 코너 스냅 시각 보정(초)
+  const KEY_VEC = 40;           // 키보드 동시 입력을 레버 px 크기로 환산
 
   const BEST_KEY = 'banggu_best';
   const MUTE_KEY = 'banggu_mute';
@@ -898,9 +907,10 @@ body > .app{height:calc(100dvh - 38px);}
   let distFieldCache = null;
   let distFieldKey = '';
 
-  let player = { cx: PLAYER_START.cx, cy: PLAYER_START.cy, dir: { x: 1, y: 0 }, p: 0, queue: [], speed: PLAYER_SPEED, blocked: false };
+  let player = { cx: PLAYER_START.cx, cy: PLAYER_START.cy, dir: { x: 1, y: 0 }, p: 0, queue: [], speed: PLAYER_SPEED, blocked: false, lastTurnKey: -1, snapFrom: null, snapAnim: 0 };
 
-  const lever = { active: false, pointerId: null, cx: 0, cy: 0, radius: 0, lastDirName: null };
+  const lever = { active: false, pointerId: null, cx: 0, cy: 0, radius: 0, lastDirName: null, vx: 0, vy: 0 };
+  const keysHeld = new Set(); // 방향키/WASD 동시 입력 추적
 
   const view = { size: 0, dpr: 1, radar: null };
   let bgCanvas = null;
@@ -1113,7 +1123,8 @@ body > .app{height:calc(100dvh - 38px);}
     player = {
       cx: PLAYER_START.cx, cy: PLAYER_START.cy,
       dir: { x: 1, y: 0 }, p: 0, queue: [],
-      speed: PLAYER_SPEED, blocked: false
+      speed: PLAYER_SPEED, blocked: false,
+      lastTurnKey: -1, snapFrom: null, snapAnim: 0
     };
 
     // 4) 적 차: 출발선에서 부릉부릉 대기 (2초 유예)
@@ -1193,14 +1204,23 @@ body > .app{height:calc(100dvh - 38px);}
   }
 
   function playerChooseDir(car, cx, cy) {
-    for (let i = 0; i < car.queue.length; i++) {
-      const q = car.queue[i];
-      if (q.x === car.dir.x && q.y === car.dir.y) { car.queue.splice(0, i + 1); break; }
-      if (isPassable(cx + q.x, cy + q.y)) {
-        car.dir = { x: q.x, y: q.y };
-        car.queue.splice(0, i + 1);
-        haptic(4);
-        break;
+    // 방금 같은 칸에서 꺾었으면(코너 스냅 직후 등) 그 칸에서 또 꺾지 않는다
+    const justTurnedHere = (car === player) && player.lastTurnKey === keyOf(cx, cy);
+    if (!justTurnedHere) {
+      for (let i = 0; i < car.queue.length; i++) {
+        const q = car.queue[i];
+        if (q.x === car.dir.x && q.y === car.dir.y) { car.queue.splice(0, i + 1); break; }
+        if (isPassable(cx + q.x, cy + q.y)) {
+          car.dir = { x: q.x, y: q.y };
+          car.queue.splice(0, i + 1);
+          if (car === player) {
+            player.lastTurnKey = keyOf(cx, cy);
+            player.snapAnim = 0;
+            player.snapFrom = null;
+          }
+          haptic(4);
+          break;
+        }
       }
     }
     return isPassable(cx + car.dir.x, cy + car.dir.y);
@@ -1218,13 +1238,17 @@ body > .app{height:calc(100dvh - 38px);}
       if (player.p === 0) {
         if (!isPassable(player.cx + dx, player.cy + dy)) return false;
         player.dir = { x: dx, y: dy };
+        player.lastTurnKey = keyOf(player.cx, player.cy);
       } else {
         const nx = player.cx + d.x, ny = player.cy + d.y;
         player.cx = nx; player.cy = ny;
         player.dir = { x: dx, y: dy };
         player.p = 1 - player.p;
+        player.lastTurnKey = keyOf(nx, ny);
       }
       player.queue.length = 0;
+      player.snapAnim = 0;
+      player.snapFrom = null;
       return true;
     }
     const last = player.queue[player.queue.length - 1];
@@ -1232,6 +1256,124 @@ body > .app{height:calc(100dvh - 38px);}
     if (player.queue.length >= 2) player.queue.shift();
     player.queue.push({ x: dx, y: dy });
     return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     스마트 8방향 입력 해석 (레버 대각선 + 키보드 동시 입력 공용)
+     · 대각선이면 '진행 축과 수직인 축(꺾고 싶은 방향)'을 먼저 본다
+     · 코너 선입력 예약 + 셀 중심 38% 유예 코너 스냅(중앙 정렬)
+     · 교차로에서 둘 다 열려 있으면 기울기가 큰 축, 거의 45°면 새 축 우선
+     · 벽에 막혔거나 벽을 긁으면 열린 쪽으로 미끄러지는 wall slide
+     ══════════════════════════════════════════════════════════ */
+  function dirName(d) {
+    if (!d) return null;
+    if (d.x > 0) return 'right';
+    if (d.x < 0) return 'left';
+    if (d.y > 0) return 'down';
+    return 'up';
+  }
+  function passableAt(cx, cy, d) { return isPassable(cx + d.x, cy + d.y); }
+  function playerFacingWall() {
+    return player.p === 0 && !isPassable(player.cx + player.dir.x, player.cy + player.dir.y);
+  }
+  function canTurnNow() {
+    if (player.p > CORNER_SNAP_WINDOW) return false;
+    // 방금 꺾은 칸에서 즉시 반대로 재꺾기(진동) 방지
+    return player.lastTurnKey !== keyOf(player.cx, player.cy);
+  }
+  function perpOpenAhead(d, cx, cy, perp) {
+    for (let i = 1; i <= PRE_TURN_LOOKAHEAD; i++) {
+      const qx = cx + d.x * i, qy = cy + d.y * i;
+      if (!isPassable(qx, qy)) return false; // 복도가 끝나는 벽
+      if (isPassable(qx + perp.x, qy + perp.y)) return true;
+    }
+    return false;
+  }
+
+  function turnPlayerNow(t, name, otherName, isDiag) {
+    const cellKey = keyOf(player.cx, player.cy);
+    const snap = player.p > 0;
+    if (snap) {
+      // 코너 입구 중심으로 부드럽게 중앙 정렬 (그리기에서 보간)
+      const from = carPos(player);
+      player.snapFrom = { x: from.x, y: from.y };
+      player.snapAnim = SNAP_ANIM_TIME;
+      player.p = 0;
+    }
+    const changed = player.dir.x !== t.x || player.dir.y !== t.y;
+    player.dir = { x: t.x, y: t.y };
+    player.queue.length = 0;
+    player.blocked = false;
+    player.lastTurnKey = cellKey;
+    if (changed) haptic(snap ? 7 : 5);
+    return { dir: t, chosenName: name, otherName: otherName || null, diag: !!isDiag, turned: changed, snapped: snap, queued: false };
+  }
+
+  function applyCardinalIntent(t, name, otherName, isDiag) {
+    if (!t) return null;
+    const d = player.dir;
+    if (t.x === d.x && t.y === d.y) {
+      if (player.queue.length) player.queue.length = 0; // 직진 의도 → 예약 취소
+      return { dir: t, chosenName: name, otherName: otherName || null, diag: !!isDiag, straight: true, queued: false };
+    }
+    if (t.x === -d.x && t.y === -d.y) {
+      const ok = queueDir(t.x, t.y); // 180° 반전
+      if (ok) haptic(6);
+      return { dir: t, chosenName: name, otherName: otherName || null, diag: !!isDiag, reversed: ok, queued: false };
+    }
+    if (canTurnNow() && passableAt(player.cx, player.cy, t)) {
+      return turnPlayerNow(t, name, otherName, isDiag);
+    }
+    const ok = queueDir(t.x, t.y);
+    if (ok) haptic(5);
+    return { dir: t, chosenName: name, otherName: otherName || null, diag: !!isDiag, queued: ok };
+  }
+
+  function applySmartInput(vx, vy) {
+    if (gameState !== 'playing' || shareOpen) return null;
+    if (Math.hypot(vx, vy) < LEVER_DEADZONE) return null;
+    const ax = Math.abs(vx), ay = Math.abs(vy);
+    const major = Math.max(ax, ay), minor = Math.min(ax, ay);
+    const hDir = ax > 0.01 ? { x: vx > 0 ? 1 : -1, y: 0 } : null;
+    const vDir = ay > 0.01 ? { x: 0, y: vy > 0 ? 1 : -1 } : null;
+    const d = player.dir;
+    const facingWall = playerFacingWall();
+    const diag = !!hDir && !!vDir && minor >= DIAG_MIN &&
+      (minor >= major * DIAG_RATIO || (facingWall && minor >= major * WALL_SLIDE_RATIO));
+
+    if (!diag) {
+      const t = ax >= ay ? hDir : vDir;
+      return applyCardinalIntent(t, dirName(t), null, false);
+    }
+
+    const horizTravel = d.x !== 0;
+    const perp = horizTravel ? vDir : hDir;          // 진행 축과 수직 = 꺾고 싶은 방향
+    const along = horizTravel ? hDir : vDir;         // 진행 축(직진·역주행)
+    const perpName = dirName(perp), alongName = dirName(along);
+    const openPerpHere = passableAt(player.cx, player.cy, perp);
+    const openAlongHere = passableAt(player.cx, player.cy, along);
+    const perpTilt = horizTravel ? ay : ax;
+    const alongTilt = horizTravel ? ax : ay;
+    const tiePrefersPerp = perpTilt >= alongTilt * DIAG_TIE_RATIO;
+
+    // 1) 지금 꺾을 수 있는 자리(중심 또는 38% 유예)에서 수직 축이 열려 있으면
+    if (canTurnNow() && openPerpHere) {
+      // 둘 다 열려 있으면(교차로·정지) 기울기가 큰 축 — 거의 45°면 새 축(perp) 우선
+      if (facingWall || !openAlongHere || tiePrefersPerp) {
+        return turnPlayerNow(perp, perpName, alongName, true);
+      }
+      return applyCardinalIntent(along, alongName, perpName, true);
+    }
+
+    // 2) 수직 축이 곧 열리면 미리 예약 (벽 모서리 전 코너 선입력 버퍼)
+    if (perpOpenAhead(d, player.cx, player.cy, perp)) {
+      const ok = queueDir(perp.x, perp.y);
+      if (ok) haptic(5);
+      return { dir: perp, chosenName: perpName, otherName: alongName, diag: true, queued: ok };
+    }
+
+    // 3) 수직 축이 막혀 있으면 wall slide — 열린 진행 축으로 자연스럽게 미끄러짐
+    return applyCardinalIntent(along, alongName, perpName, true);
   }
 
   /* ── 적 차 AI ── */
@@ -1408,6 +1550,9 @@ body > .app{height:calc(100dvh - 38px);}
     player.p = 0;
     player.queue.length = 0;
     player.blocked = false;
+    player.lastTurnKey = -1;
+    player.snapAnim = 0;
+    player.snapFrom = null;
     // 적에서 멀어지는 방향으로 출발
     const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
     let bestDir = { x: 1, y: 0 };
@@ -1480,6 +1625,7 @@ body > .app{height:calc(100dvh - 38px);}
   function startRun() {
     try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
     ensureAudioUnlocked();
+    keysHeld.clear();
     Sound.play('start');
     stage = 1;
     score = 0;
@@ -1496,6 +1642,7 @@ body > .app{height:calc(100dvh - 38px);}
 
   function nextStage() {
     if (gameState !== 'clear') return;
+    keysHeld.clear();
     Sound.play('start');
     setupStage(stage + 1);
     gameState = 'playing';
@@ -1519,6 +1666,7 @@ body > .app{height:calc(100dvh - 38px);}
   }
 
   function gameOver() {
+    keysHeld.clear();
     gameState = 'gameover';
     saveBest();
     try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
@@ -1539,6 +1687,17 @@ body > .app{height:calc(100dvh - 38px);}
     if (invuln > 0) invuln = Math.max(0, invuln - dt);
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
     if (graceTimer > 0) graceTimer = Math.max(0, graceTimer - dt);
+    if (player.snapAnim > 0) player.snapAnim = Math.max(0, player.snapAnim - dt);
+
+    // 스마트 8방향 입력: 레버 대각선·키보드 동시 입력을 매 프레임 해석
+    // (코너 선입력 예약 · 38% 유예 코너 스냅 · wall slide)
+    if (lever.active) {
+      const res = applySmartInput(lever.vx, lever.vy);
+      paintChev(res ? res.chosenName : null, res ? res.otherName : null);
+    } else if (keysHeld.size) {
+      const kv = keyboardVector();
+      if (kv.x !== 0 || kv.y !== 0) applySmartInput(kv.x * KEY_VEC, kv.y * KEY_VEC);
+    }
 
     // 연료 소모
     const drain = 0.65 + Math.min(stage - 1, 5) * 0.05;
@@ -1894,8 +2053,16 @@ body > .app{height:calc(100dvh - 38px);}
 
   function drawPlayer() {
     const p = carPos(player);
+    let dx = p.x, dy = p.y;
+    if (player.snapAnim > 0 && player.snapFrom) {
+      // 코너 스냅 시 부드럽게 중앙 정렬되는 시각 보정
+      const e = Math.min(1, player.snapAnim / SNAP_ANIM_TIME);
+      const k = e * e * (3 - 2 * e);
+      dx = p.x + (player.snapFrom.x - p.x) * k;
+      dy = p.y + (player.snapFrom.y - p.y) * k;
+    }
     ctx.save();
-    ctx.translate(p.x, p.y);
+    ctx.translate(dx, dy);
     ctx.rotate(Math.atan2(player.dir.y, player.dir.x));
     if (player.blocked) ctx.translate(Math.sin(timeSec * 42) * 0.02, 0);
     ctx.globalAlpha = (invuln > 0 && Math.floor(timeSec * 14) % 2 === 0) ? 0.55 : 1;
@@ -1907,10 +2074,10 @@ body > .app{height:calc(100dvh - 38px);}
       ctx.strokeStyle = '#8fe3ff';
       ctx.lineWidth = 0.06;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 0.44 + Math.sin(timeSec * 10) * 0.03, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 0.44 + Math.sin(timeSec * 10) * 0.03, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = 'rgba(140,225,255,0.14)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 0.44, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dx, dy, 0.44, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
@@ -2140,20 +2307,24 @@ body > .app{height:calc(100dvh - 38px);}
 
   /* ── 레버 입력 ── */
   let chevFlashTimer = null;
-  function setChev(name) {
-    const map = { up: '.chev-up', down: '.chev-down', left: '.chev-left', right: '.chev-right' };
-    for (const k in map) {
-      const el = elLeverBase.querySelector(map[k]);
-      if (el) el.classList.toggle('lit', k === name);
+  const CHEV_SEL = { up: '.chev-up', down: '.chev-down', left: '.chev-left', right: '.chev-right' };
+  function paintChev(primary, secondary) {
+    for (const k in CHEV_SEL) {
+      const el = elLeverBase.querySelector(CHEV_SEL[k]);
+      if (!el) continue;
+      el.classList.toggle('lit', k === primary);
+      el.classList.toggle('soft', !!secondary && k === secondary && k !== primary);
     }
   }
-  function flashChev(name) {
-    setChev(name);
+  function setChev(name) { paintChev(name, null); }
+  function flashChev(primary, secondary) {
+    if (lever.active) return; // 레버를 끄는 동안은 레버 표시가 우선
+    paintChev(primary, secondary || null);
     if (chevFlashTimer !== null) clearTimeout(chevFlashTimer);
     chevFlashTimer = setTimeout(function () {
       chevFlashTimer = null;
-      if (!lever.active) setChev(null);
-    }, 160);
+      if (!lever.active) paintChev(null, null);
+    }, 180);
   }
   function setKnobOffset(ox, oy, dragging) {
     elLeverKnob.style.transform = 'translate(calc(-50% + ' + ox + 'px), calc(-50% + ' + oy + 'px))';
@@ -2164,8 +2335,10 @@ body > .app{height:calc(100dvh - 38px);}
     lever.active = false;
     lever.pointerId = null;
     lever.lastDirName = null;
+    lever.vx = 0;
+    lever.vy = 0;
     setKnobOffset(0, 0, false);
-    setChev(null);
+    paintChev(null, null);
   }
   function leverGeometry() {
     const r = elLeverBase.getBoundingClientRect();
@@ -2180,28 +2353,18 @@ body > .app{height:calc(100dvh - 38px);}
     const dy = cy - lever.cy;
     const dist = Math.hypot(dx, dy);
     if (dist < LEVER_DEADZONE) {
+      lever.vx = 0; lever.vy = 0;
       setKnobOffset(0, 0, true);
-      setChev(null);
+      paintChev(null, null);
       lever.lastDirName = null;
       return;
     }
     const clamped = Math.min(dist, lever.radius);
     setKnobOffset((dx / dist) * clamped, (dy / dist) * clamped, true);
-
-    // 45° 4방향 스냅: 더 크게 움직인 축이 방향 결정
-    let nx = 0, ny = 0, name;
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      nx = dx > 0 ? 1 : -1;
-      name = nx > 0 ? 'right' : 'left';
-    } else {
-      ny = dy > 0 ? 1 : -1;
-      name = ny > 0 ? 'down' : 'up';
-    }
-    setChev(name);
-    if (name !== lever.lastDirName) {
-      lever.lastDirName = name;
-      if (queueDir(nx, ny)) haptic(6);
-    }
+    lever.vx = dx; lever.vy = dy;
+    // 스마트 8방향 해석: 선택된 방향은 밝게, 같이 들어온 다른 축은 살짝 점등
+    const res = applySmartInput(dx, dy);
+    paintChev(res ? res.chosenName : null, res ? res.otherName : null);
   }
 
   elLeverBase.addEventListener('pointerdown', function (e) {
@@ -2235,7 +2398,21 @@ body > .app{height:calc(100dvh - 38px);}
     if (lever.active) resetLever();
   });
 
-  /* ── 키보드 (WASD / 방향키 / Space) ── */
+  /* ── 키보드 (WASD / 방향키 / Space) — 두 방향키 동시 입력도 같은 스마트 대각선 판정 ── */
+  const KEY_DIR_MAP = {
+    arrowup: 'up', w: 'up',
+    arrowdown: 'down', s: 'down',
+    arrowleft: 'left', a: 'left',
+    arrowright: 'right', d: 'right'
+  };
+  function keyboardVector() {
+    let x = 0, y = 0;
+    if (keysHeld.has('left')) x -= 1;
+    if (keysHeld.has('right')) x += 1;
+    if (keysHeld.has('up')) y -= 1;
+    if (keysHeld.has('down')) y += 1;
+    return { x: x, y: y };
+  }
   window.addEventListener('keydown', function (e) {
     const k = (e.key || '').toLowerCase();
     if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') e.preventDefault();
@@ -2244,12 +2421,18 @@ body > .app{height:calc(100dvh - 38px);}
     if (gameState === 'gameover' && (k === 'enter' || k === 'r')) { startRun(); return; }
     if (gameState === 'clear' && (k === 'enter' || k === ' ')) { nextStage(); return; }
     if (gameState !== 'playing') return;
-    if (k === 'arrowup' || k === 'w') { if (queueDir(0, -1)) haptic(5); flashChev('up'); }
-    else if (k === 'arrowdown' || k === 's') { if (queueDir(0, 1)) haptic(5); flashChev('down'); }
-    else if (k === 'arrowleft' || k === 'a') { if (queueDir(-1, 0)) haptic(5); flashChev('left'); }
-    else if (k === 'arrowright' || k === 'd') { if (queueDir(1, 0)) haptic(5); flashChev('right'); }
-    else if (k === ' ') { doFart(); }
+    if (KEY_DIR_MAP[k]) {
+      keysHeld.add(KEY_DIR_MAP[k]);
+      const kv = keyboardVector();
+      const res = applySmartInput(kv.x * KEY_VEC, kv.y * KEY_VEC);
+      flashChev(res ? res.chosenName : KEY_DIR_MAP[k], res ? res.otherName : null);
+    } else if (k === ' ') { doFart(); }
   });
+  window.addEventListener('keyup', function (e) {
+    const k = (e.key || '').toLowerCase();
+    if (KEY_DIR_MAP[k]) keysHeld.delete(KEY_DIR_MAP[k]);
+  });
+  window.addEventListener('blur', function () { keysHeld.clear(); });
 
   /* ── 공유 (Web Share → 클립보드 → 수동 복사 textarea 3단 폴백) ── */
   function buildShareText(kind) {
@@ -2424,7 +2607,9 @@ body > .app{height:calc(100dvh - 38px);}
         fartCount: fartCount,
         paused: shareOpen,
         view: { size: view.size, dpr: view.dpr, radar: view.radar },
-        player: { cx: player.cx, cy: player.cy, dir: { x: player.dir.x, y: player.dir.y }, p: player.p, queue: player.queue.length },
+        player: { cx: player.cx, cy: player.cy, dir: { x: player.dir.x, y: player.dir.y }, p: player.p, queue: player.queue.length, queueDirs: player.queue.map(function (q) { return { x: q.x, y: q.y }; }), blocked: player.blocked, lastTurnKey: player.lastTurnKey, snapping: player.snapAnim > 0 },
+        lever: { active: lever.active, vx: lever.vx, vy: lever.vy },
+        keysHeld: Array.from(keysHeld),
         enemyState: enemies.map(function (e) {
           return { cx: e.cx, cy: e.cy, dir: { x: e.dir.x, y: e.dir.y }, p: e.p, waitTimer: e.waitTimer, stunTimer: e.stunTimer, speed: e.speed };
         })
