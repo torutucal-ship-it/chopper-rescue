@@ -491,6 +491,231 @@ body > .app{height:calc(100dvh - 38px);}
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     } catch (e) {}
+    bgmSync(false);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     BGM: original pastel 8-bit chip loop (WebAudio only, 0 files)
+     C major · 122 BPM · 8 bars of 4/4 (32 beats ≈ 15.7 s loop)
+     Voices: round triangle melody + faint sine octave sparkle,
+             bouncy triangle bass, soft eighth-note arpeggio,
+             gentle kick / brush / hat ticks — all under SFX level.
+     ══════════════════════════════════════════════════════════════ */
+  const BGM_BPM = 122;
+  const BGM_TEMPO_WARN = 1.12;        // miss 4/5 warning → slightly faster
+  const BGM_MASTER_VOL = 0.10;        // soft bed so SFX stay clear
+  const BGM_STEPS_PER_BAR = 16;       // sixteenth-note grid
+  const BGM_BARS = 8;
+  const BGM_TOTAL_STEPS = BGM_STEPS_PER_BAR * BGM_BARS; // 128 steps
+  const BGM_LOOKAHEAD = 0.14;         // seconds scheduled ahead
+  const BGM_TICK_MS = 28;
+
+  const BGM_CHORDS = [
+    { bass: 48, triad: [60, 64, 67] }, // bar1 C  : C3 | C4 E4 G4
+    { bass: 45, triad: [57, 60, 64] }, // bar2 Am : A2 | A3 C4 E4
+    { bass: 53, triad: [57, 60, 65] }, // bar3 F  : F3 | A3 C4 F4
+    { bass: 55, triad: [59, 62, 67] }, // bar4 G  : G3 | B3 D4 G4
+    { bass: 48, triad: [60, 64, 67] }, // bar5 C
+    { bass: 45, triad: [57, 60, 64] }, // bar6 Am
+    { bass: 53, triad: [57, 60, 65] }, // bar7 F
+    { bass: 55, triad: [59, 62, 67] }  // bar8 G (half cadence → loops to C)
+  ];
+
+  // melody: per bar [sixteenth-step, midi note, length in steps]
+  const BGM_MELODY = [
+    [[0, 79, 2], [2, 76, 2], [4, 79, 2], [6, 84, 2], [8, 81, 2], [10, 79, 2], [12, 76, 4]],
+    [[0, 81, 2], [2, 76, 2], [4, 72, 2], [6, 76, 2], [8, 79, 2], [10, 76, 2], [12, 72, 4]],
+    [[0, 77, 2], [2, 81, 2], [4, 84, 2], [6, 81, 2], [8, 77, 2], [10, 79, 2], [12, 81, 4]],
+    [[0, 79, 2], [2, 83, 2], [4, 86, 2], [6, 83, 2], [8, 79, 2], [10, 81, 2], [12, 83, 4]],
+    [[0, 76, 2], [2, 79, 2], [4, 84, 2], [6, 88, 2], [8, 86, 2], [10, 84, 2], [12, 79, 4]],
+    [[0, 81, 2], [2, 84, 2], [4, 88, 2], [6, 84, 2], [8, 81, 2], [10, 79, 2], [12, 76, 4]],
+    [[0, 77, 2], [2, 81, 2], [4, 84, 2], [6, 81, 2], [8, 77, 2], [10, 79, 2], [12, 81, 2], [14, 83, 2]],
+    [[0, 79, 2], [2, 83, 2], [4, 86, 2], [6, 83, 2], [8, 79, 2], [10, 81, 2], [12, 83, 2], [14, 81, 2]]
+  ];
+  const BGM_BASS_PATTERN = [[0, 0, 3], [4, 7, 2], [8, 0, 3], [12, 7, 2]]; // [step, interval, len]
+  const BGM_ARP_ORDER = [0, 1, 2, 1]; // eighth-note arp cycle over the triad
+
+  const bgm = {
+    master: null,
+    timer: null,
+    active: false,
+    step: 0,
+    nextTime: 0,
+    notes: 0,
+    lastSd: 0
+  };
+
+  function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function bgmTempoMul() {
+    return (state.phase === 'playing' && state.misses >= MAX_MISS - 1) ? BGM_TEMPO_WARN : 1;
+  }
+  function bgmBpm() { return BGM_BPM * bgmTempoMul(); }
+  function bgmStepDur() { return 60 / (bgmBpm() * 4); } // seconds per sixteenth step
+
+  function bgmEnsureGraph() {
+    if (!audioCtx) return null;
+    if (!bgm.master) {
+      try {
+        bgm.master = audioCtx.createGain();
+        bgm.master.gain.value = 0.0001;
+        bgm.master.connect(audioCtx.destination);
+      } catch (e) { bgm.master = null; }
+    }
+    return bgm.master;
+  }
+
+  function bgmTone(freq, t, dur, type, vol, attack, slideTo) {
+    if (!audioCtx || !bgm.master) return;
+    try {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || 'triangle';
+      o.frequency.setValueAtTime(Math.max(30, freq), t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+      const a = Math.min(attack || 0.008, dur * 0.4);
+      const mid = Math.min(Math.max(a + 0.02, dur * 0.65), Math.max(a + 0.021, dur - 0.01));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + a);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.55), t + mid);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(bgm.master);
+      o.start(t); o.stop(t + dur + 0.04);
+      bgm.notes++;
+    } catch (e) {}
+  }
+
+  function bgmNoise(t, dur, vol, freq, type, q) {
+    if (!audioCtx || !bgm.master) return;
+    try {
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      const f = audioCtx.createBiquadFilter();
+      f.type = type || 'highpass'; f.frequency.value = freq || 6000; f.Q.value = q || 0.8;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(Math.max(0.0002, vol), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(bgm.master);
+      src.start(t);
+      bgm.notes++;
+    } catch (e) {}
+  }
+
+  function bgmScheduleStep(step, t, sd) {
+    if (!bgm.master) return;
+    const bar = Math.floor(step / BGM_STEPS_PER_BAR) % BGM_BARS;
+    const st = step % BGM_STEPS_PER_BAR;
+    const chord = BGM_CHORDS[bar];
+
+    // 1) main melody — round triangle lead + faint octave sparkle
+    const mel = BGM_MELODY[bar];
+    for (let i = 0; i < mel.length; i++) {
+      const n = mel[i];
+      if (n[0] === st) {
+        const f = midiHz(n[1]);
+        const dur = Math.max(0.06, n[2] * sd * 0.92);
+        bgmTone(f, t, dur, 'triangle', 0.55, 0.01);
+        bgmTone(f * 2, t, Math.min(0.08, dur), 'sine', 0.06, 0.004);
+      }
+    }
+
+    // 2) bouncy bass — root / fifth on the quarter notes
+    for (let i = 0; i < BGM_BASS_PATTERN.length; i++) {
+      const b = BGM_BASS_PATTERN[i];
+      if (b[0] === st) {
+        bgmTone(midiHz(chord.bass + b[1]), t, Math.max(0.07, b[2] * sd * 0.8), 'triangle', 0.62, 0.008);
+      }
+    }
+
+    // 3) soft eighth-note arpeggio on chord tones
+    if (st % 2 === 0) {
+      const idx = (st / 2) % 4;
+      const note = chord.triad[BGM_ARP_ORDER[idx]];
+      bgmTone(midiHz(note), t, Math.max(0.05, sd * 1.05), 'triangle', 0.14, 0.005);
+    }
+
+    // 4) light soft percussion
+    if (st === 0 || st === 8) {
+      bgmTone(150, t, 0.11, 'sine', 0.5, 0.005, 46);         // soft kick
+    }
+    if (st === 4 || st === 12) {
+      bgmNoise(t, 0.05, 0.17, 1900, 'bandpass', 1.4);         // soft brush / rim
+      bgmTone(220, t, 0.03, 'triangle', 0.06, 0.003, 170);
+    }
+    if (st === 2 || st === 6 || st === 10 || st === 14) {
+      bgmNoise(t, 0.022, 0.09, 6500, 'highpass', 0.7);        // tiny hat tick
+    }
+  }
+
+  function bgmTick() {
+    if (!bgm.active || !audioCtx || !bgm.master) return;
+    const now = audioCtx.currentTime;
+    if (bgm.nextTime < now - 0.08) bgm.nextTime = now + 0.04; // recover after a stall
+    let guard = 0;
+    while (bgm.nextTime < now + BGM_LOOKAHEAD && guard++ < 16) {
+      const sd = bgmStepDur();
+      bgm.lastSd = sd;
+      bgmScheduleStep(bgm.step, bgm.nextTime, sd);
+      bgm.nextTime += sd;
+      bgm.step = (bgm.step + 1) % BGM_TOTAL_STEPS;
+    }
+  }
+
+  function bgmShouldPlay() {
+    return !!audioCtx && !state.muted && !document.hidden &&
+      (state.phase === 'playing' || state.phase === 'stageclear');
+  }
+
+  function bgmStart(reset) {
+    if (!audioCtx) return false;
+    try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+    if (!bgmEnsureGraph()) return false;
+    if (reset) bgm.step = 0;
+    if (!bgm.active || reset) {
+      const now = audioCtx.currentTime;
+      bgm.active = true;
+      bgm.nextTime = now + 0.08;
+      if (!bgm.timer) bgm.timer = setInterval(bgmTick, BGM_TICK_MS);
+      try {
+        const g = bgm.master.gain;
+        const cur = Math.max(0.0001, g.value);
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(cur, now);
+        g.exponentialRampToValueAtTime(BGM_MASTER_VOL, now + 0.12);
+      } catch (e) {}
+    }
+    bgmTick();
+    return true;
+  }
+
+  function bgmStop(fadeMs) {
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+    const was = bgm.active;
+    bgm.active = false;
+    if (bgm.master && audioCtx) {
+      try {
+        const now = audioCtx.currentTime;
+        const g = bgm.master.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.exponentialRampToValueAtTime(0.0001, now + Math.max(0.02, (fadeMs || 60) / 1000));
+      } catch (e) {}
+    }
+    return was;
+  }
+
+  function bgmSync(reset) {
+    if (bgmShouldPlay()) {
+      bgmStart(reset);
+    } else if (bgm.active || bgm.timer) {
+      bgmStop(80);
+      if (reset) bgm.step = 0;
+    } else if (reset) {
+      bgm.step = 0;
+    }
   }
 
   function tone(freq, delay, dur, type, vol, slideTo) {
@@ -1111,6 +1336,7 @@ body > .app{height:calc(100dvh - 38px);}
     resultOverlay.classList.add('hidden');
     shareModal.classList.add('hidden');
     hideStageBanner(); hideWarn();
+    bgmSync(false);
     titleBest.textContent = '🏆 최고 ' + fmt(state.best) + '점 · 최고 스테이지 ' + state.bestStage;
     updateHUD();
     updateSwapDots();
@@ -1135,6 +1361,7 @@ body > .app{height:calc(100dvh - 38px);}
     pickInitialBubbles();
     updateHUD();
     sfx('ui');
+    bgmSync(true); // fresh game → BGM starts from the top of the loop
   }
 
   function nextStage() {
@@ -1151,6 +1378,7 @@ body > .app{height:calc(100dvh - 38px);}
     }
     pickInitialBubbles();
     updateHUD();
+    bgmSync(false); // keep the loop running across stages
   }
 
   function startStageClear() {
@@ -1184,6 +1412,8 @@ body > .app{height:calc(100dvh - 38px);}
     hideWarn();
     try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.score); } catch (e) {}
     sfx('gameover');
+    bgmStop(320); // fade the BGM out under the game-over jingle
+    bgm.step = 0;
     shakeT = 0.42;
     showResult();
     updateHUD();
@@ -1417,7 +1647,12 @@ body > .app{height:calc(100dvh - 38px);}
     safeSet(KEY_MUTE, state.muted ? '1' : '0');
     muteBtn.textContent = state.muted ? '🔇' : '🔊';
     muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
-    if (!state.muted) sfx('ui');
+    if (state.muted) {
+      bgmStop(40); // immediate silence + scheduler off
+    } else {
+      unlockAudio(); // unlock context + resume BGM from its saved step
+      sfx('ui');
+    }
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -2267,7 +2502,15 @@ body > .app{height:calc(100dvh - 38px);}
   shareCloseBtn.addEventListener('click', function () { shareModal.classList.add('hidden'); });
   shareModal.addEventListener('click', function (e) { if (e.target === shareModal) shareModal.classList.add('hidden'); });
 
-  document.addEventListener('visibilitychange', function () { loopLast = 0; });
+  document.addEventListener('visibilitychange', function () {
+    loopLast = 0;
+    if (document.hidden) {
+      bgmStop(120); // tab hidden → pause the BGM scheduler
+    } else if (audioCtx) {
+      try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+      bgmSync(false); // back to the tab → resume if still playing
+    }
+  });
 
   /* ══════════════════════════════════════════════════════════════
      Debug hooks (used by automated verification)
@@ -2291,6 +2534,8 @@ body > .app{height:calc(100dvh - 38px);}
         current: state.current,
         next: state.next,
         muted: state.muted,
+        bgmPlaying: bgm.active,
+        bgmStep: bgm.step,
         newBest: state.newBest,
         aimAngle: aimAngle,
         aiming: aiming,
@@ -2346,6 +2591,23 @@ body > .app{height:calc(100dvh - 38px);}
     restart: function () { startGame(); return true; },
     home: function () { showTitle(); return true; },
     getShareText: function () { return buildShareText(); },
+    bgm: function () {
+      return {
+        playing: bgm.active,
+        step: bgm.step,
+        totalSteps: BGM_TOTAL_STEPS,
+        bars: BGM_BARS,
+        stepsPerBar: BGM_STEPS_PER_BAR,
+        bpm: Math.round(bgmBpm() * 100) / 100,
+        baseBpm: BGM_BPM,
+        tempoMul: bgmTempoMul(),
+        loopSeconds: Math.round((BGM_TOTAL_STEPS * 60 / (BGM_BPM * 4)) * 100) / 100,
+        notes: bgm.notes,
+        lastStepDur: Math.round((bgm.lastSd || 0) * 100000) / 100000,
+        masterGain: bgm.master ? Number(bgm.master.gain.value.toFixed(4)) : 0,
+        ctxState: audioCtx ? audioCtx.state : 'none'
+      };
+    },
     aimPath: function () {
       const p = computeAimPath();
       return { end: p.end, cell: p.cell, bounces: p.bounces, pts: p.pts.length, dist: Math.hypot(p.end.x - cannonX(), p.end.y - muzzleY()) };
