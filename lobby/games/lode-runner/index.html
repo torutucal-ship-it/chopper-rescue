@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>로드런너 (Lode Runner)</title>
+<style>
+  :root {
+    --bg: #0b0e17;
+    --panel: #141926;
+    --panel-border: #273047;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #fbbf24;
+    --accent: #38bdf8;
+    --danger: #f43f5e;
+    --brick: #c25934;
+    --brick-dark: #8a381d;
+    --btn-bg: #1e293b;
+    --btn-active: #334155;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Galmuri11', 'Pretendard', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100dvh;
+  }
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-family: 'Press Start 2P', 'Galmuri11', monospace;
+  }
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .stat-val {
+    font-size: 13px;
+    color: var(--text);
+  }
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.accent { color: var(--accent); }
+  .hud-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+    font-family: 'Galmuri11', 'Pretendard', sans-serif;
+    cursor: pointer;
+  }
+  .icon-btn:active { background: var(--btn-active); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    background: #05070c;
+    border: 2px solid var(--panel-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 11, 20, 0.84);
+    backdrop-filter: blur(3px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 12px;
+    z-index: 5;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--gold);
+    font-family: 'Press Start 2P', 'Galmuri11', sans-serif;
+    line-height: 1.4;
+  }
+  .overlay p {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    max-width: 320px;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0b0e17;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Galmuri11', 'Pretendard', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+  }
+  .primary-btn:active { transform: scale(0.97); }
+
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+  .stage-pills {
+    display: flex;
+    gap: 5px;
+  }
+  .pill {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: #1e293b;
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding: 6px 4px 2px;
+  }
+  .joystick-wrap {
+    position: relative;
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 72%, #090d16 100%);
+    border: 2px solid #334155;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.65), 0 4px 10px rgba(0,0,0,0.4);
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .joy-dir {
+    position: absolute;
+    font-size: 12px;
+    color: #475569;
+    pointer-events: none;
+    font-weight: 700;
+  }
+  .joy-dir.up { top: 8px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.left { left: 10px; top: 50%; transform: translateY(-50%); }
+  .joy-dir.right { right: 10px; top: 50%; transform: translateY(-50%); }
+  .joy-dir.active { color: #38bdf8; }
+  .joystick-knob {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #0284c7 55%, #0369a1 100%);
+    border: 2px solid #bae6fd;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.55);
+    pointer-events: none;
+    transform: translate(0px, 0px);
+    transition: transform 0.04s linear;
+  }
+  .joystick-knob.dragging {
+    transition: none;
+    background: radial-gradient(circle at 35% 30%, #fde047 0%, #f59e0b 60%, #b45309 100%);
+    border-color: #fef08a;
+  }
+
+  .dig-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .dig-row {
+    display: flex;
+    gap: 10px;
+  }
+  .dig-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #b45309, #92400e);
+    border: 2px solid #f59e0b;
+    color: #fffbeb;
+    font-family: 'Galmuri11', 'Pretendard', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    touch-action: none;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #451a03;
+  }
+  .dig-btn:active, .dig-btn.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #451a03;
+    filter: brightness(1.15);
+  }
+  .hint-line {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .joystick-wrap { width: 172px; height: 172px; }
+    .joystick-knob { width: 68px; height: 68px; }
+    .dig-btn { width: 82px; height: 82px; }
+  }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="stat">
+        <span class="stat-label">STAGE</span>
+        <span class="stat-val accent" id="hudStage">1/5</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">GOLD</span>
+        <span class="stat-val gold" id="hudGold">0/0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-val" id="hudScore">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">LIFE</span>
+        <span class="stat-val" id="hudLife">♥♥♥</span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="btnSound" title="소리">🔊</button>
+      <button class="icon-btn" id="btnRestart" title="스테이지 다시">↻</button>
+    </div>
+  </div>
+
+  <div class="stage-bar">
+    <span id="stageName">1. 입문 금고</span>
+    <div class="stage-pills" id="stagePills"></div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="game" width="660" height="390"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">LODE RUNNER</h2>
+      <p id="ovDesc">금괴를 모두 모으면 맨 위 탈출 사다리가 열려요!<br>좌·우 파기 버튼으로 벽돌을 파서 적을 가두세요.</p>
+      <button class="primary-btn" id="ovBtn">게임 시작</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="joystick-wrap" id="joystick">
+      <span class="joy-dir up" id="jd-up">▲</span>
+      <span class="joy-dir down" id="jd-down">▼</span>
+      <span class="joy-dir left" id="jd-left">◀</span>
+      <span class="joy-dir right" id="jd-right">▶</span>
+      <div class="joystick-knob" id="joyKnob"></div>
+    </div>
+    <div class="dig-pad">
+      <div class="dig-row">
+        <button class="dig-btn" id="digLeft"><span>⛏️</span><span>좌 파기</span></button>
+        <button class="dig-btn" id="digRight"><span>⛏️</span><span>우 파기</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="hint-line">키보드: 방향키/WASD 이동 · Z(좌파기) · X(우파기) · 최고기록 <span id="bestScore">0</span>점</div>
+</div>
+
+<script>
+(() => {
+  const COLS = 22, ROWS = 13, TILE = 30;
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // Tile legend:
+  // '.' empty, '#' brick (diggable), '@' solid steel, 'H' ladder, '-' rope, '$' gold, 'E' exit ladder (hidden until gold==0), 'P' player, 'G' guard
+  const LEVELS = [
+    {
+      name: '1. 입문 금고',
+      map: [
+        '..........E...........',
+        '....$.......G....$....',
+        '###H######..######H###',
+        '...H..............H...',
+        '...H..----$-----..H...',
+        '...H..............H...',
+        '######H#####H#########',
+        '......H.....H.........',
+        '..$...H.....H....$..G.',
+        '####H###..#####H######',
+        '....H..........H......',
+        '..P.H....$.....H......',
+        '@@@@@@@@@@@@@@@@@@@@@@'
+      ]
+    },
+    {
+      name: '2. 밧줄 창고',
+      map: [
+        '...........E..........',
+        '..$............G...$..',
+        '####H####....####H####',
+        '....H............H....',
+        '....H---$----$---H....',
+        '....H............H....',
+        '..#####H######H#####..',
+        '.......H......H.......',
+        '....$..H..G...H..$....',
+        '####H####..####H######',
+        '....H..........H......',
+        '.P..H.....$....H...G..',
+        '@@@@@@@@@@@@@@@@@@@@@@'
+      ]
+    },
+    {
+      name: '3. 지하 미로',
+      map: [
+        '.....E................',
+        '..$.........$......$..',
+        '####H####.####H#######',
+        '....H.........H.......',
+        '----H---$-----H---G...',
+        '....H.........H.......',
+        '##H####H###H######H###',
+        '..H....H...H......H...',
+        '..H....H.$ H..G...H.$.',
+        '..H.####H####.####H###',
+        '..H.....H.........H...',
+        'P.H..$..H.........H..G',
+        '@@@@@@@@@@@@@@@@@@@@@@'
+      ]
+    },
+    {
+      name: '4. 쌍둥이 탑',
+      map: [
+        '..........E...........',
+        '.$.................$..',
+        '###H###......###H###..',
+        '...H............H.....',
+        '...H--$------$--H.....',
+        '...H.......G....H.....',
+        '#####H######H#########',
+        '.....H......H.........',
+        '..$..H..$...H...G..$..',
+        '###H####..####H#######',
+        '...H..........H.......',
+        'P..H..........H....$.G',
+        '@@@@@@@@@@@@@@@@@@@@@@'
+      ]
+    },
+    {
+      name: '5. 최후의 금고',
+      map: [
+        '...........E..........',
+        '.$........$........$..',
+        '###H###.#####.####H###',
+        '...H..............H...',
+        '...H---$--G---$---H...',
+        '...H..............H...',
+        '#####H###H##H###H#####',
+        '.....H...H..H...H.....',
+        '.$...H...H..H.$.H..G..',
+        '####H###.####.###H####',
+        '....H............H....',
+        '.P..H.....$......H...G',
+        '@@@@@@@@@@@@@@@@@@@@@@'
+      ]
+    }
+  ];
+
+  let stageIdx = 0;
+  let score = 0;
+  let lives = 3;
+  let bestScore = parseInt(localStorage.getItem('lode_runner_best_score') || '0', 10);
+  let bestStage = parseInt(localStorage.getItem('lode_runner_best_stage') || '1', 10);
+  let soundOn = true;
+  let audioCtx = null;
+
+  function beep(freq, dur, type = 'square', vol = 0.06) {
+    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  let grid = [];
+  let holes = []; // {x, y, timer, maxTimer}
+  let player = null;
+  let guards = [];
+  let totalGold = 0;
+  let collectedGold = 0;
+  let exitRevealed = false;
+  let gameState = 'title'; // title, playing, cleared, dead, gameover, victory
+  let lastTime = 0;
+  let animTick = 0;
+  let guardGrace = 0;
+
+  const input = { left: false, right: false, up: false, down: false };
+
+  function saveBest() {
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('lode_runner_best_score', String(bestScore));
+    }
+    if (stageIdx + 1 > bestStage) {
+      bestStage = stageIdx + 1;
+      localStorage.setItem('lode_runner_best_stage', String(bestStage));
+    }
+    document.getElementById('bestScore').textContent = bestScore;
+  }
+
+  function buildPills() {
+    const wrap = document.getElementById('stagePills');
+    wrap.innerHTML = '';
+    LEVELS.forEach((_, idx) => {
+      const b = document.createElement('button');
+      b.className = 'pill' + (idx === stageIdx ? ' active' : '');
+      b.textContent = String(idx + 1);
+      b.onclick = () => {
+        stageIdx = idx;
+        lives = 3;
+        loadStage(stageIdx);
+        gameState = 'playing';
+        hideOverlay();
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function loadStage(idx) {
+    const lv = LEVELS[idx];
+    grid = [];
+    holes = [];
+    guards = [];
+    totalGold = 0;
+    collectedGold = 0;
+    exitRevealed = false;
+    guardGrace = 1.0;
+
+    for (let y = 0; y < ROWS; y++) {
+      const row = [];
+      const line = lv.map[y];
+      for (let x = 0; x < COLS; x++) {
+        const ch = line[x] || '.';
+        if (ch === 'P') {
+          player = {
+            x: x * TILE, y: y * TILE,
+            facing: 1,
+            onLadder: false, onRope: false, falling: false,
+            digAnim: 0
+          };
+          row.push('.');
+        } else if (ch === 'G') {
+          guards.push({
+            x: x * TILE, y: y * TILE,
+            spawnX: x * TILE, spawnY: 0,
+            facing: -1,
+            trapped: 0,
+            hasGold: false,
+            aiTimer: 0,
+            moveDir: -1
+          });
+          row.push('.');
+        } else if (ch === '$') {
+          totalGold++;
+          row.push('$');
+        } else {
+          row.push(ch);
+        }
+      }
+      grid.push(row);
+    }
+
+    document.getElementById('stageName').textContent = lv.name;
+    buildPills();
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('hudStage').textContent = `${stageIdx + 1}/${LEVELS.length}`;
+    document.getElementById('hudGold').textContent = `${collectedGold}/${totalGold}`;
+    document.getElementById('hudScore').textContent = score;
+    document.getElementById('hudLife').textContent = '♥'.repeat(Math.max(0, lives)) || '0';
+    document.getElementById('bestScore').textContent = bestScore;
+  }
+
+  function tileAt(gx, gy) {
+    if (gx < 0 || gx >= COLS) return '@';
+    if (gy < 0) return '.';
+    if (gy >= ROWS) return '@';
+    const t = grid[gy][gx];
+    if (t === 'E') return exitRevealed ? 'H' : '.';
+    return t;
+  }
+
+  function isSolid(t) {
+    return t === '#' || t === '@';
+  }
+
+  function isHoleAt(gx, gy) {
+    return holes.some(h => h.x === gx && h.y === gy);
+  }
+
+  function guardInHoleAt(gx, gy) {
+    return guards.some(g => g.trapped > 0 && Math.round(g.x / TILE) === gx && Math.round(g.y / TILE) === gy);
+  }
+
+  function isSupport(gx, gy, forPlayer = true) {
+    const t = tileAt(gx, gy);
+    if (isSolid(t)) return true;
+    if (t === 'H') return true;
+    if (forPlayer && guardInHoleAt(gx, gy)) return true;
+    return false;
+  }
+
+  function dig(dir) {
+    if (gameState !== 'playing') return;
+    const gx = Math.round(player.x / TILE);
+    const gy = Math.round(player.y / TILE);
+    const tx = gx + dir;
+    const ty = gy + 1;
+    if (tx < 0 || tx >= COLS || ty >= ROWS) return;
+    if (tileAt(tx, ty) === '#' && !isSolid(tileAt(tx, ty - 1)) && tileAt(tx, ty - 1) !== 'H') {
+      grid[ty][tx] = '.';
+      holes.push({ x: tx, y: ty, timer: 5.5, maxTimer: 5.5 });
+      player.facing = dir;
+      player.digAnim = 0.22;
+      beep(240, 0.08, 'sawtooth', 0.06);
+      setTimeout(() => beep(160, 0.09, 'sawtooth', 0.05), 50);
+    }
+  }
+
+  function updateHoles(dt) {
+    for (let i = holes.length - 1; i >= 0; i--) {
+      const h = holes[i];
+      h.timer -= dt;
+      if (h.timer <= 0) {
+        grid[h.y][h.x] = '#';
+        // Check if guard is inside -> crush & respawn
+        guards.forEach(g => {
+          const gx = Math.round(g.x / TILE);
+          const gy = Math.round(g.y / TILE);
+          if (gx === h.x && gy === h.y) {
+            score += 150;
+            beep(520, 0.12);
+            g.x = g.spawnX;
+            g.y = 0;
+            g.trapped = 0;
+            if (g.hasGold) {
+              g.hasGold = false;
+            }
+          }
+        });
+        // Check if player is inside -> die
+        const px = Math.round(player.x / TILE);
+        const py = Math.round(player.y / TILE);
+        if (px === h.x && py === h.y) {
+          killPlayer();
+        }
+        holes.splice(i, 1);
+      }
+    }
+  }
+
+  function killPlayer() {
+    if (gameState !== 'playing') return;
+    lives--;
+    beep(180, 0.22, 'sawtooth', 0.08);
+    setTimeout(() => beep(110, 0.3, 'sawtooth', 0.08), 180);
+    updateHUD();
+    if (lives <= 0) {
+      gameState = 'gameover';
+      saveBest();
+      try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+      showOverlay('GAME OVER', `최종 점수: ${score}점\n다시 도전해 볼까요?`, '처음부터 다시');
+    } else {
+      gameState = 'dead';
+      showOverlay('앗! 잡혔어요', `남은 목숨: ${lives}개`, '다시 시도');
+    }
+  }
+
+  function updatePlayer(dt) {
+    if (player.digAnim > 0) player.digAnim -= dt;
+
+    const speed = 135 * dt;
+    const cx = player.x + TILE / 2;
+    const cy = player.y + TILE / 2;
+    const gx = Math.floor(cx / TILE);
+    const gy = Math.floor(cy / TILE);
+    const here = tileAt(gx, gy);
+    const below = tileAt(gx, gy + 1);
+
+    // Find nearby ladder column within 14px for forgiving touch/joystick climbing
+    let ladderGx = null;
+    for (const cand of [gx, Math.floor(player.x / TILE), Math.floor((player.x + TILE - 1) / TILE)]) {
+      if (tileAt(cand, gy) === 'H' && Math.abs(player.x - cand * TILE) <= 14) {
+        ladderGx = cand;
+        break;
+      }
+    }
+    let belowLadderGx = null;
+    for (const cand of [gx, Math.floor(player.x / TILE), Math.floor((player.x + TILE - 1) / TILE)]) {
+      if (tileAt(cand, gy + 1) === 'H' && Math.abs(player.x - cand * TILE) <= 14) {
+        belowLadderGx = cand;
+        break;
+      }
+    }
+
+    const alignedX = Math.abs(player.x - gx * TILE) < 10;
+    const alignedY = Math.abs(player.y - gy * TILE) < 10;
+
+    const onLadder = here === 'H' && alignedX;
+    const onRope = here === '-' && alignedY;
+    const hasFloor = isSupport(gx, gy + 1, true);
+
+    player.onLadder = onLadder;
+    player.onRope = onRope;
+
+    // Gravity
+    if (!onLadder && !onRope && !hasFloor) {
+      player.falling = true;
+      player.x = gx * TILE;
+      player.y += 195 * dt;
+      // Landed?
+      const ngy = Math.floor((player.y + TILE - 1) / TILE);
+      if (isSupport(gx, ngy, true) && player.y >= (ngy - 1) * TILE) {
+        player.y = (ngy - 1) * TILE;
+        player.falling = false;
+      }
+      checkGoldAndExit();
+      return;
+    }
+    player.falling = false;
+
+    // Drop from rope
+    if (onRope && input.down && !input.left && !input.right) {
+      player.y += 8;
+      return;
+    }
+
+    // Vertical movement on ladder (forgiving snap)
+    let movedVert = false;
+    if (input.up && ladderGx !== null) {
+      player.x = ladderGx * TILE;
+      const nextY = player.y - speed;
+      const topTile = tileAt(ladderGx, Math.floor(nextY / TILE));
+      if (!isSolid(topTile)) {
+        player.y = Math.max(0, nextY);
+        movedVert = true;
+      }
+    } else if (input.down && (ladderGx !== null || belowLadderGx !== null)) {
+      const targetGx = ladderGx !== null ? ladderGx : belowLadderGx;
+      player.x = targetGx * TILE;
+      const nextY = player.y + speed;
+      const botTile = tileAt(targetGx, Math.floor((nextY + TILE - 1) / TILE));
+      if (!isSolid(botTile)) {
+        player.y = nextY;
+        movedVert = true;
+      }
+    }
+
+    // Horizontal movement (allow stepping off ladder when not actively climbing vertically)
+    if (!movedVert) {
+      if (input.left) {
+        player.facing = -1;
+        player.y = gy * TILE;
+        const nextX = player.x - speed;
+        const leftTile = tileAt(Math.floor(nextX / TILE), gy);
+        if (!isSolid(leftTile) && nextX >= 0) {
+          player.x = nextX;
+        }
+      } else if (input.right) {
+        player.facing = 1;
+        player.y = gy * TILE;
+        const nextX = player.x + speed;
+        const rightTile = tileAt(Math.floor((nextX + TILE - 1) / TILE), gy);
+        if (!isSolid(rightTile) && nextX <= (COLS - 1) * TILE) {
+          player.x = nextX;
+        }
+      }
+    }
+
+    checkGoldAndExit();
+  }
+
+  function checkGoldAndExit() {
+    const gx = Math.round(player.x / TILE);
+    const gy = Math.round(player.y / TILE);
+    if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS) {
+      if (grid[gy][gx] === '$') {
+        grid[gy][gx] = '.';
+        collectedGold++;
+        score += 100;
+        beep(660, 0.07);
+        setTimeout(() => beep(880, 0.1), 60);
+        if (collectedGold >= totalGold && !exitRevealed) {
+          exitRevealed = true;
+          beep(523, 0.08);
+          setTimeout(() => beep(659, 0.08), 80);
+          setTimeout(() => beep(784, 0.14), 160);
+        }
+        updateHUD();
+        saveBest();
+      }
+      if (exitRevealed && gy === 0 && tileAt(gx, gy) === 'H') {
+        score += 500;
+        saveBest();
+        updateHUD();
+        try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+        beep(784, 0.1);
+        setTimeout(() => beep(1046, 0.2), 100);
+        if (stageIdx + 1 >= LEVELS.length) {
+          gameState = 'victory';
+          showOverlay('🎉 ALL CLEAR!', `5개 스테이지를 모두 깼어요!\n총점: ${score}점`, '1스테이지부터 다시');
+        } else {
+          gameState = 'cleared';
+          showOverlay('STAGE CLEAR!', `${LEVELS[stageIdx].name} 클리어! (+500점)`, '다음 스테이지');
+        }
+      }
+    }
+  }
+
+  function updateGuards(dt) {
+    if (guardGrace > 0) {
+      guardGrace -= dt;
+      return;
+    }
+    const speed = 64 * dt;
+    guards.forEach(g => {
+      const gx = Math.round(g.x / TILE);
+      const gy = Math.round(g.y / TILE);
+
+      // Trapped in dug hole?
+      if (g.trapped > 0) {
+        g.trapped -= dt;
+        if (g.trapped <= 0) {
+          // Climb out toward player
+          const dir = player.x >= g.x ? 1 : -1;
+          const outX = gx + dir;
+          if (outX >= 0 && outX < COLS && !isSolid(tileAt(outX, gy - 1))) {
+            g.x = outX * TILE;
+            g.y = (gy - 1) * TILE;
+          } else {
+            g.y = (gy - 1) * TILE;
+          }
+        }
+        return;
+      }
+
+      // Fell into a dug hole?
+      if (isHoleAt(gx, gy) && Math.abs(g.x - gx * TILE) < 8 && Math.abs(g.y - gy * TILE) < 8) {
+        g.x = gx * TILE;
+        g.y = gy * TILE;
+        g.trapped = 3.4;
+        score += 75;
+        updateHUD();
+        beep(320, 0.08);
+        if (g.hasGold && gy - 1 >= 0 && grid[gy - 1][gx] === '.') {
+          grid[gy - 1][gx] = '$';
+          g.hasGold = false;
+        }
+        return;
+      }
+
+      const here = tileAt(gx, gy);
+      const below = tileAt(gx, gy + 1);
+      const hasFloor = isSupport(gx, gy + 1, false);
+      const onLadder = here === 'H' && Math.abs(g.x - gx * TILE) < 5;
+      const onRope = here === '-' && Math.abs(g.y - gy * TILE) < 5;
+
+      // Falling
+      if (!onLadder && !onRope && !hasFloor) {
+        g.x = gx * TILE;
+        g.y += 170 * dt;
+        const ngy = Math.floor((g.y + TILE - 1) / TILE);
+        if (isSupport(gx, ngy, false) && g.y >= (ngy - 1) * TILE) {
+          g.y = (ngy - 1) * TILE;
+        }
+        return;
+      }
+
+      // Simple smart chase AI
+      const dx = player.x - g.x;
+      const dy = player.y - g.y;
+      let moved = false;
+
+      if (Math.abs(dy) > 10) {
+        if (dy < 0 && here === 'H') {
+          g.x = gx * TILE;
+          const ny = g.y - speed;
+          if (!isSolid(tileAt(gx, Math.floor(ny / TILE)))) {
+            g.y = Math.max(0, ny);
+            moved = true;
+          }
+        } else if (dy > 0 && (here === 'H' || below === 'H')) {
+          g.x = gx * TILE;
+          const ny = g.y + speed;
+          if (!isSolid(tileAt(gx, Math.floor((ny + TILE - 1) / TILE)))) {
+            g.y = ny;
+            moved = true;
+          }
+        }
+      }
+
+      if (!moved) {
+        g.y = gy * TILE;
+        const dir = dx >= 0 ? 1 : -1;
+        g.facing = dir;
+        const nx = g.x + dir * speed;
+        const checkCol = dir < 0 ? Math.floor(nx / TILE) : Math.floor((nx + TILE - 1) / TILE);
+        if (checkCol >= 0 && checkCol < COLS && !isSolid(tileAt(checkCol, gy))) {
+          g.x = nx;
+        }
+      }
+
+      // Pick up gold if stepping on it
+      const cgx = Math.round(g.x / TILE);
+      const cgy = Math.round(g.y / TILE);
+      if (!g.hasGold && grid[cgy] && grid[cgy][cgx] === '$') {
+        grid[cgy][cgx] = '.';
+        g.hasGold = true;
+      }
+
+      // Collision with player
+      if (Math.abs(g.x - player.x) < 18 && Math.abs(g.y - player.y) < 20) {
+        killPlayer();
+      }
+    });
+  }
+
+  function draw() {
+    ctx.fillStyle = '#070a12';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle grid backdrop
+    ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= COLS; x++) {
+      ctx.beginPath(); ctx.moveTo(x * TILE, 0); ctx.lineTo(x * TILE, canvas.height); ctx.stroke();
+    }
+
+    // Draw tiles
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const px = x * TILE, py = y * TILE;
+        const t = tileAt(x, y);
+
+        if (t === '#') {
+          ctx.fillStyle = '#b94e2a';
+          ctx.fillRect(px, py, TILE, TILE);
+          ctx.fillStyle = '#7c2d12';
+          ctx.fillRect(px, py + TILE / 2 - 1, TILE, 2);
+          ctx.fillRect(px + TILE / 2 - 1, py, 2, TILE / 2);
+          ctx.fillRect(px + 6, py + TILE / 2, 2, TILE / 2);
+          ctx.fillRect(px + TILE - 8, py + TILE / 2, 2, TILE / 2);
+        } else if (t === '@') {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(px, py, TILE, TILE);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(px + 3, py + 3, TILE - 6, TILE - 6);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(px + 4, py + 4, 4, 4);
+        } else if (t === 'H') {
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(px + 5, py, 3, TILE);
+          ctx.fillRect(px + TILE - 8, py, 3, TILE);
+          for (let r = 4; r < TILE; r += 8) {
+            ctx.fillRect(px + 5, py + r, TILE - 10, 2);
+          }
+        } else if (t === '-') {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(px, py + 7, TILE, 3);
+        } else if (t === '$') {
+          const bob = Math.sin(animTick * 5 + x) * 1.5;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(px + 6, py + 14 + bob, TILE - 12, 11);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(px + 8, py + 11 + bob, TILE - 16, 5);
+        }
+      }
+    }
+
+    // Draw regenerating holes
+    holes.forEach(h => {
+      if (h.timer < 1.3 && Math.floor(h.timer * 10) % 2 === 0) {
+        ctx.fillStyle = 'rgba(185, 78, 42, 0.45)';
+        ctx.fillRect(h.x * TILE, h.y * TILE, TILE, TILE);
+      }
+    });
+
+    // Draw guards
+    guards.forEach(g => {
+      const x = g.x, y = g.y;
+      ctx.fillStyle = g.trapped > 0 ? '#fb7185' : '#e11d48';
+      // Head
+      ctx.fillRect(x + 9, y + 3, 12, 9);
+      // Eyes
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + (g.facing > 0 ? 16 : 11), y + 6, 3, 3);
+      // Body
+      ctx.fillStyle = g.hasGold ? '#fbbf24' : '#be123c';
+      ctx.fillRect(x + 8, y + 12, 14, 10);
+      // Legs
+      const step = Math.sin(animTick * 12) * 3;
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(x + 8, y + 22, 5, 7 + (g.trapped > 0 ? 0 : step * 0.4));
+      ctx.fillRect(x + 17, y + 22, 5, 7 - (g.trapped > 0 ? 0 : step * 0.4));
+    });
+
+    // Draw player
+    if (player) {
+      const x = player.x, y = player.y;
+      // Head
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x + 9, y + 3, 12, 9);
+      // Visor/eye
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + (player.facing > 0 ? 16 : 11), y + 6, 4, 3);
+      // Torso
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x + 8, y + 12, 14, 10);
+      // Legs
+      const moving = input.left || input.right || input.up || input.down;
+      const step = moving ? Math.sin(animTick * 16) * 3 : 0;
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x + 8, y + 22, 5, 8 + step * 0.4);
+      ctx.fillRect(x + 17, y + 22, 5, 8 - step * 0.4);
+
+      // Dig laser beam
+      if (player.digAnim > 0) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + 15, y + 15);
+        ctx.lineTo(x + 15 + player.facing * 26, y + 36);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function showOverlay(title, desc, btnText) {
+    document.getElementById('ovTitle').textContent = title;
+    document.getElementById('ovDesc').innerHTML = desc.replace(/\n/g, '<br>');
+    document.getElementById('ovBtn').textContent = btnText;
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+  function hideOverlay() {
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  document.getElementById('ovBtn').onclick = () => {
+    if (gameState === 'title') {
+      gameState = 'playing';
+      hideOverlay();
+      try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    } else if (gameState === 'dead') {
+      loadStage(stageIdx);
+      gameState = 'playing';
+      hideOverlay();
+    } else if (gameState === 'cleared') {
+      stageIdx++;
+      loadStage(stageIdx);
+      gameState = 'playing';
+      hideOverlay();
+    } else if (gameState === 'gameover' || gameState === 'victory') {
+      stageIdx = 0;
+      score = 0;
+      lives = 3;
+      loadStage(stageIdx);
+      gameState = 'playing';
+      hideOverlay();
+      try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    }
+  };
+
+  document.getElementById('btnRestart').onclick = () => {
+    loadStage(stageIdx);
+    gameState = 'playing';
+    hideOverlay();
+  };
+
+  document.getElementById('btnSound').onclick = (e) => {
+    soundOn = !soundOn;
+    e.target.textContent = soundOn ? '🔊' : '🔇';
+  };
+
+  // Analog / 4-way Joystick Lever
+  const joy = document.getElementById('joystick');
+  const joyKnob = document.getElementById('joyKnob');
+  const dirEls = {
+    up: document.getElementById('jd-up'),
+    down: document.getElementById('jd-down'),
+    left: document.getElementById('jd-left'),
+    right: document.getElementById('jd-right')
+  };
+  let joyPointerId = null;
+
+  function resetJoy() {
+    joyPointerId = null;
+    joyKnob.classList.remove('dragging');
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    input.left = input.right = input.up = input.down = false;
+    Object.values(dirEls).forEach(el => el.classList.remove('active'));
+  }
+
+  function updateJoyFromPoint(clientX, clientY) {
+    const rect = joy.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const maxR = rect.width * 0.32;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+    input.left = input.right = input.up = input.down = false;
+    Object.values(dirEls).forEach(el => el.classList.remove('active'));
+
+    const dead = 12;
+    if (dist > dead) {
+      if (dx < -10) { input.left = true; dirEls.left.classList.add('active'); }
+      else if (dx > 10) { input.right = true; dirEls.right.classList.add('active'); }
+      if (dy < -10) { input.up = true; dirEls.up.classList.add('active'); }
+      else if (dy > 10) { input.down = true; dirEls.down.classList.add('active'); }
+    }
+  }
+
+  joy.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    joy.setPointerCapture(e.pointerId);
+    joyKnob.classList.add('dragging');
+    updateJoyFromPoint(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoyFromPoint(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    resetJoy();
+  });
+  joy.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    resetJoy();
+  });
+
+  document.getElementById('digLeft').addEventListener('pointerdown', (e) => { e.preventDefault(); dig(-1); });
+  document.getElementById('digRight').addEventListener('pointerdown', (e) => { e.preventDefault(); dig(1); });
+
+  // Keyboard controls
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') input.up = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = true;
+    if (e.key === 'z' || e.key === 'Z' || e.key === 'q' || e.key === 'Q') dig(-1);
+    if (e.key === 'x' || e.key === 'X' || e.key === 'e' || e.key === 'E') dig(1);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') input.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = false;
+  });
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    animTick += dt;
+
+    if (gameState === 'playing') {
+      updateHoles(dt);
+      updatePlayer(dt);
+      updateGuards(dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  loadStage(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'lode-runner';
+  const BEST_KEY = 'torutucal_arcade_lode-runner_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiSet(score) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: CountAPI get → 더 좋은 기록이면 set (낮을수록 좋은 기록은 더 작을 때만) */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function mergePending(score) {
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (syncedBest === null) { syncedBest = value; return; }
+    if (MODE === 'high') syncedBest = Math.max(syncedBest, value);
+    else if (value > 0 && (syncedBest === 0 || value < syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (MODE === 'high') {
+      if (state.best === null || value > state.best) {
+        state.best = value;
+        writeCache(BEST_CACHE, value);
+        paint();
+      }
+    } else if (value > 0 && (state.best === null || !(state.best > 0) || value < state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;
+    syncedBest = latest;
+    state.best = latest;
+    writeCache(BEST_CACHE, latest);
+    paint();
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) {
+          mergePending(score);
+          break;
+        }
+        mergeSynced(latest);
+
+        if (latest > 0 && !isBetter(score, latest)) {
+          // 그 사이 다른 사람이 더 좋은 기록을 세움 → 서버 값이 전체 최고
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장
+        const saved = await callCountApiSet(score);
+        if (saved === null) {
+          state.best = latest;
+          writeCache(BEST_CACHE, latest);
+          paint();
+          mergePending(score);
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        if (syncedBest === null) syncedBest = confirmed;
+        else syncedBest = MODE === 'high' ? Math.max(syncedBest, confirmed) : Math.min(syncedBest, confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best) && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (state.best === null) {
+      queueBest(score);
+    } else if (state.best === 0 && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (recheck && (syncedBest === null || isBetter(score, syncedBest))) {
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest }),
+    _normalize: normalize,
+    _formatBest: formatBest
+  };
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+})();
+</script>
+</body>
+</html>

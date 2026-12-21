@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>갤러그 (Galaga)</title>
+<style>
+  :root {
+    --bg: #050711;
+    --panel: #0d1226;
+    --panel-line: #23305e;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --red: #f43f5e;
+    --green: #34d399;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    width: 100%; height: 100%;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto;
+  }
+  .hud {
+    width: 100%;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .hud-left { display: flex; flex-direction: column; align-items: flex-start; }
+  .hud-center { display: flex; flex-direction: column; align-items: center; }
+  .hud-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .lbl { font-family: "Galmuri11", "Press Start 2P", monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.5px; }
+  .val { font-family: "Galmuri11", "Press Start 2P", monospace; font-size: 16px; color: var(--gold); font-weight: 700; margin-top: 2px; }
+  .val-score { color: #ffffff; }
+  .stage-pill {
+    font-family: "Galmuri11", "Press Start 2P", monospace;
+    font-size: 11px; color: var(--accent);
+    background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.35);
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .icon-btn {
+    min-width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--panel-line); background: #131b38; color: var(--text);
+    font-size: 15px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0 8px;
+  }
+  .icon-btn:active { transform: scale(0.94); background: #1e2a54; }
+  .icon-btn.on { border-color: var(--green); color: var(--green); background: rgba(52,211,153,0.12); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin: 8px 0;
+  }
+  canvas {
+    display: block;
+    background: #02030a;
+    border: 2px solid #263569;
+    border-radius: 14px;
+    box-shadow: 0 0 28px rgba(56,189,248,0.12), inset 0 0 24px rgba(0,0,0,0.6);
+    max-width: 100%; max-height: 100%;
+    touch-action: none;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(3, 5, 16, 0.80);
+    backdrop-filter: blur(4px);
+    border-radius: 14px;
+    padding: 20px; text-align: center;
+    gap: 12px;
+  }
+  .overlay.hidden { display: none; }
+  .title-logo {
+    font-family: "Galmuri11", "Press Start 2P", monospace;
+    font-size: 32px; font-weight: 800; letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 3px 0 #b45309, 0 0 20px rgba(250,204,21,0.45);
+    margin: 0;
+  }
+  .subtitle { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin: 0; }
+  .stats-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    width: 100%; max-width: 260px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #334155;
+    border-radius: 12px; padding: 12px;
+  }
+  .stats-item .s-lbl { font-size: 11px; color: var(--muted); }
+  .stats-item .s-val { font-family: "Galmuri11", monospace; font-size: 18px; color: var(--gold); font-weight: 700; margin-top: 3px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .cta {
+    min-height: 46px; padding: 0 22px; border-radius: 12px;
+    border: none; font-family: "Pretendard", sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none;
+  }
+  .cta-primary { background: linear-gradient(180deg, #fde047, #f59e0b); color: #111827; box-shadow: 0 4px 0 #b45309; }
+  .cta-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #b45309; }
+  .cta-share { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
+  .cta-share:active { transform: scale(0.96); }
+
+  .controls {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px 4px;
+    flex-shrink: 0;
+    gap: 12px;
+  }
+  .joy-base {
+    position: relative;
+    width: 124px; height: 124px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, #1e294a 0%, #0f1630 68%, #070b1a 100%);
+    border: 2px solid #334a8a;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.65), 0 0 14px rgba(56,189,248,0.14);
+    touch-action: none;
+    flex-shrink: 0;
+  }
+  .joy-arrow {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    color: rgba(148,163,184,0.45); font-size: 14px; font-weight: 700; pointer-events: none;
+  }
+  .joy-arrow.l { left: 10px; }
+  .joy-arrow.r { right: 10px; }
+  .joy-stick {
+    position: absolute; left: 50%; top: 50%;
+    width: 58px; height: 58px; margin-left: -29px; margin-top: -29px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fb7185 0%, #e11d48 58%, #9f1239 100%);
+    border: 3px solid #fecdd3;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.55), 0 0 12px rgba(244,63,94,0.45);
+    pointer-events: none;
+    transition: transform 0.05s linear;
+  }
+  .joy-stick.idle { transition: transform 0.14s ease-out; }
+  .ctrl-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: 1;
+  }
+  .auto-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .auto-btn {
+    min-height: 36px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid #334155; background: #111936; color: #94a3b8;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .auto-btn.on {
+    border-color: var(--green); color: #ecfdf5; background: rgba(16,185,129,0.22);
+    box-shadow: 0 0 10px rgba(52,211,153,0.25);
+  }
+  .fire-btn {
+    width: 96px; height: 96px; border-radius: 50%;
+    border: 3px solid #bae6fd;
+    background: radial-gradient(circle at 35% 30%, #38bdf8 0%, #0284c7 62%, #075985 100%);
+    color: #fff; font-family: "Galmuri11", monospace; font-size: 15px; font-weight: 800;
+    letter-spacing: 0.5px;
+    box-shadow: 0 6px 0 #0c4a6e, 0 0 20px rgba(56,189,248,0.35);
+    cursor: pointer; touch-action: none;
+  }
+  .fire-btn:active, .fire-btn.pressed {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #0c4a6e, 0 0 26px rgba(56,189,248,0.6);
+  }
+  .hint {
+    font-size: 11px; color: var(--muted); text-align: center;
+  }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.95); color: #fff;
+    border: 1px solid #38bdf8; border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  @media (min-width: 700px) {
+    .app { max-width: 560px; padding-top: 14px; padding-bottom: 18px; }
+  }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100% - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <span class="lbl">SCORE</span>
+      <span class="val val-score" id="scoreEl">0</span>
+    </div>
+    <div class="hud-center">
+      <span class="stage-pill" id="stageEl">STAGE 1</span>
+      <span class="lbl" id="livesEl" style="margin-top:4px;color:#f8fafc;">🚀 🚀 🚀</span>
+    </div>
+    <div class="hud-right">
+      <div style="text-align:right;margin-right:2px;">
+        <div class="lbl">BEST</div>
+        <div class="val" id="bestEl">0</div>
+      </div>
+      <button class="icon-btn on" id="soundBtn" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="360" height="480"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h1 class="title-logo">GALAGA</h1>
+      <p class="subtitle">왼쪽 <b>레버</b>를 밀어 피하고,<br><b>자동연사</b>로 가볍게 쏴 보세요!<br>3스테이지마다는 보너스 챌린지예요.</p>
+      <div class="stats-box">
+        <div class="stats-item">
+          <div class="s-lbl">최고 기록</div>
+          <div class="s-val" id="startBest">0</div>
+        </div>
+        <div class="stats-item">
+          <div class="s-lbl">목숨 / 난이도</div>
+          <div class="s-val" style="color:#34d399;font-size:15px;">3기 · 순한맛</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="cta cta-primary" id="startBtn">출격하기</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <h2 class="title-logo" style="font-size:26px;color:#fb7185;text-shadow:0 3px 0 #881337;">GAME OVER</h2>
+      <div class="stats-box">
+        <div class="stats-item">
+          <div class="s-lbl">이번 점수</div>
+          <div class="s-val" id="finalScore" style="color:#fff;">0</div>
+        </div>
+        <div class="stats-item">
+          <div class="s-lbl">최고 점수</div>
+          <div class="s-val" id="finalBest">0</div>
+        </div>
+        <div class="stats-item">
+          <div class="s-lbl">도달 스테이지</div>
+          <div class="s-val" id="finalStage" style="color:#38bdf8;">1</div>
+        </div>
+        <div class="stats-item">
+          <div class="s-lbl">격추 수</div>
+          <div class="s-val" id="finalKills" style="color:#34d399;">0</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a class="cta cta-share" id="shareBtn" href="#" download="galaga-score.png">🏆 기록 공유</a>
+        <button class="cta cta-primary" id="retryBtn">다시 출격</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="joy-base" id="joyBase" aria-label="이동 레버">
+      <span class="joy-arrow l">◀</span>
+      <span class="joy-arrow r">▶</span>
+      <div class="joy-stick idle" id="joyStick"></div>
+    </div>
+    <div class="ctrl-right">
+      <div class="auto-row">
+        <span class="hint">자동연사</span>
+        <button class="auto-btn on" id="autoBtn">ON</button>
+      </div>
+      <button class="fire-btn" id="fireBtn">FIRE</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // Safe localStorage wrapper (works both standalone & inside iframe srcdoc)
+  function __lsGet(key, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v !== null ? v : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function __lsSet(key, val) {
+    try {
+      window.localStorage.setItem(key, String(val));
+    } catch (e) {}
+  }
+  function __reportScore(game, score) {
+    try {
+      if (window.parent && window.parent !== window && typeof window.parent.postMessage === 'function') {
+        window.parent.postMessage({ type: 'pickle-score', game: game, score: Math.floor(score) }, '*');
+      }
+    } catch (e) {}
+  }
+
+  // Audio (safe guard for iOS webview without AudioContext)
+  var soundOn = true;
+  var audioCtx = null;
+  function getAudio() {
+    if (!soundOn) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playTone(freq, endFreq, dur, type, vol) {
+    var ctx = getAudio();
+    if (!ctx) return;
+    try {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), ctx.currentTime + dur);
+      gain.gain.setValueAtTime(vol || 0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+  function sfxShoot() { playTone(880, 260, 0.07, 'square', 0.03); }
+  function sfxHit() { playTone(320, 120, 0.09, 'triangle', 0.06); }
+  function sfxBoom() { playTone(160, 42, 0.22, 'sawtooth', 0.07); }
+  function sfxPlayerHit() { playTone(220, 50, 0.45, 'sawtooth', 0.09); }
+  function sfxPower() {
+    playTone(523, 784, 0.12, 'triangle', 0.07);
+    setTimeout(function() { playTone(784, 1046, 0.16, 'triangle', 0.07); }, 90);
+  }
+  function sfxStage() {
+    playTone(440, 660, 0.12, 'triangle', 0.06);
+    setTimeout(function() { playTone(660, 880, 0.18, 'triangle', 0.06); }, 110);
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.classList.remove('show'); }, 1800);
+  }
+
+  // Canvas setup
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 360, H = 480;
+
+  function resizeCanvas() {
+    var wrap = document.getElementById('stageWrap');
+    var cw = wrap.clientWidth || W;
+    var ch = wrap.clientHeight || H;
+    var aspect = W / H;
+    var dw = cw, dh = cw / aspect;
+    if (dh > ch) { dh = ch; dw = ch * aspect; }
+    canvas.style.width = Math.floor(dw) + 'px';
+    canvas.style.height = Math.floor(dh) + 'px';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // DOM refs
+  var scoreEl = document.getElementById('scoreEl');
+  var bestEl = document.getElementById('bestEl');
+  var stageEl = document.getElementById('stageEl');
+  var livesEl = document.getElementById('livesEl');
+  var startOverlay = document.getElementById('startOverlay');
+  var overOverlay = document.getElementById('overOverlay');
+  var startBest = document.getElementById('startBest');
+  var finalScore = document.getElementById('finalScore');
+  var finalBest = document.getElementById('finalBest');
+  var finalStage = document.getElementById('finalStage');
+  var finalKills = document.getElementById('finalKills');
+  var shareBtn = document.getElementById('shareBtn');
+  var soundBtn = document.getElementById('soundBtn');
+  var autoBtn = document.getElementById('autoBtn');
+  var fireBtn = document.getElementById('fireBtn');
+  var joyBase = document.getElementById('joyBase');
+  var joyStick = document.getElementById('joyStick');
+
+  // Stars
+  var stars = [];
+  var starColors = ['#ffffff', '#93c5fd', '#fde047', '#fda4af', '#a5f3fc'];
+  for (var i = 0; i < 72; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      sp: 22 + Math.random() * 68,
+      sz: Math.random() < 0.25 ? 2 : 1,
+      c: starColors[i % starColors.length],
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+
+  // Game state
+  var bestScore = parseInt(__lsGet('galaga_best', '0'), 10) || 0;
+  bestEl.textContent = bestScore;
+  startBest.textContent = bestScore;
+
+  var state = 'menu'; // menu | playing | gameover
+  var score = 0;
+  var stage = 1;
+  var lives = 3;
+  var kills = 0;
+  var autoFire = true;
+  var manualFire = false;
+  var moveAxis = 0; // -1..1 from joystick/keys
+  var keyLeft = false, keyRight = false;
+  var player = { x: W / 2, y: H - 44, dual: false, dualTimer: 0, invuln: 0, cd: 0 };
+  var bullets = [];
+  var eBullets = [];
+  var enemies = [];
+  var particles = [];
+  var popups = [];
+  var capsules = [];
+  var banner = { text: '', sub: '', timer: 0 };
+  var waveTime = 0;
+  var formDir = 1;
+  var formOffsetX = 0;
+  var diveTimer = 2.4;
+  var isChallenge = false;
+  var challengeHits = 0;
+  var challengeTotal = 0;
+  var animTime = 0;
+  var lastTime = 0;
+  var stageClearTimer = 0;
+
+  function updateHud() {
+    scoreEl.textContent = score.toLocaleString('ko-KR');
+    bestEl.textContent = bestScore.toLocaleString('ko-KR');
+    stageEl.textContent = isChallenge ? ('BONUS ' + stage) : ('STAGE ' + stage);
+    var s = '';
+    for (var i = 0; i < lives; i++) s += '🚀 ';
+    livesEl.textContent = s.trim() || '—';
+  }
+
+  function addScore(pts, x, y, color) {
+    score += pts;
+    if (score > bestScore) {
+      bestScore = score;
+      __lsSet('galaga_best', bestScore);
+    }
+    if (x !== undefined && y !== undefined) {
+      popups.push({ x: x, y: y, text: '+' + pts, color: color || '#fde047', t: 0.75 });
+    }
+    updateHud();
+  }
+
+  function spawnBurst(x, y, color, count) {
+    for (var i = 0; i < (count || 12); i++) {
+      var a = (Math.PI * 2 * i) / (count || 12) + Math.random() * 0.4;
+      var sp = 45 + Math.random() * 115;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.35, maxLife: 0.7,
+        c: color, sz: Math.random() < 0.5 ? 2.5 : 3.5
+      });
+    }
+  }
+
+  function buildStage(st) {
+    enemies = [];
+    eBullets = [];
+    bullets = [];
+    capsules = [];
+    waveTime = 0;
+    formOffsetX = 0;
+    formDir = 1;
+    stageClearTimer = 0;
+    isChallenge = (st % 3 === 0);
+    challengeHits = 0;
+    challengeTotal = 0;
+
+    if (isChallenge) {
+      banner = { text: 'CHALLENGE STAGE', sub: '보너스! 마음껏 격추하세요', timer: 2.0 };
+      // 3 ribbons of bonus enemies
+      for (var r = 0; r < 3; r++) {
+        for (var k = 0; k < 6; k++) {
+          var side = r % 2 === 0 ? -1 : 1;
+          enemies.push({
+            type: r === 1 ? 'boss' : (r === 0 ? 'butterfly' : 'bee'),
+            hp: 1, maxHp: 1,
+            state: 'challenge',
+            x: side < 0 ? -30 - k * 34 : W + 30 + k * 34,
+            y: 95 + r * 52,
+            t: -r * 1.4 - k * 0.22,
+            side: side,
+            rowY: 95 + r * 52,
+            phase: k * 0.5,
+            alive: true
+          });
+          challengeTotal++;
+        }
+      }
+      diveTimer = 999;
+      updateHud();
+      sfxStage();
+      return;
+    }
+
+    banner = { text: 'STAGE ' + st, sub: st === 1 ? '천천히 피하며 시작해요!' : (st === 2 ? '보스는 2번 맞추면 격파!' : '출격 준비!'), timer: 1.7 };
+    var rows = [
+      { type: 'boss', cols: 4, y: 74, hp: 2 },
+      { type: 'butterfly', cols: 6, y: 112, hp: 1 },
+      { type: 'bee', cols: 8, y: 148, hp: 1 }
+    ];
+    if (st >= 2) {
+      rows.push({ type: 'bee', cols: 8, y: 182, hp: 1 });
+    }
+    var idx = 0;
+    for (var ri = 0; ri < rows.length; ri++) {
+      var row = rows[ri];
+      var spacing = row.cols === 4 ? 54 : (row.cols === 6 ? 42 : 36);
+      var startX = W / 2 - ((row.cols - 1) * spacing) / 2;
+      for (var ci = 0; ci < row.cols; ci++) {
+        var hx = startX + ci * spacing;
+        var hy = row.y;
+        var fromLeft = (idx % 2 === 0);
+        enemies.push({
+          type: row.type,
+          hp: row.hp,
+          maxHp: row.hp,
+          homeX: hx,
+          homeY: hy,
+          x: fromLeft ? -26 - (ci * 18) : W + 26 + (ci * 18),
+          y: 36 + ri * 28,
+          state: 'enter',
+          enterT: 0,
+          enterDelay: ri * 0.25 + ci * 0.08,
+          enterFromLeft: fromLeft,
+          diveT: 0,
+          diveStartX: hx,
+          diveStartY: hy,
+          diveTargetX: W / 2,
+          diveFired: false,
+          diveDir: fromLeft ? 1 : -1,
+          phase: (ci + ri) * 0.4,
+          alive: true
+        });
+        idx++;
+      }
+    }
+    diveTimer = Math.max(1.1, 2.8 - st * 0.22);
+    updateHud();
+    sfxStage();
+  }
+
+  function startGame() {
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    score = 0;
+    stage = 1;
+    lives = 3;
+    kills = 0;
+    player = { x: W / 2, y: H - 44, dual: false, dualTimer: 0, invuln: 1.8, cd: 0 };
+    particles = [];
+    popups = [];
+    state = 'playing';
+    startOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    buildStage(stage);
+    updateHud();
+    getAudio();
+  }
+
+  function endGame() {
+    state = 'gameover';
+    finalScore.textContent = score.toLocaleString('ko-KR');
+    finalBest.textContent = bestScore.toLocaleString('ko-KR');
+    finalStage.textContent = String(stage);
+    finalKills.textContent = String(kills);
+    overOverlay.classList.remove('hidden');
+    prepareShareImage();
+    __reportScore('galaga', score);
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+  }
+
+  // Share PNG card via data URL (<a download>)
+  function prepareShareImage() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 640; c.height = 400;
+      var g = c.getContext('2d');
+      var grad = g.createLinearGradient(0, 0, 0, 400);
+      grad.addColorStop(0, '#070b1e');
+      grad.addColorStop(1, '#111a3e');
+      g.fillStyle = grad; g.fillRect(0, 0, 640, 400);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4;
+      g.strokeRect(18, 18, 604, 364);
+
+      for (var i = 0; i < 45; i++) {
+        g.fillStyle = starColors[i % starColors.length];
+        g.fillRect((i * 97) % 600 + 20, (i * 53) % 340 + 25, 2, 2);
+      }
+
+      g.fillStyle = '#fde047';
+      g.font = 'bold 42px sans-serif';
+      g.textAlign = 'center';
+      g.fillText('GALAGA 기록 카드', 320, 92);
+
+      g.fillStyle = '#94a3b8';
+      g.font = '20px sans-serif';
+      g.fillText('파비 오락실 · 갤러그', 320, 128);
+
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 58px sans-serif';
+      g.fillText(score.toLocaleString('ko-KR') + '점', 320, 212);
+
+      g.fillStyle = '#38bdf8';
+      g.font = 'bold 24px sans-serif';
+      g.fillText('STAGE ' + stage + '   ·   격추 ' + kills + '기', 320, 268);
+
+      g.fillStyle = '#fde047';
+      g.font = 'bold 22px sans-serif';
+      g.fillText('최고 기록 ' + bestScore.toLocaleString('ko-KR') + '점', 320, 318);
+
+      shareBtn.setAttribute('href', c.toDataURL('image/png'));
+      shareBtn.setAttribute('download', 'galaga-' + score + '.png');
+    } catch (e) {}
+  }
+
+  // Sprite drawing helpers (clean retro pixel silhouettes)
+  function drawFighter(x, y, dual) {
+    function one(cx, cy) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      // Wings
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-13, 2, 26, 7);
+      ctx.fillRect(-9, -4, 18, 9);
+      // Center fuselage
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-3, -13, 6, 22);
+      // Red stripes
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-11, 2, 4, 8);
+      ctx.fillRect(7, 2, 4, 8);
+      ctx.fillRect(-2, -14, 4, 4);
+      // Blue cockpit
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-2, -5, 4, 6);
+      // Thruster flicker
+      ctx.fillStyle = Math.sin(animTime * 40) > 0 ? '#fde047' : '#f97316';
+      ctx.fillRect(-2, 10, 4, 5 + (Math.sin(animTime * 30) > 0 ? 2 : 0));
+      ctx.restore();
+    }
+    if (dual) {
+      one(x - 11, y);
+      one(x + 11, y);
+    } else {
+      one(x, y);
+    }
+  }
+
+  function drawEnemy(e) {
+    var flap = Math.sin(animTime * 8 + e.phase) > 0;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if (e.type === 'boss') {
+      // Green boss (turns teal-blue when damaged)
+      var main = e.hp === 2 ? '#22c55e' : '#38bdf8';
+      var wing = e.hp === 2 ? '#facc15' : '#fda4af';
+      ctx.fillStyle = main;
+      ctx.fillRect(-11, -7, 22, 12);
+      ctx.fillRect(-7, -11, 14, 6);
+      ctx.fillStyle = wing;
+      if (flap) {
+        ctx.fillRect(-14, -3, 5, 10);
+        ctx.fillRect(9, -3, 5, 10);
+      } else {
+        ctx.fillRect(-13, -1, 4, 8);
+        ctx.fillRect(9, -1, 4, 8);
+      }
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-6, -4, 4, 4);
+      ctx.fillRect(2, -4, 4, 4);
+      // Tiny HP indicator dots
+      if (e.hp === 2) {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-4, 7, 3, 2);
+        ctx.fillRect(1, 7, 3, 2);
+      }
+    } else if (e.type === 'butterfly') {
+      ctx.fillStyle = '#ef4444';
+      if (flap) {
+        ctx.fillRect(-11, -6, 22, 11);
+      } else {
+        ctx.fillRect(-9, -4, 18, 9);
+      }
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(-5, -5, 10, 9);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-3, -2, 6, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-8, -3, 3, 4);
+      ctx.fillRect(5, -3, 3, 4);
+    } else {
+      // Bee
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-7, -6, 14, 11);
+      ctx.fillStyle = '#38bdf8';
+      if (flap) {
+        ctx.fillRect(-11, -3, 5, 6);
+        ctx.fillRect(6, -3, 5, 6);
+      } else {
+        ctx.fillRect(-10, -1, 4, 5);
+        ctx.fillRect(6, -1, 4, 5);
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-6, 0, 12, 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-4, -4, 3, 3);
+      ctx.fillRect(1, -4, 3, 3);
+    }
+    ctx.restore();
+  }
+
+  function firePlayerBullet() {
+    if (player.dual) {
+      bullets.push({ x: player.x - 11, y: player.y - 16, vy: -460 });
+      bullets.push({ x: player.x + 11, y: player.y - 16, vy: -460 });
+    } else {
+      bullets.push({ x: player.x, y: player.y - 16, vy: -460 });
+    }
+    sfxShoot();
+  }
+
+  function damagePlayer() {
+    if (player.invuln > 0 || state !== 'playing') return;
+    if (player.dual) {
+      player.dual = false;
+      player.dualTimer = 0;
+      player.invuln = 1.6;
+      spawnBurst(player.x, player.y, '#38bdf8', 14);
+      showToast('보조 기체 해제! 아직 1기 더 있어요');
+      sfxHit();
+      return;
+    }
+    lives--;
+    spawnBurst(player.x, player.y, '#fb7185', 24);
+    sfxPlayerHit();
+    updateHud();
+    if (lives <= 0) {
+      endGame();
+    } else {
+      player.invuln = 2.4;
+      player.x = W / 2;
+      eBullets = [];
+    }
+  }
+
+  function update(dt) {
+    animTime += dt;
+
+    // Background stars always scroll
+    for (var si = 0; si < stars.length; si++) {
+      var st = stars[si];
+      st.y += st.sp * dt;
+      if (st.y > H + 4) { st.y = -4; st.x = Math.random() * W; }
+    }
+
+    if (state !== 'playing') return;
+
+    waveTime += dt;
+    if (banner.timer > 0) banner.timer -= dt;
+
+    // Player movement
+    var axis = moveAxis;
+    if (keyLeft) axis = -1;
+    if (keyRight) axis = 1;
+    player.x += axis * 255 * dt;
+    var bound = player.dual ? 26 : 16;
+    if (player.x < bound) player.x = bound;
+    if (player.x > W - bound) player.x = W - bound;
+
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.dual && player.dualTimer > 0) {
+      player.dualTimer -= dt;
+      if (player.dualTimer <= 0) player.dual = false;
+    }
+
+    // Player firing
+    if (player.cd > 0) player.cd -= dt;
+    if ((autoFire || manualFire) && player.cd <= 0 && bullets.length < (player.dual ? 8 : 5)) {
+      firePlayerBullet();
+      player.cd = 0.22;
+    }
+
+    // Player bullets
+    for (var bi = bullets.length - 1; bi >= 0; bi--) {
+      var b = bullets[bi];
+      b.y += b.vy * dt;
+      if (b.y < -12) bullets.splice(bi, 1);
+    }
+
+    // Formation sway
+    formOffsetX += formDir * (20 + Math.min(stage * 3, 18)) * dt;
+    if (formOffsetX > 24) formDir = -1;
+    if (formOffsetX < -24) formDir = 1;
+
+    // Diving scheduler (gentle on Stage 1)
+    var aliveCount = 0;
+    var activeDivers = 0;
+    var formCandidates = [];
+    for (var ei = 0; ei < enemies.length; ei++) {
+      var en = enemies[ei];
+      if (!en.alive) continue;
+      aliveCount++;
+      if (en.state === 'dive') activeDivers++;
+      if (en.state === 'form') formCandidates.push(en);
+    }
+
+    if (!isChallenge && waveTime > 2.2 && formCandidates.length > 0) {
+      diveTimer -= dt;
+      var maxDivers = stage === 1 ? 1 : (stage === 2 ? 2 : 3);
+      if (diveTimer <= 0 && activeDivers < maxDivers) {
+        var pick = formCandidates[Math.floor(Math.random() * formCandidates.length)];
+        pick.state = 'dive';
+        pick.diveT = 0;
+        pick.diveStartX = pick.x;
+        pick.diveStartY = pick.y;
+        pick.diveTargetX = player.x;
+        pick.diveFired = false;
+        pick.diveDir = pick.x < player.x ? 1 : -1;
+        diveTimer = Math.max(0.85, 2.5 - stage * 0.24) + Math.random() * 0.6;
+      }
+    }
+
+    // Update enemies
+    for (var ej = 0; ej < enemies.length; ej++) {
+      var e = enemies[ej];
+      if (!e.alive) continue;
+
+      if (e.state === 'challenge') {
+        e.t += dt;
+        if (e.t > 0) {
+          var speed = 128 + stage * 4;
+          e.x += -e.side * speed * dt;
+          e.y = e.rowY + Math.sin(e.t * 3.8 + e.phase) * 38;
+          if (e.t > 4.2 && (e.x < -40 || e.x > W + 40)) {
+            e.alive = false;
+          }
+        }
+      } else if (e.state === 'enter') {
+        if (waveTime < e.enterDelay) continue;
+        e.enterT += dt * 1.45;
+        var p = Math.min(1, e.enterT);
+        var ease = 1 - Math.pow(1 - p, 3);
+        var tx = e.homeX + formOffsetX;
+        var ty = e.homeY;
+        var sx = e.enterFromLeft ? -26 : W + 26;
+        var sy = 40;
+        var arc = Math.sin(p * Math.PI) * 58;
+        e.x = sx + (tx - sx) * ease;
+        e.y = sy + (ty - sy) * ease + arc;
+        if (p >= 1) e.state = 'form';
+      } else if (e.state === 'form') {
+        e.x = e.homeX + formOffsetX;
+        e.y = e.homeY + Math.sin(animTime * 2.2 + e.phase) * 2.5;
+      } else if (e.state === 'dive') {
+        e.diveT += dt;
+        var dSpd = 125 + Math.min(stage * 14, 70);
+        e.y += dSpd * dt;
+        e.x = e.diveStartX + (e.diveTargetX - e.diveStartX) * Math.min(1, e.diveT * 0.72) + Math.sin(e.diveT * 4.5) * 34 * e.diveDir;
+        // Fire once on dive (gentle speed on Stage 1)
+        if (!e.diveFired && e.y > 140 && e.y < H - 150) {
+          e.diveFired = true;
+          var dx = player.x - e.x;
+          var dy = player.y - e.y;
+          var len = Math.max(1, Math.hypot(dx, dy));
+          var bSpd = stage === 1 ? 155 : Math.min(235, 165 + stage * 14);
+          eBullets.push({ x: e.x, y: e.y + 8, vx: (dx / len) * bSpd, vy: (dy / len) * bSpd });
+        }
+        if (e.y > H + 26) {
+          e.y = -24;
+          e.state = 'return';
+        }
+      } else if (e.state === 'return') {
+        var rx = e.homeX + formOffsetX;
+        var ry = e.homeY;
+        var rdx = rx - e.x, rdy = ry - e.y;
+        var dist = Math.hypot(rdx, rdy);
+        if (dist < 6) {
+          e.state = 'form';
+        } else {
+          e.x += (rdx / dist) * 190 * dt;
+          e.y += (rdy / dist) * 190 * dt;
+        }
+      }
+
+      // Check collision with player
+      var pHitR = player.dual ? 22 : 13;
+      if (player.invuln <= 0 && Math.abs(e.x - player.x) < pHitR + 10 && Math.abs(e.y - player.y) < 16) {
+        e.alive = false;
+        spawnBurst(e.x, e.y, '#fde047', 10);
+        damagePlayer();
+      }
+    }
+
+    // Bullet vs enemy collisions
+    for (var bj = bullets.length - 1; bj >= 0; bj--) {
+      var pb = bullets[bj];
+      var hit = false;
+      for (var ek = 0; ek < enemies.length; ek++) {
+        var en2 = enemies[ek];
+        if (!en2.alive) continue;
+        if (Math.abs(pb.x - en2.x) < 15 && Math.abs(pb.y - en2.y) < 13) {
+          hit = true;
+          en2.hp--;
+          if (en2.hp <= 0) {
+            en2.alive = false;
+            kills++;
+            if (isChallenge) challengeHits++;
+            var basePts = en2.type === 'boss' ? (en2.state === 'dive' ? 400 : 150) : (en2.type === 'butterfly' ? (en2.state === 'dive' ? 160 : 80) : (en2.state === 'dive' ? 100 : 50));
+            addScore(basePts, en2.x, en2.y, en2.type === 'boss' ? '#34d399' : '#fde047');
+            spawnBurst(en2.x, en2.y, en2.type === 'boss' ? '#4ade80' : (en2.type === 'butterfly' ? '#fb7185' : '#fde047'), en2.type === 'boss' ? 18 : 12);
+            sfxBoom();
+            // Boss occasionally drops 2x Dual Fighter capsule!
+            if (en2.type === 'boss' && !player.dual && Math.random() < 0.35) {
+              capsules.push({ x: en2.x, y: en2.y, vy: 95 });
+            }
+          } else {
+            spawnBurst(pb.x, pb.y, '#38bdf8', 5);
+            sfxHit();
+          }
+          break;
+        }
+      }
+      if (hit) bullets.splice(bj, 1);
+    }
+
+    // Enemy bullets
+    for (var eb = eBullets.length - 1; eb >= 0; eb--) {
+      var ebl = eBullets[eb];
+      ebl.x += ebl.vx * dt;
+      ebl.y += ebl.vy * dt;
+      if (ebl.y > H + 12 || ebl.x < -12 || ebl.x > W + 12) {
+        eBullets.splice(eb, 1);
+        continue;
+      }
+      var pr = player.dual ? 20 : 10;
+      if (player.invuln <= 0 && Math.abs(ebl.x - player.x) < pr && Math.abs(ebl.y - player.y) < 11) {
+        eBullets.splice(eb, 1);
+        damagePlayer();
+      }
+    }
+
+    // Power-up capsules
+    for (var ci = capsules.length - 1; ci >= 0; ci--) {
+      var cap = capsules[ci];
+      cap.y += cap.vy * dt;
+      if (cap.y > H + 18) { capsules.splice(ci, 1); continue; }
+      if (Math.abs(cap.x - player.x) < 22 && Math.abs(cap.y - player.y) < 20) {
+        capsules.splice(ci, 1);
+        player.dual = true;
+        player.dualTimer = 18;
+        sfxPower();
+        addScore(200, player.x, player.y - 16, '#38bdf8');
+        showToast('⚡ 더블 파이터! 18초간 2연발');
+      }
+    }
+
+    // Particles & popups
+    for (var pi = particles.length - 1; pi >= 0; pi--) {
+      var pt = particles[pi];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(pi, 1);
+    }
+    for (var po = popups.length - 1; po >= 0; po--) {
+      var pp = popups[po];
+      pp.y -= 28 * dt;
+      pp.t -= dt;
+      if (pp.t <= 0) popups.splice(po, 1);
+    }
+
+    // Stage clear check
+    var remaining = 0;
+    for (var r2 = 0; r2 < enemies.length; r2++) if (enemies[r2].alive) remaining++;
+    if (remaining === 0) {
+      stageClearTimer += dt;
+      if (stageClearTimer > 1.05) {
+        if (isChallenge) {
+          var bonus = challengeHits * 100 + (challengeHits === challengeTotal ? 1000 : 0);
+          if (bonus > 0) {
+            addScore(bonus, W / 2, H / 2 - 20, '#34d399');
+            showToast(challengeHits === challengeTotal ? '퍼펙트! 보너스 +' + bonus : '챌린지 보너스 +' + bonus);
+          }
+        }
+        stage++;
+        buildStage(stage);
+      }
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#02030a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars
+    for (var si = 0; si < stars.length; si++) {
+      var st = stars[si];
+      var alpha = 0.45 + 0.55 * Math.sin(animTime * 3 + st.tw);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = st.c;
+      ctx.fillRect(st.x, st.y, st.sz, st.sz);
+    }
+    ctx.globalAlpha = 1;
+
+    // Enemies
+    for (var ei = 0; ei < enemies.length; ei++) {
+      if (enemies[ei].alive) drawEnemy(enemies[ei]);
+    }
+
+    // Power capsules
+    for (var ci = 0; ci < capsules.length; ci++) {
+      var cap = capsules[ci];
+      ctx.save();
+      ctx.translate(cap.x, cap.y);
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('2X', 0, 0.5);
+      ctx.restore();
+    }
+
+    // Player
+    if (state === 'playing') {
+      var blink = player.invuln > 0 && Math.floor(animTime * 14) % 2 === 0;
+      if (!blink) drawFighter(player.x, player.y, player.dual);
+    } else if (state === 'menu') {
+      drawFighter(W / 2, H - 54, false);
+    }
+
+    // Player bullets
+    ctx.fillStyle = '#fde047';
+    for (var bi = 0; bi < bullets.length; bi++) {
+      var b = bullets[bi];
+      ctx.fillRect(b.x - 1.5, b.y - 6, 3, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(b.x - 0.8, b.y - 6, 1.6, 8);
+      ctx.fillStyle = '#fde047';
+    }
+
+    // Enemy bullets
+    for (var eb = 0; eb < eBullets.length; eb++) {
+      var ebl = eBullets[eb];
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(ebl.x, ebl.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff1f2';
+      ctx.beginPath(); ctx.arc(ebl.x, ebl.y, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Particles
+    for (var pi = 0; pi < particles.length; pi++) {
+      var pt = particles[pi];
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.c;
+      ctx.fillRect(pt.x - pt.sz / 2, pt.y - pt.sz / 2, pt.sz, pt.sz);
+    }
+    ctx.globalAlpha = 1;
+
+    // Score popups
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 12px "Galmuri11", monospace';
+    for (var po = 0; po < popups.length; po++) {
+      var pp = popups[po];
+      ctx.globalAlpha = Math.max(0, pp.t / 0.75);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Dual timer bar
+    if (state === 'playing' && player.dual) {
+      var ratio = Math.max(0, player.dualTimer / 18);
+      ctx.fillStyle = 'rgba(56,189,248,0.22)';
+      ctx.fillRect(18, H - 10, W - 36, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(18, H - 10, (W - 36) * ratio, 4);
+    }
+
+    // Stage banner
+    if (banner.timer > 0 && state === 'playing') {
+      ctx.globalAlpha = Math.min(1, banner.timer * 1.6);
+      ctx.fillStyle = isChallenge ? '#34d399' : '#38bdf8';
+      ctx.font = 'bold 20px "Galmuri11", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(banner.text, W / 2, H / 2 - 10);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '12px "Pretendard", sans-serif';
+      ctx.fillText(banner.sub, W / 2, H / 2 + 14);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    try {
+      if (!lastTime) lastTime = ts;
+      var dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      update(dt);
+      draw();
+    } catch (e) {}
+  }
+  requestAnimationFrame(loop);
+
+  // Drag Joystick Lever
+  var joyId = null;
+  var joyMax = 34;
+  function updateJoy(clientX) {
+    var rect = joyBase.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var dx = clientX - cx;
+    if (dx > joyMax) dx = joyMax;
+    if (dx < -joyMax) dx = -joyMax;
+    moveAxis = dx / joyMax;
+    joyStick.classList.remove('idle');
+    joyStick.style.transform = 'translateX(' + dx + 'px)';
+  }
+  function resetJoy() {
+    joyId = null;
+    moveAxis = 0;
+    joyStick.classList.add('idle');
+    joyStick.style.transform = 'translateX(0px)';
+  }
+  joyBase.addEventListener('pointerdown', function(ev) {
+    ev.preventDefault();
+    joyId = ev.pointerId;
+    try { joyBase.setPointerCapture(ev.pointerId); } catch (e) {}
+    updateJoy(ev.clientX);
+  });
+  joyBase.addEventListener('pointermove', function(ev) {
+    if (ev.pointerId === joyId) updateJoy(ev.clientX);
+  });
+  joyBase.addEventListener('pointerup', function(ev) {
+    if (ev.pointerId === joyId) resetJoy();
+  });
+  joyBase.addEventListener('pointercancel', resetJoy);
+
+  // Direct canvas drag as convenient bonus
+  var dragId = null;
+  var dragLastX = 0;
+  canvas.addEventListener('pointerdown', function(ev) {
+    if (state !== 'playing') return;
+    dragId = ev.pointerId;
+    dragLastX = ev.clientX;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  canvas.addEventListener('pointermove', function(ev) {
+    if (ev.pointerId !== dragId || state !== 'playing') return;
+    var rect = canvas.getBoundingClientRect();
+    var scale = W / (rect.width || W);
+    player.x += (ev.clientX - dragLastX) * scale;
+    dragLastX = ev.clientX;
+    var bound = player.dual ? 26 : 16;
+    if (player.x < bound) player.x = bound;
+    if (player.x > W - bound) player.x = W - bound;
+  });
+  canvas.addEventListener('pointerup', function(ev) { if (ev.pointerId === dragId) dragId = null; });
+  canvas.addEventListener('pointercancel', function() { dragId = null; });
+
+  // Fire & Auto buttons
+  fireBtn.addEventListener('pointerdown', function(ev) {
+    ev.preventDefault();
+    manualFire = true;
+    fireBtn.classList.add('pressed');
+    if (state === 'playing' && player.cd <= 0) { firePlayerBullet(); player.cd = 0.2; }
+  });
+  function stopFire() { manualFire = false; fireBtn.classList.remove('pressed'); }
+  fireBtn.addEventListener('pointerup', stopFire);
+  fireBtn.addEventListener('pointercancel', stopFire);
+  fireBtn.addEventListener('pointerleave', stopFire);
+
+  autoBtn.addEventListener('click', function() {
+    autoFire = !autoFire;
+    autoBtn.textContent = autoFire ? 'ON' : 'OFF';
+    autoBtn.classList.toggle('on', autoFire);
+    showToast(autoFire ? '자동연사 켜짐' : '자동연사 꺼짐 (수동 FIRE)');
+  });
+
+  soundBtn.addEventListener('click', function() {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    soundBtn.classList.toggle('on', soundOn);
+  });
+
+  // Keyboard support
+  window.addEventListener('keydown', function(ev) {
+    if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') keyLeft = true;
+    if (ev.code === 'ArrowRight' || ev.code === 'KeyD') keyRight = true;
+    if (ev.code === 'Space') { ev.preventDefault(); manualFire = true; }
+  });
+  window.addEventListener('keyup', function(ev) {
+    if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') keyLeft = false;
+    if (ev.code === 'ArrowRight' || ev.code === 'KeyD') keyRight = false;
+    if (ev.code === 'Space') manualFire = false;
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'galaga';
+  const BEST_KEY = 'torutucal_arcade_galaga_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiSet(score) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: CountAPI get → 더 좋은 기록이면 set (낮을수록 좋은 기록은 더 작을 때만) */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function mergePending(score) {
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (syncedBest === null) { syncedBest = value; return; }
+    if (MODE === 'high') syncedBest = Math.max(syncedBest, value);
+    else if (value > 0 && (syncedBest === 0 || value < syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (MODE === 'high') {
+      if (state.best === null || value > state.best) {
+        state.best = value;
+        writeCache(BEST_CACHE, value);
+        paint();
+      }
+    } else if (value > 0 && (state.best === null || !(state.best > 0) || value < state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;
+    syncedBest = latest;
+    state.best = latest;
+    writeCache(BEST_CACHE, latest);
+    paint();
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) {
+          mergePending(score);
+          break;
+        }
+        mergeSynced(latest);
+
+        if (latest > 0 && !isBetter(score, latest)) {
+          // 그 사이 다른 사람이 더 좋은 기록을 세움 → 서버 값이 전체 최고
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장
+        const saved = await callCountApiSet(score);
+        if (saved === null) {
+          state.best = latest;
+          writeCache(BEST_CACHE, latest);
+          paint();
+          mergePending(score);
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        if (syncedBest === null) syncedBest = confirmed;
+        else syncedBest = MODE === 'high' ? Math.max(syncedBest, confirmed) : Math.min(syncedBest, confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best) && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (state.best === null) {
+      queueBest(score);
+    } else if (state.best === 0 && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (recheck && (syncedBest === null || isBetter(score, syncedBest))) {
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest }),
+    _normalize: normalize,
+    _formatBest: formatBest
+  };
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+})();
+</script>
+</body>
+</html>

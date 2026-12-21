@@ -189,6 +189,13 @@
   .live-pill.best strong {
     color: var(--gold);
   }
+  .live-pill.lobby-link {
+    text-decoration: none;
+    color: var(--text);
+    border-color: rgba(56, 189, 248, 0.5);
+    font-weight: 700;
+  }
+  .live-pill.lobby-link:active { transform: scale(0.96); }
   @media (max-width: 420px) {
     .live-stats { gap: 5px; }
     .live-pill { font-size: 10px; padding: 3px 8px; gap: 4px; }
@@ -330,6 +337,7 @@
     <span class="live-pill">🎮 플레이 <strong id="playCount">—</strong></span>
     <span class="live-pill best">🏆 전체 최고 <strong id="globalBestCount">—</strong>명</span>
     <span class="live-pill">🤝 누적 구출 <strong id="rescuedCount">—</strong>명</span>
+    <a class="live-pill lobby-link" href="./lobby/" aria-label="파비 오락실 통합 로비로 이동">🕹️ 오락실 로비 →</a>
   </div>
 
   <div class="stage-wrap">

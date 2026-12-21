@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🕹️ 파비 오락실 | 통합 로비</title>
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너를 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
+<meta property="og:description" content="추억의 아케이드 게임을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #06111f;
+    --bg-2: #0a1e35;
+    --panel: #0f2540;
+    --panel-2: #143154;
+    --border: #24456b;
+    --text: #f1f7ff;
+    --muted: #9db6d3;
+    --accent: #38c6f4;
+    --accent-deep: #0e7fb1;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --coral: #fb7185;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(56, 198, 244, 0.20), transparent 60%),
+      radial-gradient(720px 460px at 100% 0%, rgba(251, 191, 36, 0.12), transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Pretendard', system-ui, -apple-system, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    overflow-x: hidden;
+    word-break: keep-all;
+  }
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ── Hero header ── */
+  .hero {
+    position: relative;
+    background: linear-gradient(160deg, rgba(20, 49, 84, 0.96), rgba(10, 25, 45, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px 16px 14px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(56, 198, 244, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 198, 244, 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+  }
+  .hero-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(56, 198, 244, 0.28), rgba(14, 127, 177, 0.25));
+    border: 1px solid rgba(56, 198, 244, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', system-ui, sans-serif;
+    font-size: clamp(22px, 6vw, 28px);
+    letter-spacing: -0.4px;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .refresh-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 198, 244, 0.45);
+    background: rgba(56, 198, 244, 0.14);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .refresh-btn:active { transform: scale(0.97); }
+  .refresh-btn:disabled { opacity: 0.7; }
+  .refresh-btn .ico { display: inline-block; }
+  .refresh-btn.spinning .ico { animation: spin 0.8s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .summary {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .sum-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 17, 31, 0.66);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .sum-label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .sum-pill strong {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sum-pill.gold strong { color: var(--gold); }
+  .updated {
+    position: relative;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    min-height: 14px;
+  }
+
+  /* ── Filters ── */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 37, 64, 0.9);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .filter-btn:active { transform: scale(0.97); }
+  .filter-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    border-color: var(--accent);
+    color: #04131f;
+    box-shadow: 0 4px 14px rgba(56, 198, 244, 0.28);
+  }
+
+  /* ── Cards grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1000px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .card {
+    --c: var(--accent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(170deg, rgba(20, 49, 84, 0.95), rgba(11, 29, 51, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--c), transparent 85%);
+    opacity: 0.9;
+  }
+  .card[hidden] { display: none; }
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--c) 60%, var(--border));
+    }
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+  .card-icon {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    line-height: 1;
+    border-radius: 16px;
+    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), transparent 55%), rgba(6, 17, 31, 0.65);
+    border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border));
+  }
+  .card-title-wrap {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .tag-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1.4;
+    border: 1px solid transparent;
+  }
+  .tag-boss {
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(251, 191, 36, 0.5);
+    color: #fcd34d;
+  }
+  .tag-new {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.5);
+    color: #6ee7b7;
+  }
+  .tag-best {
+    background: rgba(56, 198, 244, 0.16);
+    border-color: rgba(56, 198, 244, 0.5);
+    color: #7dd3fc;
+  }
+  .card-title {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', system-ui, sans-serif;
+    font-size: 18px;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  .card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .stat-box {
+    background: rgba(6, 17, 31, 0.6);
+    border: 1px solid rgba(36, 69, 107, 0.9);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .stat-value {
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-box.best .stat-value { color: var(--gold); }
+  .stat-box.plays .stat-value { color: var(--accent); }
+  .play-btn {
+    min-height: 50px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    color: #04131f;
+    background: linear-gradient(135deg, var(--accent) 0%, #7dd3fc 55%, #fbbf24 140%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 5px 0 rgba(9, 46, 70, 0.9), 0 8px 18px rgba(56, 198, 244, 0.2);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .play-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(9, 46, 70, 0.9);
+  }
+  .play-btn:focus-visible,
+  .filter-btn:focus-visible,
+  .refresh-btn:focus-visible,
+  .copy-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Footer ── */
+  .foot {
+    margin-top: 4px;
+    background: rgba(15, 37, 64, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .share-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .copy-btn {
+    min-height: 46px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    background: rgba(251, 191, 36, 0.14);
+    color: #fcd34d;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .copy-btn:active { transform: scale(0.97); }
+  .policy {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 8px);
+    max-width: calc(100vw - 32px);
+    background: rgba(6, 17, 31, 0.96);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 11px 16px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 380px) {
+    .sum-label { font-size: 11px; }
+    .sum-pill strong { font-size: 16px; }
+    .card-title { font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .play-btn, .toast, .refresh-btn .ico { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🕹️</div>
+        <div>
+          <h1>파비 오락실</h1>
+          <p class="brand-sub">추억의 아케이드 게임을 한곳에서!</p>
+        </div>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
+        <span class="ico" aria-hidden="true">🔄</span> 새로고침
+      </button>
+    </div>
+    <div class="summary" aria-live="polite">
+      <div class="sum-pill">
+        <span class="sum-label">👀 로비 방문</span>
+        <strong id="lobbyVisits">—</strong>
+      </div>
+      <div class="sum-pill gold">
+        <span class="sum-label">🎮 총 플레이</span>
+        <strong id="totalPlays">—</strong>
+      </div>
+    </div>
+    <div class="updated" id="updatedAt" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <nav class="filter-row" aria-label="게임 분류">
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">9</span></button>
+      <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
+      <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
+    </nav>
+    <section class="grid" id="gameGrid" aria-label="오락실 게임 목록" style="margin-top:12px;"></section>
+  </main>
+
+  <footer class="foot">
+    <p class="share-note">🔗 링크 공유 시 친구들과 실시간 최고 기록을 겨룰 수 있어요!</p>
+    <button class="copy-btn" id="copyLinkBtn" type="button">🔗 링크 복사</button>
+    <p class="policy">🏆 순위 초기화 없이 실제 플레이만 반영 · 무료 · 가입 불필요</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const API = 'https://abacus.jasoncameron.dev';
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const LOBBY_NS = 'torutucal-ship-it-arcade-lobby';
+  const LOBBY_VISITS_CACHE = 'arcade_lobby_visits_cache_v1';
+  const VISITED_FLAG = 'arcade_lobby_visited_v1';
+  const TIMEOUT_MS = 4000;
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const GAMES = [
+    {
+      slug: 'chopper-rescue', icon: '🚁', title: '헬기 인질구출작전',
+      desc: '수용소를 부수고 인질을 구출하라! 보스전까지!',
+      tags: ['boss'], popular: true, fresh: false,
+      href: '../../', accent: '#38c6f4',
+      playsNs: 'torutucal-ship-it-chopper-rescue', playsKey: 'plays',
+      bestKey: 'torutucal_chopper_global_best_v1',
+      format: 'people',
+      playsCache: 'chopper_plays_cache_v1', bestCache: 'chopper_global_best_cache_v1'
+    },
+    {
+      slug: 'dash-100m', icon: '🏃', title: '먼나라 100m 대질주',
+      desc: '호흡을 맞춰 100m를 가장 빠르게 완주!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/dash-100m/', accent: '#f59e0b',
+      playsNs: 'torutucal-ship-it-arcade-dash-100m', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_dash-100m_best_v1',
+      format: 'time',
+      playsCache: 'arcade_dash-100m_plays_cache_v1', bestCache: 'arcade_dash-100m_best_cache_v1'
+    },
+    {
+      slug: 'munnara-makai', icon: '⚔️', title: '먼나라 마계촌 대모험',
+      desc: '은빛 기사가 되어 달빛 묘지부터 성문까지!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/munnara-makai/', accent: '#a78bfa',
+      playsNs: 'torutucal-ship-it-arcade-munnara-makai', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_munnara-makai_best_v1',
+      format: 'score',
+      playsCache: 'arcade_munnara-makai_plays_cache_v1', bestCache: 'arcade_munnara-makai_best_cache_v1'
+    },
+    {
+      slug: 'cute-zombie-defense', icon: '🧟', title: '꼬마 좀비 디펜스',
+      desc: '귀여운 좀비 떼를 트랩과 업그레이드로 막아라!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/cute-zombie-defense/', accent: '#34d399',
+      playsNs: 'torutucal-ship-it-arcade-cute-zombie-defense', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_cute-zombie-defense_best_v1',
+      format: 'score',
+      playsCache: 'arcade_cute-zombie-defense_plays_cache_v1', bestCache: 'arcade_cute-zombie-defense_best_cache_v1'
+    },
+    {
+      slug: 'galaga', icon: '🚀', title: '갤러그 (Galaga)',
+      desc: '자동연사로 우주 침략자들을 격추하라!',
+      tags: ['new'], popular: true, fresh: true,
+      href: 'games/galaga/', accent: '#fb7185',
+      playsNs: 'torutucal-ship-it-arcade-galaga', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_galaga_best_v1',
+      format: 'score',
+      playsCache: 'arcade_galaga_plays_cache_v1', bestCache: 'arcade_galaga_best_cache_v1'
+    },
+    {
+      slug: 'lode-runner', icon: '🎮', title: '로드런너 (Lode Runner)',
+      desc: '금괴를 모으고 사다리로 탈출하라!',
+      tags: ['best'], popular: true, fresh: false,
+      href: 'games/lode-runner/', accent: '#60a5fa',
+      playsNs: 'torutucal-ship-it-arcade-lode-runner', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_lode-runner_best_v1',
+      format: 'score',
+      playsCache: 'arcade_lode-runner_plays_cache_v1', bestCache: 'arcade_lode-runner_best_cache_v1'
+    },
+    {
+      slug: 'snake', icon: '🐍', title: '네온 뱀 게임',
+      desc: '먹이를 먹고 길게, 최고 점수에 도전!',
+      tags: ['best'], popular: true, fresh: false,
+      href: 'games/snake/', accent: '#34d399',
+      playsNs: 'torutucal-ship-it-arcade-snake', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_snake_best_v1',
+      format: 'score',
+      playsCache: 'arcade_snake_plays_cache_v1', bestCache: 'arcade_snake_best_cache_v1'
+    },
+    {
+      slug: 'flick-land', icon: '⚪', title: '손가락 톡! 알까기 땅따먹기',
+      desc: '돌을 톡 튕겨 내 땅을 넓혀라!',
+      tags: ['best'], popular: false, fresh: false,
+      href: 'games/flick-land/', accent: '#fbbf24',
+      playsNs: 'torutucal-ship-it-arcade-flick-land', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_flick-land_best_v1',
+      format: 'percent',
+      playsCache: 'arcade_flick-land_plays_cache_v1', bestCache: 'arcade_flick-land_best_cache_v1'
+    },
+    {
+      slug: 'land-grab', icon: '🕹️', title: '네온 땅따먹기',
+      desc: '아케이드 영역을 점령해 3단계 정복!',
+      tags: ['best'], popular: false, fresh: false,
+      href: 'games/land-grab/', accent: '#c084fc',
+      playsNs: 'torutucal-ship-it-arcade-land-grab', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_land-grab_best_v1',
+      format: 'score',
+      playsCache: 'arcade_land-grab_plays_cache_v1', bestCache: 'arcade_land-grab_best_cache_v1'
+    }
+  ];
+
+  const state = {
+    lobbyVisits: readCache(LOBBY_VISITS_CACHE),
+    games: {}
+  };
+  GAMES.forEach((g) => {
+    state.games[g.slug] = {
+      plays: readCache(g.playsCache),
+      best: readCache(g.bestCache)
+    };
+  });
+
+  const els = {};
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function sessionHasFlag() {
+    try { return sessionStorage.getItem(VISITED_FLAG) === '1'; } catch { return false; }
+  }
+  function setSessionFlag() {
+    try { sessionStorage.setItem(VISITED_FLAG, '1'); } catch {}
+  }
+
+  function formatBest(g, v) {
+    if (v === null || !(v > 0)) return '—';
+    if (g.format === 'time') return (v / 100).toFixed(2) + '초';
+    if (g.format === 'people') return Math.floor(v).toLocaleString('ko-KR') + '명';
+    if (g.format === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+
+  async function callAbacus(ns, key, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const action = opts && opts.hit ? 'hit' : 'get';
+      const res = await fetch(`${API}/${action}/${ns}/${key}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && (!opts || opts.zeroOn404 !== false)) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet(bestKey) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${bestKey}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderCards() {
+    const grid = document.getElementById('gameGrid');
+    GAMES.forEach((g) => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.dataset.slug = g.slug;
+      card.style.setProperty('--c', g.accent);
+
+      const head = document.createElement('div');
+      head.className = 'card-head';
+
+      const icon = document.createElement('div');
+      icon.className = 'card-icon';
+      icon.textContent = g.icon;
+      icon.setAttribute('aria-hidden', 'true');
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'card-title-wrap';
+
+      const tagRow = document.createElement('div');
+      tagRow.className = 'tag-row';
+      g.tags.forEach((t) => {
+        const tag = document.createElement('span');
+        tag.className = 'tag tag-' + t;
+        tag.textContent = t.toUpperCase();
+        tagRow.appendChild(tag);
+      });
+
+      const h2 = document.createElement('h2');
+      h2.className = 'card-title';
+      h2.textContent = g.title;
+
+      titleWrap.appendChild(tagRow);
+      titleWrap.appendChild(h2);
+      head.appendChild(icon);
+      head.appendChild(titleWrap);
+
+      const desc = document.createElement('p');
+      desc.className = 'card-desc';
+      desc.textContent = g.desc;
+
+      const stats = document.createElement('div');
+      stats.className = 'card-stats';
+
+      const bestBox = document.createElement('div');
+      bestBox.className = 'stat-box best';
+      const bestLabel = document.createElement('span');
+      bestLabel.className = 'stat-label';
+      bestLabel.textContent = '🏆 전체 최고';
+      const bestVal = document.createElement('strong');
+      bestVal.className = 'stat-value';
+      bestVal.textContent = '—';
+      bestBox.appendChild(bestLabel);
+      bestBox.appendChild(bestVal);
+
+      const playsBox = document.createElement('div');
+      playsBox.className = 'stat-box plays';
+      const playsLabel = document.createElement('span');
+      playsLabel.className = 'stat-label';
+      playsLabel.textContent = '🎮 플레이';
+      const playsVal = document.createElement('strong');
+      playsVal.className = 'stat-value';
+      playsVal.textContent = '—';
+      playsBox.appendChild(playsLabel);
+      playsBox.appendChild(playsVal);
+
+      stats.appendChild(bestBox);
+      stats.appendChild(playsBox);
+
+      const link = document.createElement('a');
+      link.className = 'play-btn';
+      link.href = g.href;
+      link.textContent = '플레이하기 →';
+      link.setAttribute('aria-label', g.title + ' 플레이하기');
+
+      card.appendChild(head);
+      card.appendChild(desc);
+      card.appendChild(stats);
+      card.appendChild(link);
+      grid.appendChild(card);
+
+      els[g.slug] = { card, best: bestVal, plays: playsVal };
+    });
+    document.getElementById('countAll').textContent = String(GAMES.length);
+  }
+
+  function paint() {
+    const visitsEl = document.getElementById('lobbyVisits');
+    if (visitsEl) visitsEl.textContent = state.lobbyVisits === null ? '—' : state.lobbyVisits.toLocaleString('ko-KR');
+
+    let total = 0;
+    let known = false;
+    GAMES.forEach((g) => {
+      const s = state.games[g.slug];
+      const ref = els[g.slug];
+      if (s.plays !== null) { total += s.plays; known = true; }
+      if (ref) {
+        ref.plays.textContent = s.plays === null ? '—' : s.plays.toLocaleString('ko-KR');
+        ref.best.textContent = formatBest(g, s.best);
+      }
+    });
+    const totalEl = document.getElementById('totalPlays');
+    if (totalEl) totalEl.textContent = known ? total.toLocaleString('ko-KR') : '—';
+  }
+
+  let refreshing = false;
+  async function refreshAll(opts) {
+    opts = opts || {};
+    if (refreshing) return;
+    refreshing = true;
+    const btn = document.getElementById('refreshBtn');
+    if (btn) { btn.classList.add('spinning'); btn.disabled = true; }
+
+    const tasks = [];
+
+    tasks.push((async () => {
+      const v = await callAbacus(LOBBY_NS, 'visits', { hit: !!opts.hitVisit, zeroOn404: true });
+      if (v !== null && (state.lobbyVisits === null || v >= state.lobbyVisits)) {
+        state.lobbyVisits = v;
+        writeCache(LOBBY_VISITS_CACHE, v);
+        paint();
+      }
+    })());
+
+    GAMES.forEach((g) => {
+      tasks.push((async () => {
+        const v = await callAbacus(g.playsNs, g.playsKey, { zeroOn404: true });
+        if (v !== null && (state.games[g.slug].plays === null || v >= state.games[g.slug].plays)) {
+          state.games[g.slug].plays = v;
+          writeCache(g.playsCache, v);
+          paint();
+        }
+      })());
+      tasks.push((async () => {
+        const v = await callCountApiGet(g.bestKey);
+        if (v !== null) {
+          state.games[g.slug].best = v;
+          writeCache(g.bestCache, v);
+          paint();
+        }
+      })());
+    });
+
+    await Promise.all(tasks);
+    refreshing = false;
+    if (btn) { btn.classList.remove('spinning'); btn.disabled = false; }
+    const stamp = document.getElementById('updatedAt');
+    if (stamp) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      stamp.textContent = '실시간 기록 · ' + hh + ':' + mm + ':' + ss + ' 기준';
+    }
+    if (opts.manual) showToast('🔄 최신 기록을 불러왔어요!');
+  }
+
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  function applyFilter(f) {
+    filterBtns.forEach((b) => {
+      const on = b.dataset.filter === f;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    GAMES.forEach((g) => {
+      const show = f === 'all' ||
+        (f === 'popular' && g.popular) ||
+        (f === 'new' && g.fresh);
+      if (els[g.slug]) els[g.slug].card.hidden = !show;
+    });
+  }
+  filterBtns.forEach((b) => {
+    b.addEventListener('click', () => applyFilter(b.dataset.filter));
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+    const url = location.href.split('#')[0];
+    let ok = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch (_) {}
+    }
+    showToast(ok ? '🔗 링크가 복사됐어요!' : '주소창의 주소를 길게 눌러 복사해 주세요');
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', () => refreshAll({ manual: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshAll({ hitVisit: false });
+  });
+
+  window.ArcadeLobby = {
+    GAMES,
+    state,
+    refreshAll,
+    applyFilter,
+    formatBest,
+    showToast
+  };
+
+  renderCards();
+  paint();
+  applyFilter('all');
+
+  const firstVisit = !sessionHasFlag();
+  if (firstVisit) setSessionFlag();
+  refreshAll({ hitVisit: firstVisit });
+})();
+</script>
+</body>
+</html>

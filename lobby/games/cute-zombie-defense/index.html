@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>꼬마 좀비 디펜스</title>
+<style>
+  :root {
+    --bg: #ecfccb;
+    --panel: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --green: #65a30d;
+    --green-dark: #4d7c0f;
+    --yellow: #facc15;
+    --orange: #f97316;
+    --blue: #0ea5e9;
+    --pink: #ec4899;
+    --red: #ef4444;
+    --line: #cbd5e1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: linear-gradient(180deg, #bbf7d0 0%, #dcfce7 100%);
+    color: var(--ink);
+    font-family: "Pretendard", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    width: 100%; height: 100%;
+    max-width: 520px; margin: 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .hud {
+    width: 100%;
+    background: #fff;
+    border: 2.5px solid #1e293b;
+    border-radius: 14px;
+    padding: 6px 10px;
+    box-shadow: 0 3px 0 #1e293b;
+    flex-shrink: 0;
+  }
+  .hud-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 12px; font-weight: 800;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px;
+    background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    white-space: nowrap;
+  }
+  .pill.wave { background: #fef08a; border-color: #ca8a04; color: #713f12; }
+  .pill.coin { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+  .pill.hp { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .sound-btn {
+    width: 32px; height: 32px; border-radius: 10px;
+    border: 1.5px solid #1e293b; background: #fff; font-size: 15px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .xp-wrap {
+    margin-top: 5px; display: flex; align-items: center; gap: 8px;
+  }
+  .lv-badge {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 13px; color: #fff;
+    background: #7c3aed; border: 1.5px solid #1e293b;
+    padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .xp-bar {
+    flex: 1; height: 10px; border-radius: 999px;
+    background: #e2e8f0; border: 1.5px solid #1e293b; overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #a855f7, #ec4899);
+    transition: width 0.2s ease;
+  }
+  .score-mini { font-size: 12px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%; flex: 1 1 auto; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas {
+    display: block;
+    border: 3px solid #1e293b;
+    border-radius: 16px;
+    box-shadow: 0 4px 0 #1e293b;
+    background: #86efac;
+    max-width: 100%; max-height: 100%;
+    touch-action: none;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(3px);
+    border-radius: 16px;
+    padding: 16px;
+    gap: 12px;
+    text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: #fffbeb;
+    border: 3px solid #1e293b;
+    border-radius: 18px;
+    box-shadow: 0 6px 0 #1e293b;
+    padding: 18px 16px;
+    width: 100%; max-width: 310px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h1, .card h2 {
+    margin: 0;
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 26px; color: #1e293b;
+  }
+  .card p { margin: 0; font-size: 13px; color: #475569; line-height: 1.45; }
+  .upg-list { display: flex; flex-direction: column; gap: 8px; }
+  .upg-btn {
+    width: 100%; text-align: left;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 2.5px solid #1e293b;
+    border-radius: 14px;
+    box-shadow: 0 3px 0 #1e293b;
+    cursor: pointer;
+  }
+  .upg-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e293b; }
+  .upg-ico {
+    font-size: 26px; width: 42px; height: 42px; border-radius: 12px;
+    background: #fef9c3; border: 2px solid #1e293b;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .upg-name { font-size: 14px; font-weight: 800; color: #0f172a; }
+  .upg-desc { font-size: 12px; color: #475569; margin-top: 2px; }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat {
+    background: #fff; border: 2px solid #1e293b; border-radius: 12px; padding: 8px;
+  }
+  .stat .s-l { font-size: 11px; color: #64748b; font-weight: 700; }
+  .stat .s-v { font-family: "Jua", sans-serif; font-size: 20px; color: #0f172a; margin-top: 2px; }
+  .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .cta {
+    min-height: 46px; padding: 0 20px;
+    border-radius: 12px; border: 2.5px solid #1e293b;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 17px;
+    box-shadow: 0 4px 0 #1e293b; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .cta:active { transform: translateY(2px); box-shadow: 0 2px 0 #1e293b; }
+  .cta-go { background: #a3e635; color: #1e293b; }
+  .cta-share { background: #fff; color: #1e293b; font-family: "Pretendard", sans-serif; font-size: 14px; font-weight: 800; }
+
+  .toolbar {
+    width: 100%;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    flex-shrink: 0;
+  }
+  .trap-btn {
+    position: relative;
+    background: #fff;
+    border: 2.5px solid #1e293b;
+    border-radius: 13px;
+    box-shadow: 0 3px 0 #1e293b;
+    padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; cursor: pointer; min-height: 58px;
+  }
+  .trap-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e293b; }
+  .trap-btn.selected { background: #fef08a; border-color: #ca8a04; box-shadow: 0 3px 0 #ca8a04; }
+  .trap-btn.locked { opacity: 0.48; background: #e2e8f0; }
+  .trap-ico { font-size: 21px; line-height: 1.1; }
+  .trap-lbl { font-size: 11px; font-weight: 800; color: #0f172a; }
+  .trap-cost { font-size: 10px; font-weight: 800; color: #c2410c; }
+  .trap-btn.no-coin .trap-cost { color: #94a3b8; }
+
+  .bottom-row {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; color: #334155;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fef08a;
+    border: 2px solid #fef08a; border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; font-weight: 800;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100% - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app">
+  <div class="hud">
+    <div class="hud-top">
+      <span class="pill wave" id="waveEl">WAVE 1 · 5마리</span>
+      <span class="pill coin" id="coinEl">🪙 45</span>
+      <span class="pill hp" id="hpEl">❤️ 5</span>
+      <button class="sound-btn" id="soundBtn" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+    <div class="xp-wrap">
+      <span class="lv-badge" id="lvEl">LV 1</span>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      <span class="score-mini" id="scoreEl">0점</span>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="360" height="460"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1>🧟 꼬마 좀비 디펜스</h1>
+        <p>울타리 위에서 <b>귀여운 꼬마 좀비 5마리</b>가 내려와요!<br>아래 대포가 자동으로 쏘고, 잔디밭을 눌러 <b>트랩</b>을 깔아 주세요.<br>레벨업하면 새 무기와 트랩이 계속 늘어나요!</p>
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="s-l">최고 점수</div>
+            <div class="s-v" id="startBest">0</div>
+          </div>
+          <div class="stat">
+            <div class="s-l">첫 웨이브</div>
+            <div class="s-v" style="color:#65a30d;">5마리</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="cta cta-go" id="startBtn">출동하기!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="card">
+        <h2 id="levelTitle">🎉 레벨 업! LV 2</h2>
+        <p>무기나 트랩을 하나 골라 강화해 보세요!</p>
+        <div class="upg-list" id="upgList"></div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="card">
+        <h2>😵 아쉽게 뚫렸어요!</h2>
+        <div class="stats-grid">
+          <div class="stat"><div class="s-l">최종 점수</div><div class="s-v" id="finalScore">0</div></div>
+          <div class="stat"><div class="s-l">최고 점수</div><div class="s-v" id="finalBest" style="color:#ca8a04;">0</div></div>
+          <div class="stat"><div class="s-l">도달 웨이브</div><div class="s-v" id="finalWave" style="color:#0284c7;">1</div></div>
+          <div class="stat"><div class="s-l">무찌른 좀비</div><div class="s-v" id="finalKills" style="color:#65a30d;">0</div></div>
+        </div>
+        <div class="btn-row">
+          <a class="cta cta-share" id="shareBtn" href="#" download="zombie-defense.png">🏆 기록 공유</a>
+          <button class="cta cta-go" id="retryBtn">다시 도전!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar">
+    <button class="trap-btn selected" data-trap="banana">
+      <span class="trap-ico">🍌</span>
+      <span class="trap-lbl">바나나</span>
+      <span class="trap-cost">🪙 15</span>
+    </button>
+    <button class="trap-btn" data-trap="spring">
+      <span class="trap-ico">🥊</span>
+      <span class="trap-lbl">용수철</span>
+      <span class="trap-cost">🪙 25</span>
+    </button>
+    <button class="trap-btn locked" data-trap="popcorn" id="btnPopcorn">
+      <span class="trap-ico">🍿</span>
+      <span class="trap-lbl">팝콘지뢰</span>
+      <span class="trap-cost" id="costPopcorn">LV 2</span>
+    </button>
+    <button class="trap-btn locked" data-trap="ice" id="btnIce">
+      <span class="trap-ico">🍧</span>
+      <span class="trap-lbl">빙수함정</span>
+      <span class="trap-cost" id="costIce">LV 3</span>
+    </button>
+  </div>
+  <div class="bottom-row">
+    <span id="hintEl">👆 잔디밭을 누르면 트랩 설치!</span>
+    <span id="wpnEl">🔫 슬링샷 LV1</span>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  function __lsGet(k, f) { try { var v = localStorage.getItem(k); return v !== null ? v : f; } catch (e) { return f; } }
+  function __lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  function __reportScore(g, s) {
+    try {
+      if (window.parent && window.parent !== window && window.parent.postMessage) {
+        window.parent.postMessage({ type: 'pickle-score', game: g, score: Math.floor(s) }, '*');
+      }
+    } catch (e) {}
+  }
+
+  var soundOn = true;
+  var audioCtx = null;
+  function getAudio() {
+    if (!soundOn) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(f1, f2, dur, type, vol) {
+    var c = getAudio(); if (!c) return;
+    try {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle';
+      o.frequency.setValueAtTime(f1, c.currentTime);
+      if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), c.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.05, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur);
+    } catch (e) {}
+  }
+
+  var toastT = null;
+  function toast(m) {
+    var el = document.getElementById('toast');
+    el.textContent = m; el.classList.add('show');
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function() { el.classList.remove('show'); }, 1500);
+  }
+
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 360, H = 460;
+  var FENCE_Y = 58;
+  var BASE_Y = 408;
+
+  function resize() {
+    var wrap = document.getElementById('stageWrap');
+    var cw = wrap.clientWidth || W, ch = wrap.clientHeight || H;
+    var asp = W / H, dw = cw, dh = cw / asp;
+    if (dh > ch) { dh = ch; dw = ch * asp; }
+    canvas.style.width = Math.floor(dw) + 'px';
+    canvas.style.height = Math.floor(dh) + 'px';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // DOM
+  var waveEl = document.getElementById('waveEl');
+  var coinEl = document.getElementById('coinEl');
+  var hpEl = document.getElementById('hpEl');
+  var lvEl = document.getElementById('lvEl');
+  var xpFill = document.getElementById('xpFill');
+  var scoreEl = document.getElementById('scoreEl');
+  var wpnEl = document.getElementById('wpnEl');
+  var startOverlay = document.getElementById('startOverlay');
+  var levelOverlay = document.getElementById('levelOverlay');
+  var overOverlay = document.getElementById('overOverlay');
+  var upgList = document.getElementById('upgList');
+  var levelTitle = document.getElementById('levelTitle');
+  var startBest = document.getElementById('startBest');
+  var shareBtn = document.getElementById('shareBtn');
+  var btnPopcorn = document.getElementById('btnPopcorn');
+  var costPopcorn = document.getElementById('costPopcorn');
+  var btnIce = document.getElementById('btnIce');
+  var costIce = document.getElementById('costIce');
+
+  var bestScore = parseInt(__lsGet('zombie_best', '0'), 10) || 0;
+  startBest.textContent = bestScore.toLocaleString('ko-KR');
+
+  var trapDefs = {
+    banana: { name: '바나나', cost: 15, ico: '🍌' },
+    spring: { name: '용수철', cost: 25, ico: '🥊' },
+    popcorn: { name: '팝콘지뢰', cost: 30, ico: '🍿' },
+    ice: { name: '빙수함정', cost: 25, ico: '🍧' }
+  };
+
+  var state = 'menu'; // menu | playing | levelup | gameover
+  var selectedTrap = 'banana';
+  var coins = 45, hp = 5, maxHp = 5, score = 0, kills = 0;
+  var level = 1, xp = 0, xpNeed = 5;
+  var wave = 1, waveToSpawn = 5, spawnTimer = 0, waveTotal = 5, waveDelay = 0;
+  var weaponLv = { sling: 1, balloon: 0, multi: 1 };
+  var unlocked = { popcorn: false, ice: false };
+  var trapPower = 1;
+  var defenderX = W / 2;
+  var slingCd = 0, balloonCd = 0;
+
+  var zombies = [];
+  var traps = [];
+  var bullets = [];
+  var particles = [];
+  var floaters = [];
+  var animT = 0, lastT = 0;
+
+  var comicWords = ['아야!', '어이쿠!', '콩!', '미끄덩!', '뿅!', '히히!', '어지러워!'];
+
+  function updateHud() {
+    var left = waveToSpawn + zombies.length;
+    waveEl.textContent = 'WAVE ' + wave + ' · ' + left + '마리';
+    coinEl.textContent = '🪙 ' + coins;
+    hpEl.textContent = '❤️ ' + hp;
+    lvEl.textContent = 'LV ' + level;
+    xpFill.style.width = Math.min(100, (xp / xpNeed) * 100) + '%';
+    scoreEl.textContent = score.toLocaleString('ko-KR') + '점';
+
+    var ws = '🔫 ' + weaponLv.multi + '발 LV' + weaponLv.sling;
+    if (weaponLv.balloon > 0) ws += ' · 🎈LV' + weaponLv.balloon;
+    wpnEl.textContent = ws;
+
+    if (unlocked.popcorn) {
+      btnPopcorn.classList.remove('locked');
+      costPopcorn.textContent = '🪙 ' + trapDefs.popcorn.cost;
+    } else {
+      btnPopcorn.classList.add('locked');
+      costPopcorn.textContent = 'LV 2';
+    }
+    if (unlocked.ice) {
+      btnIce.classList.remove('locked');
+      costIce.textContent = '🪙 ' + trapDefs.ice.cost;
+    } else {
+      btnIce.classList.add('locked');
+      costIce.textContent = 'LV 3';
+    }
+
+    document.querySelectorAll('.trap-btn').forEach(function(b) {
+      var k = b.getAttribute('data-trap');
+      b.classList.toggle('selected', selectedTrap === k);
+      b.classList.toggle('no-coin', coins < trapDefs[k].cost);
+    });
+  }
+
+  function addFloater(x, y, txt, color, sz) {
+    floaters.push({ x: x, y: y, txt: txt, color: color || '#1e293b', sz: sz || 13, t: 0.75 });
+  }
+  function burst(x, y, colors, n) {
+    for (var i = 0; i < (n || 10); i++) {
+      var a = (Math.PI * 2 * i) / (n || 10) + Math.random() * 0.5;
+      var sp = 35 + Math.random() * 90;
+      particles.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+        c: colors[i % colors.length], life: 0.4 + Math.random() * 0.3, max: 0.7,
+        sz: 3 + Math.random() * 3
+      });
+    }
+  }
+
+  function spawnZombie() {
+    var lane = 44 + Math.random() * (W - 88);
+    var kind = 'normal';
+    var r = Math.random();
+    if (wave >= 3 && waveToSpawn === 1 && wave % 2 === 1) kind = 'boss';
+    else if (wave >= 2 && r < 0.25) kind = 'cone';
+    else if (wave >= 2 && r < 0.45) kind = 'runner';
+
+    var baseHp = kind === 'boss' ? (10 + wave * 4) : (kind === 'cone' ? (4 + Math.floor(wave * 1.1)) : (kind === 'runner' ? 2 + Math.floor(wave * 0.6) : (2 + Math.floor(wave * 0.8))));
+    var baseSpd = kind === 'boss' ? 18 : (kind === 'runner' ? 38 + wave * 1.4 : (22 + wave * 1.2));
+    zombies.push({
+      x: lane, y: FENCE_Y - 12,
+      kind: kind,
+      hp: baseHp, maxHp: baseHp,
+      spd: Math.min(60, baseSpd),
+      wobble: Math.random() * Math.PI * 2,
+      stun: 0, slow: 0, hitFlash: 0,
+      hatColor: kind === 'cone' ? '#f97316' : (kind === 'boss' ? '#facc15' : '#38bdf8')
+    });
+  }
+
+  function startWave(w) {
+    wave = w;
+    // Exactly 5 cute zombies on Wave 1! Grows steadily each wave
+    waveTotal = w === 1 ? 5 : (5 + (w - 1) * 3);
+    waveToSpawn = waveTotal;
+    spawnTimer = 0.25;
+    addFloater(W / 2, 130, 'WAVE ' + w + ' (' + waveTotal + '마리)!', '#713f12', 18);
+    tone(440, 660, 0.16, 'triangle', 0.06);
+    updateHud();
+  }
+
+  function startGame() {
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    coins = 45; hp = 5; maxHp = 5; score = 0; kills = 0;
+    level = 1; xp = 0; xpNeed = 5;
+    weaponLv = { sling: 1, balloon: 0, multi: 1 };
+    unlocked = { popcorn: false, ice: false };
+    trapPower = 1; selectedTrap = 'banana';
+    zombies = []; traps = []; bullets = []; particles = []; floaters = [];
+    defenderX = W / 2; slingCd = 0; balloonCd = 0; waveDelay = 0;
+    state = 'playing';
+    startOverlay.classList.add('hidden');
+    levelOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    startWave(1);
+    getAudio();
+  }
+
+  function openLevelUp() {
+    state = 'levelup';
+    levelTitle.textContent = '🎉 레벨 업! LV ' + level;
+    var pool = [];
+    if (weaponLv.balloon === 0) {
+      pool.push({ ico: '🎈', name: '새 무기: 물풍선 대포!', desc: '주변 좀비까지 팡! 시원한 범위 공격 추가', apply: function() { weaponLv.balloon = 1; } });
+    } else {
+      pool.push({ ico: '🎈', name: '물풍선 대포 강화 LV' + (weaponLv.balloon + 1), desc: '더 큰 범위 피해 & 빠른 재장전', apply: function() { weaponLv.balloon++; } });
+    }
+    if (!unlocked.popcorn) {
+      pool.push({ ico: '🍿', name: '새 트랩: 팝콘지뢰 해금!', desc: '밟으면 버터 팝콘으로 팡팡 터지는 광역 함정', apply: function() { unlocked.popcorn = true; selectedTrap = 'popcorn'; } });
+    }
+    if (!unlocked.ice && level >= 3) {
+      pool.push({ ico: '🍧', name: '새 트랩: 빙수함정 해금!', desc: '시원하게 얼려 좀비 속도를 쭉 늦춰요', apply: function() { unlocked.ice = true; selectedTrap = 'ice'; } });
+    }
+    if (weaponLv.multi < 4) {
+      pool.push({ ico: '🔫', name: '슬링샷 +1발 추가!', desc: '한 번에 ' + (weaponLv.multi + 1) + '발씩 시원하게 발사', apply: function() { weaponLv.multi++; } });
+    }
+    pool.push({ ico: '⚡', name: '슬링샷 연사·위력 UP', desc: '공격력 & 발사 속도 증가', apply: function() { weaponLv.sling++; } });
+    pool.push({ ico: '🧰', name: '트랩 위력 UP + 🪙30', desc: '모든 트랩 데미지 증가 & 코인 보너스', apply: function() { trapPower += 0.6; coins += 30; } });
+    if (hp < maxHp) {
+      pool.push({ ico: '💖', name: '울타리 수리 (+2 ❤️)', desc: '체력 2칸 회복 + 코인 20개', apply: function() { hp = Math.min(maxHp, hp + 2); coins += 20; } });
+    }
+
+    // Pick 3 varied options (prioritize unlocks!)
+    var picks = pool.slice(0, 3);
+    if (pool.length > 3) {
+      var head = pool.filter(function(p) { return p.name.indexOf('새 ') === 0; });
+      var rest = pool.filter(function(p) { return p.name.indexOf('새 ') !== 0; });
+      rest.sort(function() { return Math.random() - 0.5; });
+      picks = head.concat(rest).slice(0, 3);
+    }
+
+    upgList.innerHTML = '';
+    picks.forEach(function(opt) {
+      var b = document.createElement('button');
+      b.className = 'upg-btn';
+      b.innerHTML = '<div class="upg-ico">' + opt.ico + '</div><div><div class="upg-name">' + opt.name + '</div><div class="upg-desc">' + opt.desc + '</div></div>';
+      b.addEventListener('click', function() {
+        opt.apply();
+        tone(523, 880, 0.16, 'triangle', 0.08);
+        levelOverlay.classList.add('hidden');
+        state = 'playing';
+        coins += 15;
+        toast(opt.name);
+        updateHud();
+      });
+      upgList.appendChild(b);
+    });
+    levelOverlay.classList.remove('hidden');
+    tone(523, 784, 0.14, 'triangle', 0.07);
+  }
+
+  function gainXp(n) {
+    xp += n;
+    if (xp >= xpNeed && state === 'playing') {
+      xp -= xpNeed;
+      level++;
+      xpNeed = Math.round(xpNeed * 1.35) + 2;
+      if (level === 2 && !unlocked.popcorn) unlocked.popcorn = true;
+      if (level === 3 && !unlocked.ice) unlocked.ice = true;
+      openLevelUp();
+    }
+  }
+
+  function hitZombie(z, dmg, fromText) {
+    z.hp -= dmg;
+    z.hitFlash = 0.14;
+    if (z.hp <= 0) {
+      var pts = z.kind === 'boss' ? 300 : (z.kind === 'cone' ? 90 : (z.kind === 'runner' ? 80 : 50));
+      var coinGain = z.kind === 'boss' ? 28 : (z.kind === 'cone' ? 10 : 7);
+      score += pts;
+      coins += coinGain;
+      kills++;
+      if (score > bestScore) { bestScore = score; __lsSet('zombie_best', bestScore); }
+      burst(z.x, z.y, ['#86efac', '#fef08a', '#f472b6', '#38bdf8'], z.kind === 'boss' ? 22 : 12);
+      addFloater(z.x, z.y - 10, comicWords[Math.floor(Math.random() * comicWords.length)], '#be123c', 13);
+      tone(300, 620, 0.09, 'triangle', 0.05);
+      gainXp(z.kind === 'boss' ? 3 : 1);
+      return true;
+    } else if (fromText) {
+      addFloater(z.x, z.y - 12, fromText, '#0369a1', 12);
+    }
+    return false;
+  }
+
+  function endGame() {
+    state = 'gameover';
+    document.getElementById('finalScore').textContent = score.toLocaleString('ko-KR');
+    document.getElementById('finalBest').textContent = bestScore.toLocaleString('ko-KR');
+    document.getElementById('finalWave').textContent = String(wave);
+    document.getElementById('finalKills').textContent = String(kills);
+    overOverlay.classList.remove('hidden');
+    prepareShare();
+    __reportScore('cute-zombie-defense', score);
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+  }
+
+  function prepareShare() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 640; c.height = 400;
+      var g = c.getContext('2d');
+      g.fillStyle = '#dcfce7'; g.fillRect(0, 0, 640, 400);
+      g.strokeStyle = '#1e293b'; g.lineWidth = 8; g.strokeRect(20, 20, 600, 360);
+      g.fillStyle = '#1e293b'; g.textAlign = 'center';
+      g.font = 'bold 42px sans-serif'; g.fillText('🧟 꼬마 좀비 디펜스', 320, 96);
+      g.fillStyle = '#65a30d'; g.font = 'bold 58px sans-serif'; g.fillText(score.toLocaleString('ko-KR') + '점', 320, 196);
+      g.fillStyle = '#0f172a'; g.font = 'bold 24px sans-serif';
+      g.fillText('WAVE ' + wave + '  ·  LV ' + level + '  ·  격퇴 ' + kills + '마리', 320, 256);
+      g.fillStyle = '#ca8a04'; g.font = 'bold 22px sans-serif';
+      g.fillText('최고 기록 ' + bestScore.toLocaleString('ko-KR') + '점', 320, 310);
+      shareBtn.setAttribute('href', c.toDataURL('image/png'));
+      shareBtn.setAttribute('download', 'zombie-defense-' + score + '.png');
+    } catch (e) {}
+  }
+
+  function placeTrap(x, y) {
+    if (state !== 'playing') return;
+    if (y < FENCE_Y + 18 || y > BASE_Y - 18) return;
+    var def = trapDefs[selectedTrap];
+    if ((selectedTrap === 'popcorn' && !unlocked.popcorn) || (selectedTrap === 'ice' && !unlocked.ice)) {
+      toast('레벨업하면 해금돼요!'); return;
+    }
+    if (coins < def.cost) { toast('코인이 조금 모자라요 🪙'); return; }
+    coins -= def.cost;
+    traps.push({ type: selectedTrap, x: x, y: y, r: selectedTrap === 'ice' ? 42 : 24, life: 1, pulse: 0 });
+    burst(x, y, ['#fef08a', '#ffffff'], 6);
+    tone(580, 760, 0.08, 'sine', 0.06);
+    updateHud();
+  }
+
+  function update(dt) {
+    animT += dt;
+    if (state !== 'playing') return;
+
+    // Spawn zombies
+    if (waveToSpawn > 0) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnZombie();
+        waveToSpawn--;
+        spawnTimer = wave === 1 ? 1.55 : Math.max(0.45, 1.35 - wave * 0.09);
+        updateHud();
+      }
+    } else if (zombies.length === 0) {
+      waveDelay += dt;
+      if (waveDelay > 1.2) {
+        waveDelay = 0;
+        coins += 12;
+        startWave(wave + 1);
+      }
+    }
+
+    // Move zombies
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      var z = zombies[zi];
+      z.wobble += dt * 7;
+      if (z.hitFlash > 0) z.hitFlash -= dt;
+      if (z.stun > 0) {
+        z.stun -= dt;
+      } else {
+        var sp = z.spd * (z.slow > 0 ? 0.45 : 1);
+        z.y += sp * dt;
+      }
+      if (z.slow > 0) z.slow -= dt;
+
+      // Traps check
+      for (var ti = traps.length - 1; ti >= 0; ti--) {
+        var tr = traps[ti];
+        if (Math.hypot(z.x - tr.x, z.y - tr.y) < tr.r + 12) {
+          if (tr.type === 'banana') {
+            z.stun = 1.6;
+            hitZombie(z, 2 * trapPower, '미끄덩!');
+            burst(tr.x, tr.y, ['#facc15', '#fef08a'], 10);
+            tone(700, 200, 0.14, 'sine', 0.07);
+            traps.splice(ti, 1);
+          } else if (tr.type === 'spring') {
+            z.y = Math.max(FENCE_Y, z.y - 68);
+            z.stun = 0.7;
+            hitZombie(z, 2.5 * trapPower, '보잉!');
+            burst(tr.x, tr.y, ['#ef4444', '#fff'], 10);
+            tone(180, 600, 0.14, 'sawtooth', 0.06);
+            traps.splice(ti, 1);
+          } else if (tr.type === 'popcorn') {
+            burst(tr.x, tr.y, ['#fef08a', '#fb923c', '#ffffff'], 20);
+            tone(220, 60, 0.22, 'square', 0.08);
+            for (var k = zombies.length - 1; k >= 0; k--) {
+              if (Math.hypot(zombies[k].x - tr.x, zombies[k].y - tr.y) < 76) {
+                if (hitZombie(zombies[k], 5 * trapPower, '팡팡!')) zombies.splice(k, 1);
+              }
+            }
+            traps.splice(ti, 1);
+            zi = Math.min(zi, zombies.length - 1);
+            break;
+          } else if (tr.type === 'ice') {
+            z.slow = 3.2;
+            hitZombie(z, 1.2 * trapPower, '시원!');
+            burst(tr.x, tr.y, ['#38bdf8', '#e0f2fe'], 10);
+            tone(900, 1200, 0.12, 'sine', 0.05);
+            traps.splice(ti, 1);
+          }
+          if (z.hp <= 0) {
+            zombies.splice(zi, 1);
+            break;
+          }
+        }
+      }
+      if (!zombies[zi]) continue;
+
+      if (z.y >= BASE_Y) {
+        zombies.splice(zi, 1);
+        hp -= (z.kind === 'boss' ? 2 : 1);
+        burst(z.x, BASE_Y, ['#ef4444', '#fda4af'], 14);
+        tone(160, 70, 0.25, 'sawtooth', 0.08);
+        addFloater(z.x, BASE_Y - 18, '으악! 뚫림!', '#dc2626', 14);
+        updateHud();
+        if (hp <= 0) { endGame(); return; }
+      }
+    }
+
+    // Auto defender aims at lowest zombie
+    var target = null;
+    for (var t = 0; t < zombies.length; t++) {
+      if (!target || zombies[t].y > target.y) target = zombies[t];
+    }
+    if (target) {
+      defenderX += (target.x - defenderX) * Math.min(1, dt * 6);
+    }
+
+    // Slingshot fire
+    slingCd -= dt;
+    if (target && slingCd <= 0) {
+      var n = weaponLv.multi;
+      var baseAng = Math.atan2(target.y - (BASE_Y + 20), target.x - defenderX);
+      for (var bi = 0; bi < n; bi++) {
+        var spread = (bi - (n - 1) / 2) * 0.16;
+        var a = baseAng + spread;
+        bullets.push({
+          type: 'pea', x: defenderX, y: BASE_Y + 12,
+          vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+          dmg: 1 + (weaponLv.sling - 1) * 0.65
+        });
+      }
+      slingCd = Math.max(0.24, 0.62 - (weaponLv.sling - 1) * 0.07);
+      tone(520, 320, 0.05, 'triangle', 0.03);
+    }
+
+    // Water balloon cannon
+    if (weaponLv.balloon > 0) {
+      balloonCd -= dt;
+      if (target && balloonCd <= 0) {
+        var ang2 = Math.atan2(target.y - (BASE_Y + 16), target.x - defenderX);
+        bullets.push({
+          type: 'balloon', x: defenderX, y: BASE_Y + 10,
+          vx: Math.cos(ang2) * 235, vy: Math.sin(ang2) * 235,
+          dmg: 1.8 + weaponLv.balloon * 0.9, r: 52 + weaponLv.balloon * 8
+        });
+        balloonCd = Math.max(1.1, 2.5 - weaponLv.balloon * 0.25);
+      }
+    }
+
+    // Update bullets
+    for (var bj = bullets.length - 1; bj >= 0; bj--) {
+      var b = bullets[bj];
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20) { bullets.splice(bj, 1); continue; }
+      var hit = false;
+      for (var zj = zombies.length - 1; zj >= 0; zj--) {
+        var z2 = zombies[zj];
+        if (Math.hypot(b.x - z2.x, b.y - z2.y) < (z2.kind === 'boss' ? 24 : 18)) {
+          hit = true;
+          if (b.type === 'balloon') {
+            burst(b.x, b.y, ['#38bdf8', '#bae6fd', '#0ea5e9'], 14);
+            tone(420, 180, 0.14, 'sine', 0.06);
+            for (var kk = zombies.length - 1; kk >= 0; kk--) {
+              if (Math.hypot(zombies[kk].x - b.x, zombies[kk].y - b.y) < b.r) {
+                zombies[kk].slow = Math.max(zombies[kk].slow, 1.0);
+                if (hitZombie(zombies[kk], b.dmg)) zombies.splice(kk, 1);
+              }
+            }
+          } else {
+            burst(b.x, b.y, ['#fef08a', '#86efac'], 4);
+            if (hitZombie(z2, b.dmg)) zombies.splice(zj, 1);
+          }
+          break;
+        }
+      }
+      if (hit) bullets.splice(bj, 1);
+    }
+
+    for (var pi = particles.length - 1; pi >= 0; pi--) {
+      var p = particles[pi]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(pi, 1);
+    }
+    for (var fi = floaters.length - 1; fi >= 0; fi--) {
+      var f = floaters[fi]; f.y -= 26 * dt; f.t -= dt;
+      if (f.t <= 0) floaters.splice(fi, 1);
+    }
+    updateHud();
+  }
+
+  function drawCuteZombie(z) {
+    ctx.save();
+    var bounce = Math.abs(Math.sin(z.wobble)) * 3;
+    ctx.translate(z.x, z.y - bounce);
+    if (z.stun > 0) ctx.rotate(Math.sin(animT * 18) * 0.35);
+    var sc = z.kind === 'boss' ? 1.45 : (z.kind === 'runner' ? 0.92 : 1.05);
+    ctx.scale(sc, sc);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.ellipse(0, 15, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cute body/shirt
+    ctx.fillStyle = z.hitFlash > 0 ? '#ffffff' : (z.slow > 0 ? '#bae6fd' : (z.kind === 'boss' ? '#7c3aed' : '#3b82f6'));
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-9, 3, 18, 12, 5); ctx.fill(); ctx.stroke();
+
+    // Goofy chubby head
+    ctx.fillStyle = z.hitFlash > 0 ? '#fef08a' : (z.slow > 0 ? '#7dd3fc' : '#a3e635');
+    ctx.beginPath(); ctx.arc(0, -5, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Little hair tuft
+    ctx.beginPath(); ctx.moveTo(-2, -18); ctx.quadraticCurveTo(-5, -24, 1, -21); ctx.stroke();
+
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(244,114,182,0.65)';
+    ctx.beginPath(); ctx.arc(-8, -2, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -2, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    // Big goofy googly eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-4.8, -7, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4.8, -7, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(-4.2, -6.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5.3, -7.2, 1.5, 0, Math.PI * 2); ctx.fill();
+
+    // Silly tongue mouth
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, -1, 4, 0.1, Math.PI - 0.1); ctx.stroke();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(1.5, 2.2, 2.2, 0, Math.PI); ctx.fill();
+
+    // Hats
+    if (z.kind === 'cone') {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.moveTo(-10, -15); ctx.lineTo(0, -30); ctx.lineTo(10, -15); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-5, -22, 10, 2.5);
+    } else if (z.kind === 'runner') {
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-12, -13, 24, 4); ctx.strokeRect(-12, -13, 24, 4);
+    } else if (z.kind === 'boss') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(-10, -16); ctx.lineTo(-7, -26); ctx.lineTo(0, -19); ctx.lineTo(7, -26); ctx.lineTo(10, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // Dizzy stars when stunned
+    if (z.stun > 0) {
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⭐', Math.sin(animT * 10) * 12, -22);
+    }
+
+    // HP bar if damaged
+    if (z.hp < z.maxHp) {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(-11, -24, 22, 4);
+      ctx.fillStyle = '#f43f5e'; ctx.fillRect(-10, -23, 20 * Math.max(0, z.hp / z.maxHp), 2);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    // Sunny lawn stripes
+    for (var y = 0; y < H; y += 40) {
+      ctx.fillStyle = (Math.floor(y / 40) % 2 === 0) ? '#86efac' : '#4ade80';
+      ctx.fillRect(0, y, W, 40);
+    }
+    // Cozy dirt/stone path down the middle
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.45)';
+    ctx.fillRect(W / 2 - 42, FENCE_Y, 84, BASE_Y - FENCE_Y);
+
+    // Top picket fence
+    ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.fillRect(0, 0, W, FENCE_Y);
+    for (var fx = 6; fx < W; fx += 24) {
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.moveTo(fx, FENCE_Y); ctx.lineTo(fx, 22); ctx.lineTo(fx + 9, 10); ctx.lineTo(fx + 18, 22); ctx.lineTo(fx + 18, FENCE_Y); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+
+    // Defense line
+    ctx.strokeStyle = '#ef4444'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(10, BASE_Y); ctx.lineTo(W - 10, BASE_Y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Traps on lawn
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var ti = 0; ti < traps.length; ti++) {
+      var tr = traps[ti];
+      ctx.save();
+      ctx.translate(tr.x, tr.y);
+      ctx.fillStyle = tr.type === 'ice' ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.68)';
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, tr.type === 'ice' ? 28 : 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '22px sans-serif';
+      ctx.fillText(trapDefs[tr.type].ico, 0, 1);
+      ctx.restore();
+    }
+
+    // Zombies (sorted by y)
+    zombies.sort(function(a, b) { return a.y - b.y; });
+    for (var zi = 0; zi < zombies.length; zi++) drawCuteZombie(zombies[zi]);
+
+    // Cute Defender Cannon at bottom
+    ctx.save();
+    ctx.translate(defenderX, BASE_Y + 24);
+    ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-5, -24, 10, 18); ctx.strokeRect(-5, -24, 10, 18);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-5, -2, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5, -2, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(-5, -2, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5, -2, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Bullets
+    for (var bi = 0; bi < bullets.length; bi++) {
+      var b = bullets[bi];
+      ctx.fillStyle = b.type === 'balloon' ? '#38bdf8' : '#fef08a';
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.type === 'balloon' ? 8 : 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Particles
+    for (var pi = 0; pi < particles.length; pi++) {
+      var p = particles[pi];
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Comic floaters
+    for (var fi = 0; fi < floaters.length; fi++) {
+      var f = floaters[fi];
+      ctx.globalAlpha = Math.max(0, f.t / 0.75);
+      ctx.font = 'bold ' + f.sz + 'px "Jua", "Pretendard", sans-serif';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+      ctx.strokeText(f.txt, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.txt, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    try {
+      if (!lastT) lastT = ts;
+      var dt = Math.min(0.05, (ts - lastT) / 1000);
+      lastT = ts;
+      update(dt);
+      draw();
+    } catch (e) {}
+  }
+  requestAnimationFrame(loop);
+
+  canvas.addEventListener('pointerdown', function(ev) {
+    if (state !== 'playing') return;
+    var r = canvas.getBoundingClientRect();
+    var x = (ev.clientX - r.left) * (W / (r.width || W));
+    var y = (ev.clientY - r.top) * (H / (r.height || H));
+    placeTrap(x, y);
+  });
+
+  document.querySelectorAll('.trap-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var k = btn.getAttribute('data-trap');
+      if (k === 'popcorn' && !unlocked.popcorn) { toast('LV 2에서 열려요!'); return; }
+      if (k === 'ice' && !unlocked.ice) { toast('LV 3에서 열려요!'); return; }
+      selectedTrap = k;
+      updateHud();
+    });
+  });
+
+  document.getElementById('soundBtn').addEventListener('click', function() {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+  updateHud();
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'cute-zombie-defense';
+  const BEST_KEY = 'torutucal_arcade_cute-zombie-defense_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiSet(score) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: CountAPI get → 더 좋은 기록이면 set (낮을수록 좋은 기록은 더 작을 때만) */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function mergePending(score) {
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (syncedBest === null) { syncedBest = value; return; }
+    if (MODE === 'high') syncedBest = Math.max(syncedBest, value);
+    else if (value > 0 && (syncedBest === 0 || value < syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (MODE === 'high') {
+      if (state.best === null || value > state.best) {
+        state.best = value;
+        writeCache(BEST_CACHE, value);
+        paint();
+      }
+    } else if (value > 0 && (state.best === null || !(state.best > 0) || value < state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;
+    syncedBest = latest;
+    state.best = latest;
+    writeCache(BEST_CACHE, latest);
+    paint();
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) {
+          mergePending(score);
+          break;
+        }
+        mergeSynced(latest);
+
+        if (latest > 0 && !isBetter(score, latest)) {
+          // 그 사이 다른 사람이 더 좋은 기록을 세움 → 서버 값이 전체 최고
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장
+        const saved = await callCountApiSet(score);
+        if (saved === null) {
+          state.best = latest;
+          writeCache(BEST_CACHE, latest);
+          paint();
+          mergePending(score);
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        if (syncedBest === null) syncedBest = confirmed;
+        else syncedBest = MODE === 'high' ? Math.max(syncedBest, confirmed) : Math.min(syncedBest, confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best) && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (state.best === null) {
+      queueBest(score);
+    } else if (state.best === 0 && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (recheck && (syncedBest === null || isBetter(score, syncedBest))) {
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest }),
+    _normalize: normalize,
+    _formatBest: formatBest
+  };
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+})();
+</script>
+</body>
+</html>
