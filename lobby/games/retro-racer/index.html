@@ -147,49 +147,50 @@
       touch-action: none;
     }
 
+    /* 상단 하늘 구역 전용 슬림 알약 — 도로·차량 시야(화면 Y 35~85%)를 가리지 않는다 */
     .checkpoint-banner {
       position: absolute;
-      top: 10px;
+      top: 6px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
-      max-width: calc(100% - 14px);
-      padding: 7px 14px;
+      max-width: calc(100% - 112px);
+      padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(8, 25, 44, 0.94);
-      border: 1.5px solid var(--gold);
+      background: rgba(8, 25, 44, 0.72);
+      border: 1px solid rgba(255, 201, 60, 0.8);
       color: #fde68a;
       font-family: 'Jua', 'Pretendard', sans-serif;
-      font-size: 15px;
+      font-size: 12px;
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       pointer-events: none;
       opacity: 0;
     }
-    .checkpoint-banner.pop { animation: cpPop 1.9s ease both; }
+    .checkpoint-banner.pop { animation: cpPop 0.95s ease both; }
     @keyframes cpPop {
-      0% { opacity: 0; transform: translate(-50%, -10px) scale(0.88); }
-      10% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+      0% { opacity: 0; transform: translate(-50%, -6px) scale(0.92); }
+      10% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       20% { transform: translate(-50%, 0) scale(1); }
-      82% { opacity: 1; }
-      100% { opacity: 0; transform: translate(-50%, -6px) scale(0.98); }
+      78% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -4px) scale(0.98); }
     }
 
     .toast {
       position: absolute;
       left: 50%;
-      bottom: 12px;
-      transform: translate(-50%, 8px);
+      top: 36px;
+      transform: translate(-50%, -4px);
       z-index: 16;
       max-width: calc(100% - 24px);
-      padding: 8px 14px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(6, 17, 31, 0.92);
-      border: 1px solid var(--accent);
+      background: rgba(6, 17, 31, 0.66);
+      border: 1px solid rgba(56, 198, 244, 0.7);
       color: var(--hud-text);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -199,6 +200,29 @@
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .boost-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 15;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 122, 30, 0.26);
+      border: 1px solid rgba(255, 170, 60, 0.8);
+      color: #ffe7a6;
+      font-family: 'Pretendard', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .boost-badge.show { opacity: 1; transform: scale(1); }
 
     /* ── Overlay panels ── */
     .overlay {
@@ -607,7 +631,7 @@ body > .app{height:calc(100dvh - 38px);}
       </div>
       <div class="hud-stat time" id="timeBox">
         <span class="hud-label">TIME</span>
-        <strong id="timeVal">42.0</strong>
+        <strong id="timeVal">28.0</strong>
       </div>
     </div>
     <div class="hud-row hud-bottom">
@@ -631,6 +655,7 @@ body > .app{height:calc(100dvh - 38px);}
     <canvas id="gameCanvas" aria-label="아웃런 레이싱 도로 화면"></canvas>
     <div class="checkpoint-banner" id="checkpointBanner" role="status" aria-live="polite" hidden></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="boost-badge" id="boostBadge" aria-hidden="true">🔥 BOOST!</div>
 
     <div class="overlay" id="overlay">
       <div class="panel" id="panelTitle">
@@ -643,7 +668,8 @@ body > .app{height:calc(100dvh - 38px);}
           <span>🟢 자동 엑셀 — 출발하면 시원하게 질주!</span>
           <span>🕹️ 왼쪽 레버를 좌우로 끌어 조향</span>
           <span>🔥 부스터 게이지 25% 이상이면 폭발 가속!</span>
-          <span>⏱️ 체크포인트 시간 안에 통과하면 +18초!</span>
+          <span>⏱️ 28초 출발 · 체크포인트 +12/+9/+6초 (최대 35초)</span>
+          <span>💥 라이벌 차 충돌 시 시간 -2.5초!</span>
         </div>
         <div class="theme-row"><span>☀️ 해변</span><span>→</span><span>🌅 노을</span><span>→</span><span>🌃 네온시티</span></div>
         <div class="best-chip">🏆 내 최고 <strong id="titleBest">0</strong>점</div>
@@ -731,9 +757,12 @@ body > .app{height:calc(100dvh - 38px);}
   const CENTRIFUGAL = 0.30;
   const GRACE_TIME = 2.5;              // 출발 보호/여유 구간
   const INVULN_TIME = 0.8;             // 충돌 후 깜빡임 무적
-  const START_TIME = 42;
-  const CHECKPOINT_BONUS = 18;
-  const TIME_CAP = 60;
+  const START_TIME = 28;               // 출발 제한 시간(초)
+  const TIME_CAP = 35;                 // 체크포인트 보너스 포함 최대 보유 시간
+  const CAR_CRASH_PENALTY = 2.5;       // 라이벌 차 충돌 시 시간 감점(초)
+  const CURB_CRASH_PENALTY = 1.0;      // 연석 충돌 시 시간 감점(초)
+  const MAX_FLOATS = 3;                // 동시에 보이는 슬림 점수 알약 최대 개수
+  const FLOAT_LIFE = 0.55;             // 점수 알약 표시 시간(초)
   const BOOST_MIN = 25;
   const LEVER_DEADZONE = 6;
   const BEST_KEY = 'racer_best';
@@ -741,6 +770,18 @@ body > .app{height:calc(100dvh - 38px);}
   const GAME_TITLE = '🏎️ 파비 아웃런 레이싱';
   const GAME_URL = 'https://torutucal-ship-it.github.io/chopper-rescue/lobby/games/retro-racer/';
   const LANE_CENTERS = [-0.72, -0.24, 0.24, 0.72];
+
+  /* 체크포인트 보너스: 1~2구간 +12초 → 3~4구간 +9초 → 5구간 이후 +6초 */
+  function checkpointBonusFor(clearedStage) {
+    if (clearedStage <= 2) return 12;
+    if (clearedStage <= 4) return 9;
+    return 6;
+  }
+  /* 후반으로 갈수록 자연스럽게 올라가는 속도·차 밀도 */
+  function stageHoldScale(stageNum) { return 1 + (stageNum - 1) * 0.18; }
+  function stageCruiseFactor(stageNum) { return Math.min(0.93, CRUISE_FACTOR + Math.min(0.12, (stageNum - 1) * 0.03)); }
+  function stageRivalSpeedBump(stageNum) { return Math.min(0.10, (stageNum - 1) * 0.025); }
+  function stageCarGapScale(stageNum) { return Math.max(0.62, 1 - (stageNum - 1) * 0.07); }
 
   /* ── 테마 ── */
   const STAGE_THEMES = [
@@ -845,6 +886,7 @@ body > .app{height:calc(100dvh - 38px);}
   const elBoostPct = document.getElementById('boostPct');
   const elToast = document.getElementById('toast');
   const elCheckpointBanner = document.getElementById('checkpointBanner');
+  const elBoostBadge = document.getElementById('boostBadge');
   const elShareModal = document.getElementById('shareModal');
   const elShareTextArea = document.getElementById('shareTextArea');
   const elShareCloseBtn = document.getElementById('shareCloseBtn');
@@ -885,6 +927,7 @@ body > .app{height:calc(100dvh - 38px);}
   let timeSec = 0;
   let W = 0, H = 0;
   let floats = [];
+  let floatSlot = 0;
   let takenPads = {};
   let shareOpen = false;
   let cpBannerTimer = null;
@@ -947,34 +990,38 @@ body > .app{height:calc(100dvh - 38px);}
     curStage = stageNum;
     const themeIdx = (stageNum - 1) % 3;
     const stageStart = segments.length;
+    const holdScale = stageHoldScale(stageNum);   // 후반 스테이지일수록 구간이 조금씩 길어짐
+    function road(enter, hold, leave, curve, hill) {
+      addRoad(enter, Math.max(10, Math.round(hold * holdScale)), leave, curve, hill);
+    }
 
     // 출발 직후 2.5초 보호/여유 구간 — 앞에 적 차 없음
     for (let i = 0; i < 130; i++) addSegment(0, lastY());
 
     if (themeIdx === 0) {
       // ☀️ 해변: 넓고 완만한 코너
-      addRoad(40, 75, 40, 1.5, 0);
-      addRoad(25, 38, 25, 0, 10);
-      addRoad(40, 65, 40, -1.8, 0);
-      addRoad(25, 38, 25, 0, -10);
-      addRoad(40, 80, 40, 2.0, 4);
-      addRoad(25, 38, 25, -1.1, 12);
+      road(40, 75, 40, 1.5, 0);
+      road(25, 38, 25, 0, 10);
+      road(40, 65, 40, -1.8, 0);
+      road(25, 38, 25, 0, -10);
+      road(40, 80, 40, 2.0, 4);
+      road(25, 38, 25, -1.1, 12);
     } else if (themeIdx === 1) {
       // 🌅 노을: 완만한 S자 커브
-      addRoad(28, 48, 28, 1.8, 8);
-      addRoad(22, 34, 22, -1.8, -4);
-      addRoad(28, 52, 28, 2.2, 12);
-      addRoad(22, 34, 22, -2.2, 0);
-      addRoad(28, 56, 28, 2.0, -10);
-      addRoad(22, 36, 22, -1.5, 8);
+      road(28, 48, 28, 1.8, 8);
+      road(22, 34, 22, -1.8, -4);
+      road(28, 52, 28, 2.2, 12);
+      road(22, 34, 22, -2.2, 0);
+      road(28, 56, 28, 2.0, -10);
+      road(22, 36, 22, -1.5, 8);
     } else {
       // 🌃 네온시티: 조금 더 날카로운 코너와 언덕
-      addRoad(26, 46, 26, 2.7, 10);
-      addRoad(22, 36, 22, -2.7, 0);
-      addRoad(26, 50, 26, 3.1, -14);
-      addRoad(22, 34, 22, -2.3, -6);
-      addRoad(26, 48, 26, 2.5, 12);
-      addRoad(22, 36, 22, -2.9, 0);
+      road(26, 46, 26, 2.7, 10);
+      road(22, 36, 22, -2.7, 0);
+      road(26, 50, 26, 3.1, -14);
+      road(22, 34, 22, -2.3, -6);
+      road(26, 48, 26, 2.5, 12);
+      road(22, 36, 22, -2.9, 0);
     }
 
     for (let i = 0; i < 30; i++) addSegment(0, lastY());
@@ -1021,15 +1068,17 @@ body > .app{height:calc(100dvh - 38px);}
       i += 8 + Math.floor(rng() * 9);
     }
 
-    // 라이벌 차 — 안전 구간 뒤부터
+    // 라이벌 차 — 안전 구간 뒤부터 (후반 스테이지일수록 촘촘하고 조금 더 빠르게)
     let z = (safeEnd + 16) * SEG_LEN + rng() * 5000;
     const zEnd = (stageLastSeg - 10) * SEG_LEN;
+    const rivalBump = stageRivalSpeedBump(stageNum);
+    const gapScale = stageCarGapScale(stageNum);
     while (z < zEnd) {
       const lane = Math.floor(rng() * LANES);
       const offset = clamp(LANE_CENTERS[lane] + (rng() - 0.5) * 0.14, -0.82, 0.82);
-      const speedFactor = themeIdx === 0
+      const speedFactor = (themeIdx === 0
         ? 0.42 + rng() * 0.16
-        : (themeIdx === 1 ? 0.45 + rng() * 0.17 : 0.48 + rng() * 0.16);
+        : (themeIdx === 1 ? 0.45 + rng() * 0.17 : 0.48 + rng() * 0.16)) + rivalBump;
       cars.push({
         z: z,
         offset: offset,
@@ -1039,7 +1088,7 @@ body > .app{height:calc(100dvh - 38px);}
         ahead: true,
         hitT: 0
       });
-      z += (52 + rng() * 66) * SEG_LEN;
+      z += (52 + rng() * 66) * gapScale * SEG_LEN;
     }
 
     // 아이템 — 노란 부스터 패드 / 코인 / 별
@@ -1257,6 +1306,7 @@ body > .app{height:calc(100dvh - 38px);}
       elBoostBtn.classList.toggle('active', active);
       lastHud.active = active;
       elBoostBtn.querySelector('.boost-main').textContent = active ? '🔥 발동중!' : '🔥 부스터!';
+      elBoostBadge.classList.toggle('show', active);
     }
     if (force || best !== lastHud.best) {
       elBest.textContent = best.toLocaleString('ko-KR');
@@ -1278,16 +1328,16 @@ body > .app{height:calc(100dvh - 38px);}
     elToast.textContent = msg;
     elToast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 1700);
+    toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 1400);
   }
   function showCheckpointBanner(theme, bonus) {
-    elCheckpointBanner.textContent = '🎉 체크포인트! +' + bonus + '초  ' + theme.emoji + ' S' + stage + ' ' + theme.short;
+    elCheckpointBanner.textContent = '🎉 체크포인트 +' + bonus + '초 ' + theme.emoji + ' ' + theme.short;
     elCheckpointBanner.hidden = false;
     elCheckpointBanner.classList.remove('pop');
     void elCheckpointBanner.offsetWidth;
     elCheckpointBanner.classList.add('pop');
     clearTimeout(cpBannerTimer);
-    cpBannerTimer = setTimeout(function () { elCheckpointBanner.hidden = true; }, 1950);
+    cpBannerTimer = setTimeout(function () { elCheckpointBanner.hidden = true; }, 1000);
   }
   function showOverlay(kind) {
     elOverlay.classList.remove('hidden');
@@ -1412,7 +1462,6 @@ body > .app{height:calc(100dvh - 38px);}
     boostCount++;
     Sound.play('boost');
     vibrate(35);
-    addFloat('🔥 부스터!', '폭발 가속', '#ffd76b');
     updateHud();
     return true;
   }
@@ -1427,18 +1476,18 @@ body > .app{height:calc(100dvh - 38px);}
   });
 
   /* ── 점수 · 보너스 ── */
+  /* 점수 알약은 상단 하늘 구역에만 짧게(0.55초) 뜬다 — 도로 시야를 가리지 않도록 */
   function addFloat(text, sub, color) {
     floats.push({
       text: text,
       sub: sub || '',
       color: color || '#7dd3fc',
-      x: W / 2 + (Math.random() - 0.5) * 70,
-      y: H * 0.55,
-      vy: -46,
-      life: 0.95,
-      maxLife: 0.95
+      slot: floatSlot % MAX_FLOATS,
+      life: FLOAT_LIFE,
+      maxLife: FLOAT_LIFE
     });
-    if (floats.length > 8) floats.shift();
+    floatSlot++;
+    while (floats.length > MAX_FLOATS) floats.shift();
   }
   function saveBest() {
     const s = Math.floor(score);
@@ -1498,9 +1547,10 @@ body > .app{height:calc(100dvh - 38px);}
     shake = 6;
     combo = 0;
     lastOvertakeT = -99;
+    timeLeft = Math.max(0, timeLeft - CURB_CRASH_PENALTY);
     Sound.play('crash');
     vibrate([25, 25, 45]);
-    addFloat('쿵! 연석 충돌', '감속 · 무적 0.8초', '#ff9b9b');
+    addFloat('-' + CURB_CRASH_PENALTY.toFixed(1) + '초', '💥 연석 충돌', '#ff9b9b');
   }
   function carCrash(car) {
     const dir = playerX >= car.offset ? 1 : -1;
@@ -1513,16 +1563,17 @@ body > .app{height:calc(100dvh - 38px);}
     shake = 8;
     combo = 0;
     lastOvertakeT = -99;
+    timeLeft = Math.max(0, timeLeft - CAR_CRASH_PENALTY);
     Sound.play('crash');
     vibrate([35, 30, 55]);
-    addFloat('쾅! 라이벌 차 충돌', '감속 · 무적 0.8초', '#ff9b9b');
+    addFloat('-' + CAR_CRASH_PENALTY.toFixed(1) + '초', '💥 라이벌 충돌', '#ff9b9b');
   }
 
   /* ── 스테이지 클리어 / 게임 오버 / 시작 ── */
   function stageClear() {
     saveBest();
     try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
-    const bonus = CHECKPOINT_BONUS;
+    const bonus = checkpointBonusFor(stage);
     timeLeft = Math.min(TIME_CAP, timeLeft + bonus);
     boostGauge = Math.min(100, boostGauge + 20);
     stage++;
@@ -1537,6 +1588,8 @@ body > .app{height:calc(100dvh - 38px);}
     gameState = 'gameover';
     newBestThisRun = saveBest();
     try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+    boostTime = 0;
+    floats = [];
     showToast('');
     elOverSub.textContent = '스테이지 ' + stage + ' ' + currentTheme.emoji + ' ' + currentTheme.short + ' · ' + Math.floor(distanceScore).toLocaleString('ko-KR') + 'm 질주';
     elOverScore.textContent = Math.floor(score).toLocaleString('ko-KR');
@@ -1595,11 +1648,10 @@ body > .app{height:calc(100dvh - 38px);}
     if (boostCooldown > 0) boostCooldown = Math.max(0, boostCooldown - dt);
     if (shake > 0) shake = Math.max(0, shake - dt * 26);
 
-    // 플로팅 텍스트
+    // 플로팅 텍스트 (수명만 감소, 위치는 상단 하늘 구역 고정)
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i];
       f.life -= dt;
-      f.y += f.vy * dt;
       if (f.life <= 0) floats.splice(i, 1);
     }
 
@@ -1627,8 +1679,8 @@ body > .app{height:calc(100dvh - 38px);}
       if (Math.abs(playerX) > 1.32) playerX = Math.sign(playerX) * 1.32;
     }
 
-    // 속도 (자동 엑셀 기본 ON)
-    const cruise = MAX_SPEED * CRUISE_FACTOR;
+    // 속도 (자동 엑셀 기본 ON · 후반 스테이지일수록 순항 속도가 조금씩 상승)
+    const cruise = MAX_SPEED * stageCruiseFactor(stage);
     if (boostTime > 0) {
       boostTime -= dt;
       speed += MAX_SPEED * 0.75 * dt;
@@ -2474,28 +2526,37 @@ body > .app{height:calc(100dvh - 38px);}
   }
 
   function drawFloats() {
+    if (!floats.length) return;
+    // 화면 위쪽 하늘 구역(수평선 훨씬 위)에만 그린다 — 도로/수평선/라이벌 차를 가리지 않음
+    const skyY = clamp(H * 0.16, 78, 96);   // 토스트(상단 36px) 아래이자 수평선 훨씬 위
+    const slotX = [W * 0.24, W * 0.5, W * 0.76];
     for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
-      const a = clamp(f.life / (f.maxLife * 0.5), 0, 1);
+      const a = clamp(f.life / (f.maxLife * 0.45), 0, 1);
+      const label = f.text + (f.sub ? ' ' + f.sub : '');
+      ctx.save();
       ctx.globalAlpha = a;
+      ctx.font = "800 12px 'Pretendard', 'Jua', sans-serif";
       ctx.textAlign = 'center';
-      ctx.font = "800 22px 'Jua', 'Pretendard', sans-serif";
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(4,16,32,0.82)';
-      ctx.strokeText(f.text, f.x, f.y);
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      const pw = Math.min(W - 8, tw + 18);
+      const ph = 22;
+      const rise = (1 - f.life / f.maxLife) * 8;
+      const cx = clamp(slotX[f.slot % MAX_FLOATS], pw / 2 + 4, W - pw / 2 - 4);
+      const cy = skyY - rise;
+      rr(cx - pw / 2, cy - ph / 2, pw, ph, 11);
+      ctx.fillStyle = 'rgba(6,17,31,0.58)';
+      ctx.fill();
+      ctx.strokeStyle = f.color;
+      ctx.globalAlpha = a * 0.55;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = a;
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
-      if (f.sub) {
-        ctx.font = "800 14px 'Pretendard', sans-serif";
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(4,16,32,0.82)';
-        ctx.strokeText(f.sub, f.x, f.y + 18);
-        ctx.fillStyle = f.color;
-        ctx.fillText(f.sub, f.x, f.y + 18);
-      }
-      ctx.globalAlpha = 1;
+      ctx.fillText(label, cx, cy + 0.5);
+      ctx.restore();
     }
-    ctx.textAlign = 'left';
   }
 
   /* ── 메인 렌더 ── */
@@ -2724,6 +2785,10 @@ body > .app{height:calc(100dvh - 38px);}
         cars: cars.length,
         checkpointZ: checkpointZ[stage] || 0,
         dist: Math.floor(distanceScore),
+        floats: floats.length,
+        floatSkyY: clamp(H * 0.16, 78, 96),
+        stageH: H,
+        horizonY: H * HORIZON_RATIO,
         paused: shareOpen
       };
     },
@@ -2741,7 +2806,11 @@ body > .app{height:calc(100dvh - 38px);}
           colorIdx: 0, kind: 0, ahead: true, hitT: 0
         });
       },
-      forceStageClear: function () { if (checkpointZ[stage]) { playerZ = checkpointZ[stage] + 1; } }
+      forceStageClear: function () { if (checkpointZ[stage]) { playerZ = checkpointZ[stage] + 1; } },
+      addFloat: addFloat,
+      checkpointBonusFor: checkpointBonusFor,
+      MAX_FLOATS: MAX_FLOATS,
+      FLOAT_LIFE: FLOAT_LIFE
     }
   };
 
