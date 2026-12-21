@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>헬기 인질구출작전</title>
+<meta property="og:title" content="헬기 인질구출작전 | 무료 웹 오락실">
+<meta property="og:description" content="레버 조작으로 적진 인질을 구출하세요! 폰·PC 브라우저에서 바로 플레이">
+<meta property="og:type" content="website">
+<meta name="description" content="추억의 헬기 인질구출작전 웹 게임 — 모바일·PC 브라우저 무료 플레이">
+<!-- [방문자 통계 스크립트 삽입 위치]
+  Cloudflare Pages 배포 시: 대시보드에서 Web Analytics 켜면 자동 주입(또는 발급받은 beacon 스크립트 붙여넣기)
+  GoatCounter 사용 시: <script data-goatcounter="https://내아이디.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  GA4 사용 시: 발급받은 gtag.js 스니펫 붙여넣기
+-->
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #111827;
+    --border: #263147;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --danger: #f43f5e;
+    --ok: #34d399;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Galmuri11', 'Pretendard', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100dvh;
+  }
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-family: 'Press Start 2P', 'Galmuri11', monospace;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-label {
+    font-size: 9px;
+    color: var(--muted);
+  }
+  .stat-val {
+    font-size: 13px;
+  }
+  .stat-val.ok { color: var(--ok); }
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.accent { color: var(--accent); }
+  .stat-val.danger { color: var(--danger); }
+
+  .hud-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    background: #04070e;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 10, 19, 0.85);
+    backdrop-filter: blur(3px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 12px;
+    z-index: 5;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--gold);
+    font-family: 'Press Start 2P', 'Galmuri11', sans-serif;
+    line-height: 1.4;
+  }
+  .overlay p {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.55;
+    max-width: 340px;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #03150e;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Galmuri11', 'Pretendard', sans-serif;
+    cursor: pointer;
+  }
+
+  .radar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding: 4px;
+  }
+  .joystick-wrap {
+    position: relative;
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 72%, #090d16 100%);
+    border: 2px solid #334155;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.65);
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .joy-dir {
+    position: absolute;
+    font-size: 11px;
+    color: #475569;
+    pointer-events: none;
+  }
+  .joy-dir.up { top: 8px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+  .joy-dir.left { left: 10px; top: 50%; transform: translateY(-50%); }
+  .joy-dir.right { right: 10px; top: 50%; transform: translateY(-50%); }
+  .joystick-knob {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #6ee7b7 0%, #10b981 55%, #047857 100%);
+    border: 2px solid #a7f3d0;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.55);
+    pointer-events: none;
+    transform: translate(0px, 0px);
+  }
+
+  .action-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .action-row {
+    display: flex;
+    gap: 10px;
+  }
+  .act-btn {
+    width: 78px;
+    height: 78px;
+    border-radius: 20px;
+    border: 2px solid #f43f5e;
+    background: linear-gradient(180deg, #e11d48, #9f1239);
+    color: #fff;
+    font-family: 'Galmuri11', 'Pretendard', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    touch-action: none;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #4c0519;
+  }
+  .act-btn.turn {
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, #0284c7, #0369a1);
+    box-shadow: 0 4px 0 #082f49;
+  }
+  .act-btn:active {
+    transform: translateY(2px);
+    filter: brightness(1.15);
+  }
+  .hint-line {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-stats">
+      <div class="stat">
+        <span class="stat-label">STAGE</span>
+        <span class="stat-val accent" id="hudStage">1</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">RESCUED</span>
+        <span class="stat-val ok" id="hudRescued">0/8</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">CABIN</span>
+        <span class="stat-val gold" id="hudCabin">0/4</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">HP</span>
+        <span class="stat-val danger" id="hudHp">♥♥♥</span>
+      </div>
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn" id="btnSound">🔊</button>
+      <button class="icon-btn" id="btnRestart">↻</button>
+    </div>
+  </div>
+
+  <div class="radar-bar">
+    <span id="missionText">수용소를 부수고 인질을 태워 왼쪽 기지(H)로 데려오세요!</span>
+    <span>최고 <strong id="bestRescued">0</strong>명</span>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="game" width="680" height="380"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">CHOPLIFTER</h2>
+      <p id="ovDesc">적 수용소를 공격해 문을 열면 인질이 뛰어나와요.<br>헬기를 땅에 착륙시켜 최대 4명까지 태우고 왼쪽 아군 기지(H)로 복귀하세요!</p>
+      <button class="primary-btn" id="ovBtn">출격하기</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="joystick-wrap" id="joystick">
+      <span class="joy-dir up">▲</span>
+      <span class="joy-dir down">▼</span>
+      <span class="joy-dir left">◀</span>
+      <span class="joy-dir right">▶</span>
+      <div class="joystick-knob" id="joyKnob"></div>
+    </div>
+    <div class="action-pad">
+      <div class="action-row">
+        <button class="act-btn turn" id="btnTurn"><span>🔄</span><span>방향전환</span></button>
+        <button class="act-btn" id="btnFire"><span>🔥</span><span>기관총/폭탄</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="hint-line">키보드: 방향키/WASD 비행 · Space 발사 · Shift 방향전환</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const WORLD_W = 2800;
+  const GROUND_Y = 328;
+  const BASE_X = 140;
+  const CABIN_MAX = 4;
+
+  let stage = 1;
+  let totalRescuedEver = 0;
+  let bestRescued = parseInt(localStorage.getItem('chopper_best_rescued') || '0', 10);
+  let soundOn = true;
+  let audioCtx = null;
+
+  function beep(freq, dur, type = 'square', vol = 0.05) {
+    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  let gameState = 'title'; // title, playing, cleared, gameover
+  let camX = 0;
+  let lastTime = 0;
+  let anim = 0;
+  let firing = false;
+  let fireCooldown = 0;
+
+  const joyInput = { x: 0, y: 0 };
+  const keys = {};
+
+  let heli = null;
+  let camps = [];
+  let hostages = [];
+  let tanks = [];
+  let jets = [];
+  let bullets = [];
+  let enemyShots = [];
+  let particles = [];
+
+  let stageTotalHostages = 8;
+  let stageRescued = 0;
+  let stageLost = 0;
+
+  function initStage(st) {
+    stage = st;
+    heli = {
+      x: BASE_X,
+      y: GROUND_Y - 22,
+      vx: 0, vy: 0,
+      facing: -1, // -1 left, 1 right, 0 front
+      hp: 3,
+      cabin: 0,
+      landed: true,
+      invuln: 0
+    };
+    camps = [];
+    hostages = [];
+    tanks = [];
+    jets = [];
+    bullets = [];
+    enemyShots = [];
+    particles = [];
+    stageRescued = 0;
+    stageLost = 0;
+
+    const numCamps = Math.min(4, 2 + Math.floor((st - 1) / 1));
+    const perCamp = 4;
+    stageTotalHostages = numCamps * perCamp;
+
+    for (let i = 0; i < numCamps; i++) {
+      const cx = 750 + i * 520;
+      camps.push({ x: cx, y: GROUND_Y - 46, w: 68, h: 46, hp: 3, open: false, spawned: false, count: perCamp });
+    }
+
+    const numTanks = Math.min(6, 2 + st);
+    for (let i = 0; i < numTanks; i++) {
+      const tx = 650 + i * 360;
+      tanks.push({
+        x: tx, y: GROUND_Y - 18,
+        dir: i % 2 === 0 ? 1 : -1,
+        hp: 2,
+        shootTimer: 1.5 + Math.random() * 2.0
+      });
+    }
+
+    if (st >= 2) {
+      const numJets = Math.min(3, st - 1);
+      for (let i = 0; i < numJets; i++) {
+        jets.push({
+          x: WORLD_W + 200 + i * 500,
+          y: 65 + (i % 2) * 45,
+          dir: -1,
+          speed: 190 + st * 15,
+          shootTimer: 1.2
+        });
+      }
+    }
+
+    camX = 0;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('hudStage').textContent = stage;
+    document.getElementById('hudRescued').textContent = `${stageRescued}/${stageTotalHostages}`;
+    document.getElementById('hudCabin').textContent = `${heli.cabin}/${CABIN_MAX}`;
+    document.getElementById('hudHp').textContent = '♥'.repeat(Math.max(0, heli.hp)) || '0';
+    document.getElementById('bestRescued').textContent = bestRescued;
+  }
+
+  function spawnExplosion(x, y, color = '#fbbf24', count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 140;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        life: 0.4 + Math.random() * 0.35,
+        color
+      });
+    }
+  }
+
+  function fireWeapon() {
+    if (gameState !== 'playing' || fireCooldown > 0) return;
+    fireCooldown = 0.2;
+    const dir = heli.facing === 0 ? 1 : heli.facing;
+    bullets.push({
+      x: heli.x + dir * 20,
+      y: heli.y + 4,
+      vx: dir * 480 + heli.vx * 0.4,
+      vy: heli.facing === 0 ? 180 : 35,
+      life: 1.1
+    });
+    beep(540, 0.05, 'sawtooth', 0.04);
+  }
+
+  function turnHeli() {
+    if (gameState !== 'playing') return;
+    heli.facing = heli.facing === 1 ? -1 : 1;
+    beep(360, 0.04);
+  }
+
+  function update(dt) {
+    if (heli.invuln > 0) heli.invuln -= dt;
+    if (fireCooldown > 0) fireCooldown -= dt;
+    if (firing) fireWeapon();
+
+    // Combine joystick + keyboard
+    let ix = joyInput.x;
+    let iy = joyInput.y;
+    if (keys['ArrowLeft'] || keys['a'] || keys['A']) ix = -1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) ix = 1;
+    if (keys['ArrowUp'] || keys['w'] || keys['W']) iy = -1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S']) iy = 1;
+
+    // Helicopter physics
+    const accelX = 460;
+    const accelY = 390;
+    heli.vx += ix * accelX * dt;
+    heli.vy += iy * accelY * dt;
+
+    // Gentle drag
+    heli.vx *= Math.pow(0.08, dt);
+    heli.vy *= Math.pow(0.08, dt);
+
+    if (Math.abs(ix) > 0.25) {
+      heli.facing = ix > 0 ? 1 : -1;
+    }
+
+    heli.x += heli.vx * dt;
+    heli.y += heli.vy * dt;
+
+    if (heli.x < 40) { heli.x = 40; heli.vx = 0; }
+    if (heli.x > WORLD_W - 40) { heli.x = WORLD_W - 40; heli.vx = 0; }
+    if (heli.y < 32) { heli.y = 32; heli.vy = 0; }
+
+    if (heli.y >= GROUND_Y - 18) {
+      heli.y = GROUND_Y - 18;
+      heli.vy = 0;
+      heli.vx *= 0.85;
+      heli.landed = true;
+    } else {
+      heli.landed = false;
+    }
+
+    // Unload hostages at base
+    if (heli.landed && Math.abs(heli.x - BASE_X) < 75 && heli.cabin > 0) {
+      stageRescued += heli.cabin;
+      totalRescuedEver += heli.cabin;
+      if (totalRescuedEver > bestRescued) {
+        bestRescued = totalRescuedEver;
+        localStorage.setItem('chopper_best_rescued', String(bestRescued));
+      }
+      heli.cabin = 0;
+      beep(660, 0.08);
+      setTimeout(() => beep(880, 0.12), 70);
+      updateHUD();
+      checkStageEnd();
+    }
+
+    // Camera follow
+    const targetCam = heli.x - canvas.width * 0.42;
+    camX += (Math.max(0, Math.min(WORLD_W - canvas.width, targetCam)) - camX) * Math.min(1, dt * 6);
+
+    // Bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (b.life <= 0 || b.y >= GROUND_Y) {
+        if (b.y >= GROUND_Y) spawnExplosion(b.x, GROUND_Y, '#94a3b8', 4);
+        bullets.splice(i, 1);
+        continue;
+      }
+      // Hit camps
+      let hit = false;
+      camps.forEach(c => {
+        if (!c.open && b.x > c.x && b.x < c.x + c.w && b.y > c.y && b.y < c.y + c.h) {
+          c.hp--;
+          hit = true;
+          spawnExplosion(b.x, b.y, '#fbbf24', 8);
+          beep(220, 0.06);
+          if (c.hp <= 0) {
+            c.open = true;
+            spawnExplosion(c.x + c.w / 2, c.y + c.h / 2, '#f97316', 20);
+            beep(150, 0.16, 'sawtooth', 0.08);
+            for (let k = 0; k < c.count; k++) {
+              hostages.push({
+                x: c.x + 14 + k * 14,
+                y: GROUND_Y - 12,
+                state: 'free', // free, dead
+                wave: Math.random() * 6
+              });
+            }
+          }
+        }
+      });
+      if (hit) { bullets.splice(i, 1); continue; }
+
+      // Hit tanks
+      for (let t = tanks.length - 1; t >= 0; t--) {
+        const tk = tanks[t];
+        if (Math.abs(b.x - tk.x) < 22 && Math.abs(b.y - (tk.y + 8)) < 14) {
+          tk.hp--;
+          hit = true;
+          spawnExplosion(b.x, b.y, '#fb7185', 8);
+          if (tk.hp <= 0) {
+            spawnExplosion(tk.x, tk.y, '#f43f5e', 18);
+            beep(130, 0.18, 'sawtooth', 0.08);
+            tanks.splice(t, 1);
+          }
+          break;
+        }
+      }
+      if (hit) { bullets.splice(i, 1); continue; }
+
+      // Hit jets
+      for (let j = jets.length - 1; j >= 0; j--) {
+        const jt = jets[j];
+        if (Math.abs(b.x - jt.x) < 22 && Math.abs(b.y - jt.y) < 12) {
+          spawnExplosion(jt.x, jt.y, '#38bdf8', 18);
+          beep(160, 0.16, 'sawtooth', 0.07);
+          jt.x = heli.x + (jt.dir < 0 ? 1100 : -1100);
+          bullets.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    // Hostages run to landed helicopter
+    for (let i = hostages.length - 1; i >= 0; i--) {
+      const h = hostages[i];
+      h.wave += dt * 7;
+      const dist = Math.abs(h.x - heli.x);
+      if (heli.landed && heli.cabin < CABIN_MAX && dist < 240) {
+        const dir = heli.x > h.x ? 1 : -1;
+        h.x += dir * 75 * dt;
+        if (Math.abs(h.x - heli.x) < 18) {
+          heli.cabin++;
+          hostages.splice(i, 1);
+          beep(784, 0.06);
+          updateHUD();
+        }
+      }
+    }
+
+    // Tanks AI
+    tanks.forEach(tk => {
+      if (Math.abs(tk.x - heli.x) > 120) {
+        const dir = heli.x > tk.x ? 1 : -1;
+        tk.dir = dir;
+        tk.x += dir * (35 + stage * 4) * dt;
+      }
+      tk.x = Math.max(360, Math.min(WORLD_W - 60, tk.x));
+      tk.shootTimer -= dt;
+      if (tk.shootTimer <= 0 && Math.abs(tk.x - heli.x) < 380) {
+        tk.shootTimer = Math.max(1.2, 2.6 - stage * 0.2);
+        const dx = heli.x - tk.x;
+        const dy = heli.y - tk.y;
+        const len = Math.hypot(dx, dy) || 1;
+        enemyShots.push({
+          x: tk.x, y: tk.y - 4,
+          vx: (dx / len) * 210,
+          vy: (dy / len) * 210,
+          life: 2.2
+        });
+      }
+    });
+
+    // Jets AI
+    jets.forEach(jt => {
+      jt.x += jt.dir * jt.speed * dt;
+      if (jt.x < -120) { jt.x = WORLD_W + 150; jt.y = 55 + Math.random() * 80; }
+      if (jt.x > WORLD_W + 200) { jt.x = -100; }
+      jt.shootTimer -= dt;
+      if (jt.shootTimer <= 0 && Math.abs(jt.x - heli.x) < 340) {
+        jt.shootTimer = 1.6;
+        enemyShots.push({
+          x: jt.x, y: jt.y + 6,
+          vx: jt.dir * 230,
+          vy: 140,
+          life: 2.0
+        });
+      }
+    });
+
+    // Enemy shots
+    for (let i = enemyShots.length - 1; i >= 0; i--) {
+      const s = enemyShots[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0 || s.y > GROUND_Y) {
+        enemyShots.splice(i, 1);
+        continue;
+      }
+      if (heli.invuln <= 0 && Math.abs(s.x - heli.x) < 20 && Math.abs(s.y - heli.y) < 14) {
+        enemyShots.splice(i, 1);
+        damageHeli();
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function damageHeli() {
+    heli.hp--;
+    heli.invuln = 1.6;
+    spawnExplosion(heli.x, heli.y, '#f43f5e', 16);
+    beep(120, 0.25, 'sawtooth', 0.09);
+    updateHUD();
+    if (heli.hp <= 0) {
+      gameState = 'gameover';
+      showOverlay('작전 실패!', `구출한 인질: ${stageRescued}명\n다시 출격할까요?`, '다시 출격');
+    }
+  }
+
+  function checkStageEnd() {
+    if (stageRescued + stageLost >= stageTotalHostages && heli.cabin === 0) {
+      gameState = 'cleared';
+      beep(523, 0.1); setTimeout(() => beep(659, 0.1), 90); setTimeout(() => beep(784, 0.18), 180);
+      showOverlay(`STAGE ${stage} 클리어!`, `인질 ${stageRescued}명 전원 무사 귀환!`, `STAGE ${stage + 1} 출격`);
+    }
+  }
+
+  function draw() {
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    sky.addColorStop(0, '#091124');
+    sky.addColorStop(0.65, '#172544');
+    sky.addColorStop(1, '#312e81');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Stars
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let i = 0; i < 36; i++) {
+      const sx = ((i * 197 - camX * 0.15) % canvas.width + canvas.width) % canvas.width;
+      const sy = (i * 53) % 180;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+
+    // Distant mountains (parallax)
+    ctx.fillStyle = '#111936';
+    for (let i = -1; i < 6; i++) {
+      const mx = i * 240 - ((camX * 0.35) % 240);
+      ctx.beginPath();
+      ctx.moveTo(mx, GROUND_Y);
+      ctx.lineTo(mx + 120, GROUND_Y - 110);
+      ctx.lineTo(mx + 240, GROUND_Y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+
+    // Ground
+    ctx.fillStyle = '#3f2e21';
+    ctx.fillRect(0, GROUND_Y, WORLD_W, canvas.height - GROUND_Y);
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(0, GROUND_Y, WORLD_W, 6);
+
+    // Friendly Base (H)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(BASE_X - 55, GROUND_Y - 4, 110, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(BASE_X - 45, GROUND_Y - 38, 22, 38);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('H', BASE_X - 5, GROUND_Y - 10);
+
+    // Prison Camps
+    camps.forEach(c => {
+      ctx.fillStyle = c.open ? '#1f2937' : '#64748b';
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(c.x - 4, c.y - 6, c.w + 8, 8);
+      if (!c.open) {
+        ctx.fillStyle = '#0f172a';
+        for (let b = 8; b < c.w - 8; b += 12) {
+          ctx.fillRect(c.x + b, c.y + 12, 4, c.h - 12);
+        }
+      } else {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(c.x + 16, c.y + 16, c.w - 32, c.h - 16);
+      }
+    });
+
+    // Hostages
+    hostages.forEach(h => {
+      const waveY = Math.sin(h.wave) * 3;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(h.x - 3, h.y - 4, 6, 6);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(h.x - 3, h.y + 2, 6, 10);
+      // Waving arms
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(h.x - 6, h.y + waveY);
+      ctx.lineTo(h.x + 6, h.y - waveY);
+      ctx.stroke();
+    });
+
+    // Tanks
+    tanks.forEach(tk => {
+      ctx.fillStyle = '#4d7c0f';
+      ctx.fillRect(tk.x - 18, tk.y + 4, 36, 12);
+      ctx.fillStyle = '#365314';
+      ctx.fillRect(tk.x - 10, tk.y - 4, 20, 9);
+      ctx.fillStyle = '#a3e635';
+      ctx.fillRect(tk.x + tk.dir * 8, tk.y - 2, tk.dir * 14, 3);
+    });
+
+    // Jets
+    jets.forEach(jt => {
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(jt.x + jt.dir * 18, jt.y);
+      ctx.lineTo(jt.x - jt.dir * 14, jt.y - 8);
+      ctx.lineTo(jt.x - jt.dir * 10, jt.y + 7);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Bullets & enemy shots
+    ctx.fillStyle = '#fde047';
+    bullets.forEach(b => ctx.fillRect(b.x - 4, b.y - 2, 8, 4));
+    ctx.fillStyle = '#fb7185';
+    enemyShots.forEach(s => {
+      ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Helicopter
+    if (heli.invuln <= 0 || Math.floor(heli.invuln * 12) % 2 === 0) {
+      ctx.save();
+      ctx.translate(heli.x, heli.y);
+      const tilt = Math.max(-0.22, Math.min(0.22, heli.vx * 0.0012));
+      ctx.rotate(tilt);
+
+      // Tail
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-heli.facing * 26, -3, heli.facing * 22, 5);
+      // Body
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Cockpit glass
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(heli.facing > 0 ? 4 : -14, -7, 10, 7);
+      // Skids
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 11); ctx.lineTo(-14, 17);
+      ctx.moveTo(12, 11); ctx.lineTo(14, 17);
+      ctx.moveTo(-18, 17); ctx.lineTo(18, 17);
+      ctx.stroke();
+      // Spinning Rotor
+      const rotorW = 28 + Math.sin(anim * 42) * 14;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-rotorW, -16, rotorW * 2, 2.5);
+
+      ctx.restore();
+    }
+
+    // Particles
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    });
+
+    ctx.restore();
+
+    // Mini radar at top center
+    const rw = 160, rh = 14, rx = canvas.width / 2 - rw / 2, ry = 8;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = '#334155';
+    ctx.strokeRect(rx, ry, rw, rh);
+    // Base dot
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(rx + (BASE_X / WORLD_W) * rw - 2, ry + 3, 4, 8);
+    // Camp dots
+    camps.forEach(c => {
+      ctx.fillStyle = c.open ? '#fbbf24' : '#f43f5e';
+      ctx.fillRect(rx + (c.x / WORLD_W) * rw - 1.5, ry + 4, 3, 6);
+    });
+    // Heli dot
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(rx + (heli.x / WORLD_W) * rw - 2, ry + 4, 4, 6);
+  }
+
+  function showOverlay(title, desc, btn) {
+    document.getElementById('ovTitle').textContent = title;
+    document.getElementById('ovDesc').innerHTML = desc.replace(/\n/g, '<br>');
+    document.getElementById('ovBtn').textContent = btn;
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+  function hideOverlay() {
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  document.getElementById('ovBtn').onclick = () => {
+    if (gameState === 'title') {
+      gameState = 'playing';
+      hideOverlay();
+    } else if (gameState === 'cleared') {
+      initStage(stage + 1);
+      gameState = 'playing';
+      hideOverlay();
+    } else if (gameState === 'gameover') {
+      initStage(1);
+      gameState = 'playing';
+      hideOverlay();
+    }
+  };
+
+  document.getElementById('btnRestart').onclick = () => {
+    initStage(stage);
+    gameState = 'playing';
+    hideOverlay();
+  };
+  document.getElementById('btnSound').onclick = (e) => {
+    soundOn = !soundOn;
+    e.target.textContent = soundOn ? '🔊' : '🔇';
+  };
+
+  // Joystick Lever
+  const joy = document.getElementById('joystick');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyId = null;
+
+  function updateJoy(cx, cy) {
+    const r = joy.getBoundingClientRect();
+    let dx = cx - (r.left + r.width / 2);
+    let dy = cy - (r.top + r.height / 2);
+    const maxR = r.width * 0.34;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyInput.x = Math.abs(dx) < 8 ? 0 : dx / maxR;
+    joyInput.y = Math.abs(dy) < 8 ? 0 : dy / maxR;
+  }
+
+  joy.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyId = e.pointerId;
+    joy.setPointerCapture(e.pointerId);
+    updateJoy(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyId) return;
+    e.preventDefault();
+    updateJoy(e.clientX, e.clientY);
+  });
+  const endJoy = (e) => {
+    if (e.pointerId !== joyId) return;
+    joyId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    joyInput.x = 0; joyInput.y = 0;
+  };
+  joy.addEventListener('pointerup', endJoy);
+  joy.addEventListener('pointercancel', endJoy);
+
+  const btnFire = document.getElementById('btnFire');
+  btnFire.addEventListener('pointerdown', (e) => { e.preventDefault(); firing = true; fireWeapon(); });
+  btnFire.addEventListener('pointerup', () => firing = false);
+  btnFire.addEventListener('pointercancel', () => firing = false);
+  btnFire.addEventListener('pointerleave', () => firing = false);
+
+  document.getElementById('btnTurn').addEventListener('pointerdown', (e) => { e.preventDefault(); turnHeli(); });
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.key] = true;
+    if (e.key === ' ') { e.preventDefault(); firing = true; fireWeapon(); }
+    if (e.key === 'Shift') turnHeli();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.key] = false;
+    if (e.key === ' ') firing = false;
+  });
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    anim += dt;
+    if (gameState === 'playing') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  initStage(1);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
