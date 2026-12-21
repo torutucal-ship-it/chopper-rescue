@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🕹️ 파비 오락실 | 통합 로비</title>
-<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페 등 16개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구 등 20개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
 <meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
-<meta property="og:description" content="추억의 아케이드 게임을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:description" content="추억의 아케이드 게임 20종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -136,34 +136,42 @@
   .summary {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
     margin-top: 12px;
   }
   .sum-pill {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
     background: rgba(6, 17, 31, 0.66);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 10px 12px;
+    padding: 8px 9px;
     min-width: 0;
   }
   .sum-label {
-    font-size: 12px;
+    font-size: 10.5px;
     color: var(--muted);
     white-space: nowrap;
   }
   .sum-pill strong {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
     color: var(--accent);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .sum-pill.gold strong { color: var(--gold); }
+  .sum-pill.green strong { color: var(--green); }
+  @media (min-width: 640px) {
+    .summary { gap: 8px; }
+    .sum-pill { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 12px; }
+    .sum-label { font-size: 12px; }
+    .sum-pill strong { font-size: 18px; }
+  }
   .updated {
     position: relative;
     margin-top: 8px;
@@ -205,11 +213,11 @@
   /* ── Cards grid ── */
   .grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   @media (min-width: 640px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { gap: 14px; }
   }
   @media (min-width: 1000px) {
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -219,11 +227,9 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
     background: linear-gradient(170deg, rgba(20, 49, 84, 0.95), rgba(11, 29, 51, 0.96));
     border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 14px;
+    border-radius: 18px;
     overflow: hidden;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
     transition: transform 0.15s ease, border-color 0.15s ease;
@@ -233,8 +239,10 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 3px;
+    z-index: 3;
     background: linear-gradient(90deg, var(--c), transparent 85%);
     opacity: 0.9;
+    pointer-events: none;
   }
   .card[hidden] { display: none; }
   @media (hover: hover) {
@@ -242,137 +250,205 @@
       transform: translateY(-2px);
       border-color: color-mix(in srgb, var(--c) 60%, var(--border));
     }
+    .card:hover .card-thumb { transform: scale(1.045); }
   }
-  .card-head {
+  .card-media {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #0a1a2e;
+    text-decoration: none;
+    color: inherit;
+  }
+  .card-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .card-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
     display: flex;
-    align-items: center;
-    gap: 11px;
-    min-width: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px;
+    background: linear-gradient(180deg, rgba(6, 17, 31, 0.42) 0%, rgba(6, 17, 31, 0) 32%, rgba(6, 17, 31, 0.08) 48%, rgba(6, 17, 31, 0.9) 100%);
+    pointer-events: none;
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px;
   }
   .card-icon {
-    width: 52px;
-    height: 52px;
-    flex: 0 0 52px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 28px;
+    font-size: 17px;
     line-height: 1;
-    border-radius: 16px;
-    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.16), transparent 55%), rgba(6, 17, 31, 0.65);
-    border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border));
-  }
-  .card-title-wrap {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+    border-radius: 10px;
+    background: rgba(6, 17, 31, 0.74);
+    border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
   }
   .tag-row {
     display: flex;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .tag {
     display: inline-flex;
     align-items: center;
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     line-height: 1.4;
     border: 1px solid transparent;
+    background: rgba(6, 17, 31, 0.72);
   }
   .tag-boss {
-    background: rgba(251, 191, 36, 0.16);
-    border-color: rgba(251, 191, 36, 0.5);
+    background: rgba(58, 40, 6, 0.88);
+    border-color: rgba(251, 191, 36, 0.6);
     color: #fcd34d;
   }
   .tag-new {
-    background: rgba(52, 211, 153, 0.16);
-    border-color: rgba(52, 211, 153, 0.5);
+    background: rgba(6, 44, 32, 0.88);
+    border-color: rgba(52, 211, 153, 0.6);
     color: #6ee7b7;
   }
   .tag-best {
-    background: rgba(56, 198, 244, 0.16);
-    border-color: rgba(56, 198, 244, 0.5);
+    background: rgba(6, 32, 50, 0.88);
+    border-color: rgba(56, 198, 244, 0.6);
     color: #7dd3fc;
+  }
+  .card-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
   }
   .card-title {
     margin: 0;
     font-family: 'Jua', 'Pretendard', system-ui, sans-serif;
-    font-size: 18px;
-    line-height: 1.25;
+    font-size: 14.5px;
+    line-height: 1.2;
     letter-spacing: -0.2px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.55);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.4em;
+  }
+  .card-badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #cfe3f7;
+    background: rgba(6, 17, 31, 0.8);
+    border: 1px solid rgba(36, 69, 107, 0.95);
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .badge strong {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge.best strong { color: var(--gold); }
+  .badge.plays strong { color: var(--accent); }
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 9px 9px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .card-desc {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--muted);
-    min-height: 20px;
-  }
-  .card-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: auto;
-  }
-  .stat-box {
-    background: rgba(6, 17, 31, 0.6);
-    border: 1px solid rgba(36, 69, 107, 0.9);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-  }
-  .stat-label {
     font-size: 11px;
+    line-height: 1.45;
     color: var(--muted);
-    white-space: nowrap;
-  }
-  .stat-value {
-    font-size: 16px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
+    min-height: 2.9em;
   }
-  .stat-box.best .stat-value { color: var(--gold); }
-  .stat-box.plays .stat-value { color: var(--accent); }
   .play-btn {
-    min-height: 50px;
-    border-radius: 14px;
+    min-height: 40px;
+    margin-top: auto;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     text-decoration: none;
     font-family: inherit;
-    font-size: 15px;
+    font-size: 12.5px;
     font-weight: 800;
     color: #04131f;
     background: linear-gradient(135deg, var(--accent) 0%, #7dd3fc 55%, #fbbf24 140%);
     border: 1px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 5px 0 rgba(9, 46, 70, 0.9), 0 8px 18px rgba(56, 198, 244, 0.2);
+    box-shadow: 0 4px 0 rgba(9, 46, 70, 0.9), 0 6px 14px rgba(56, 198, 244, 0.2);
     cursor: pointer;
     touch-action: manipulation;
     transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
   .play-btn:active {
     transform: translateY(3px);
-    box-shadow: 0 2px 0 rgba(9, 46, 70, 0.9);
+    box-shadow: 0 1px 0 rgba(9, 46, 70, 0.9);
   }
   .play-btn:focus-visible,
   .filter-btn:focus-visible,
   .refresh-btn:focus-visible,
-  .copy-btn:focus-visible {
+  .copy-btn:focus-visible,
+  .card-media:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  @media (min-width: 640px) {
+    .card { border-radius: 20px; }
+    .card-overlay { padding: 10px; }
+    .card-top { gap: 6px; }
+    .card-icon { width: 40px; height: 40px; flex-basis: 40px; font-size: 22px; border-radius: 12px; }
+    .tag { font-size: 10px; padding: 2px 7px; }
+    .card-bottom { gap: 5px; }
+    .card-title { font-size: 18px; min-height: 1.2em; }
+    .badge { font-size: 11.5px; padding: 3px 8px; }
+    .card-body { padding: 10px 12px 12px; gap: 9px; }
+    .card-desc { font-size: 13px; min-height: 3em; }
+    .play-btn { min-height: 46px; font-size: 14.5px; border-radius: 14px; }
+  }
+  @media (min-width: 1000px) {
+    .card-title { font-size: 20px; }
   }
 
   /* ── Footer ── */
@@ -437,9 +513,10 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 380px) {
-    .sum-label { font-size: 11px; }
-    .sum-pill strong { font-size: 16px; }
-    .card-title { font-size: 17px; }
+    .sum-label { font-size: 10px; }
+    .sum-pill strong { font-size: 15px; }
+    .card-title { font-size: 13.5px; }
+    .badge { font-size: 9.5px; padding: 2px 5px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .card, .play-btn, .toast, .refresh-btn .ico { transition: none !important; animation: none !important; }
@@ -454,7 +531,7 @@
         <div class="brand-icon" aria-hidden="true">🕹️</div>
         <div>
           <h1>파비 오락실</h1>
-          <p class="brand-sub">추억의 아케이드 게임을 한곳에서!</p>
+          <p class="brand-sub">추억의 아케이드 20종을 한곳에서!</p>
         </div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
@@ -470,13 +547,17 @@
         <span class="sum-label">🎮 총 플레이</span>
         <strong id="totalPlays">—</strong>
       </div>
+      <div class="sum-pill green">
+        <span class="sum-label">🕹️ 수록 게임</span>
+        <strong id="gameCount">20</strong>
+      </div>
     </div>
     <div class="updated" id="updatedAt" aria-live="polite"></div>
   </header>
 
   <main>
     <nav class="filter-row" aria-label="게임 분류">
-      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">16</span></button>
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">20</span></button>
       <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
       <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
     </nav>
@@ -667,6 +748,46 @@
       bestKey: 'torutucal_arcade_sichuan-match_best_v1',
       format: 'score',
       playsCache: 'arcade_sichuan-match_plays_cache_v1', bestCache: 'arcade_sichuan-match_best_cache_v1'
+    },
+    {
+      slug: 'zombie-night-camp', icon: '🧟', title: '파비 좀비 나이트 캠프',
+      desc: '낮엔 캠프를 짓고 밤엔 몰려오는 좀비를 막아라! 거대 중간보스와 밤을 버텨내는 생존 디펜스!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/zombie-night-camp/', accent: '#a78bfa',
+      playsNs: 'torutucal-ship-it-arcade-zombie-night-camp', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_zombie-night-camp_best_v1',
+      format: 'score',
+      playsCache: 'arcade_zombie-night-camp_plays_cache_v1', bestCache: 'arcade_zombie-night-camp_best_cache_v1'
+    },
+    {
+      slug: 'suika-fruit', icon: '🍉', title: '파비 과일 팡팡 수박게임',
+      desc: '같은 과일을 톡톡 합쳐 수박 대박까지! 흔들기 2번으로 최고 점수에 도전!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/suika-fruit/', accent: '#fb7185',
+      playsNs: 'torutucal-ship-it-arcade-suika-fruit', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_suika-fruit_best_v1',
+      format: 'score',
+      playsCache: 'arcade_suika-fruit_plays_cache_v1', bestCache: 'arcade_suika-fruit_best_cache_v1'
+    },
+    {
+      slug: 'neon-breakout', icon: '🧱', title: '파비 네온 벽돌깨기',
+      desc: '네온 벽돌을 깨고 콤보를 쌓아라! 레이저·멀티볼·넓은 패들 아이템과 스테이지 보너스!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/neon-breakout/', accent: '#22d3ee',
+      playsNs: 'torutucal-ship-it-arcade-neon-breakout', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_neon-breakout_best_v1',
+      format: 'score',
+      playsCache: 'arcade_neon-breakout_plays_cache_v1', bestCache: 'arcade_neon-breakout_best_cache_v1'
+    },
+    {
+      slug: 'spin-pingpong', icon: '🏓', title: '파비 스핀 탁구',
+      desc: '드래그로 채를 휘둘러 스핀·스매시! AI와 11점 승부를 겨루고 최고 랠리에 도전!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/spin-pingpong/', accent: '#fb923c',
+      playsNs: 'torutucal-ship-it-arcade-spin-pingpong', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_spin-pingpong_best_v1',
+      format: 'score',
+      playsCache: 'arcade_spin-pingpong_plays_cache_v1', bestCache: 'arcade_spin-pingpong_best_cache_v1'
     }
   ];
 
@@ -758,18 +879,32 @@
       card.dataset.slug = g.slug;
       card.style.setProperty('--c', g.accent);
 
-      const head = document.createElement('div');
-      head.className = 'card-head';
+      const media = document.createElement('a');
+      media.className = 'card-media';
+      media.href = g.href;
+      media.setAttribute('aria-label', g.title + ' 플레이하기');
 
-      const icon = document.createElement('div');
+      const thumb = document.createElement('img');
+      thumb.className = 'card-thumb';
+      thumb.setAttribute('src', 'thumbs/' + g.slug + '.jpg');
+      thumb.setAttribute('alt', g.title + ' 실제 플레이 화면');
+      thumb.setAttribute('width', '480');
+      thumb.setAttribute('height', '300');
+      thumb.setAttribute('loading', 'lazy');
+      thumb.setAttribute('decoding', 'async');
+
+      const overlay = document.createElement('div');
+      overlay.className = 'card-overlay';
+
+      const top = document.createElement('div');
+      top.className = 'card-top';
+
+      const icon = document.createElement('span');
       icon.className = 'card-icon';
       icon.textContent = g.icon;
       icon.setAttribute('aria-hidden', 'true');
 
-      const titleWrap = document.createElement('div');
-      titleWrap.className = 'card-title-wrap';
-
-      const tagRow = document.createElement('div');
+      const tagRow = document.createElement('span');
       tagRow.className = 'tag-row';
       g.tags.forEach((t) => {
         const tag = document.createElement('span');
@@ -777,47 +912,55 @@
         tag.textContent = t.toUpperCase();
         tagRow.appendChild(tag);
       });
+      top.appendChild(icon);
+      top.appendChild(tagRow);
+
+      const bottom = document.createElement('div');
+      bottom.className = 'card-bottom';
 
       const h2 = document.createElement('h2');
       h2.className = 'card-title';
       h2.textContent = g.title;
 
-      titleWrap.appendChild(tagRow);
-      titleWrap.appendChild(h2);
-      head.appendChild(icon);
-      head.appendChild(titleWrap);
+      const badges = document.createElement('div');
+      badges.className = 'card-badges';
+
+      const bestBadge = document.createElement('span');
+      bestBadge.className = 'badge best';
+      bestBadge.textContent = '🏆 ';
+      bestBadge.setAttribute('aria-label', '전체 최고 기록');
+      const bestVal = document.createElement('strong');
+      bestVal.className = 'badge-value';
+      bestVal.textContent = '—';
+      bestBadge.appendChild(bestVal);
+
+      const playsBadge = document.createElement('span');
+      playsBadge.className = 'badge plays';
+      playsBadge.textContent = '🎮 ';
+      playsBadge.setAttribute('aria-label', '플레이 수');
+      const playsVal = document.createElement('strong');
+      playsVal.className = 'badge-value';
+      playsVal.textContent = '—';
+      playsBadge.appendChild(playsVal);
+
+      badges.appendChild(bestBadge);
+      badges.appendChild(playsBadge);
+
+      bottom.appendChild(h2);
+      bottom.appendChild(badges);
+
+      overlay.appendChild(top);
+      overlay.appendChild(bottom);
+
+      media.appendChild(thumb);
+      media.appendChild(overlay);
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
 
       const desc = document.createElement('p');
       desc.className = 'card-desc';
       desc.textContent = g.desc;
-
-      const stats = document.createElement('div');
-      stats.className = 'card-stats';
-
-      const bestBox = document.createElement('div');
-      bestBox.className = 'stat-box best';
-      const bestLabel = document.createElement('span');
-      bestLabel.className = 'stat-label';
-      bestLabel.textContent = '🏆 전체 최고';
-      const bestVal = document.createElement('strong');
-      bestVal.className = 'stat-value';
-      bestVal.textContent = '—';
-      bestBox.appendChild(bestLabel);
-      bestBox.appendChild(bestVal);
-
-      const playsBox = document.createElement('div');
-      playsBox.className = 'stat-box plays';
-      const playsLabel = document.createElement('span');
-      playsLabel.className = 'stat-label';
-      playsLabel.textContent = '🎮 플레이';
-      const playsVal = document.createElement('strong');
-      playsVal.className = 'stat-value';
-      playsVal.textContent = '—';
-      playsBox.appendChild(playsLabel);
-      playsBox.appendChild(playsVal);
-
-      stats.appendChild(bestBox);
-      stats.appendChild(playsBox);
 
       const link = document.createElement('a');
       link.className = 'play-btn';
@@ -825,15 +968,18 @@
       link.textContent = '플레이하기 →';
       link.setAttribute('aria-label', g.title + ' 플레이하기');
 
-      card.appendChild(head);
-      card.appendChild(desc);
-      card.appendChild(stats);
-      card.appendChild(link);
+      body.appendChild(desc);
+      body.appendChild(link);
+
+      card.appendChild(media);
+      card.appendChild(body);
       grid.appendChild(card);
 
       els[g.slug] = { card, best: bestVal, plays: playsVal };
     });
     document.getElementById('countAll').textContent = String(GAMES.length);
+    const gameCountEl = document.getElementById('gameCount');
+    if (gameCountEl) gameCountEl.textContent = String(GAMES.length);
   }
 
   function paint() {

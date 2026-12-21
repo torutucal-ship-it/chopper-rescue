@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>파비 좀비 나이트 캠프</title>
+<style>
+  :root {
+    --gold: #ffd54a;
+    --sky: #38bdf8;
+    --cream: #fff7e6;
+    --ink: #2b1c0e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b1226; color: #f1f5ff; font-family: "Pretendard", system-ui, -apple-system, sans-serif; overflow: hidden; touch-action: none; }
+  .hidden { display: none !important; }
+  .app { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 520px; margin: 0 auto; height: 100vh; height: 100dvh; padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+
+  /* HUD */
+  .hud { flex-shrink: 0; background: linear-gradient(180deg, #1b2850, #121c3a); border: 1.5px solid #3a4f86; border-radius: 14px; padding: 6px 8px 6px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+  .hud-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .hud-spacer { flex: 1 1 auto; min-width: 0; }
+  .phase-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-family: "Jua", "Pretendard", sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; border: 1.5px solid; flex-shrink: 0; }
+  .phase-pill.day { background: linear-gradient(180deg, #fef08a, #facc15); color: #713f12; border-color: #ca8a04; }
+  .phase-pill.night { background: linear-gradient(180deg, #4c1d95, #312e81); color: #e0e7ff; border-color: #a78bfa; }
+  .skip-btn { min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1.5px solid #ca8a04; background: #fff7cc; color: #713f12; font-size: 11px; font-weight: 800; font-family: "Jua", "Pretendard", sans-serif; cursor: pointer; white-space: nowrap; }
+  .skip-btn:active { transform: scale(0.95); }
+  .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid #3a4f86; background: #1b2a55; color: #fff; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0; }
+  .icon-btn:active { transform: scale(0.94); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 10px; font-size: 12px; font-weight: 800; white-space: nowrap; border: 1.5px solid; }
+  .pill.coin { background: #3a2a10; border-color: #f59e0b; color: #fde68a; }
+  .pill.hp { background: #3b1418; border-color: #f87171; color: #fecaca; gap: 5px; }
+  .hp-track { display: inline-block; width: 44px; height: 8px; border-radius: 999px; background: #1f0a0d; border: 1px solid #7f1d1d; overflow: hidden; }
+  .hp-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #86efac); }
+  .pill.score { background: #0f2a3d; border-color: #38bdf8; color: #bae6fd; }
+
+  /* STAGE */
+  .stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; border-radius: 16px; border: 2.5px solid #26386b; background: #79c64e; box-shadow: 0 8px 24px rgba(0,0,0,0.45); max-width: 100%; max-height: 100%; touch-action: none; }
+
+  .boss-bar { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: min(84%, 320px); z-index: 4; pointer-events: none; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+  .boss-name { font-family: "Jua", "Pretendard", sans-serif; font-size: 13px; color: #ffe4e6; text-shadow: 0 1px 2px #000, 0 0 6px #7f1d1d; white-space: nowrap; }
+  .boss-track { width: 100%; height: 12px; border-radius: 999px; background: rgba(20,8,12,0.85); border: 1.5px solid #fca5a5; overflow: hidden; box-shadow: 0 0 10px rgba(239,68,68,0.55); }
+  .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #7f1d1d, #ef4444, #fca5a5); }
+
+  .banner { position: absolute; top: 42px; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: rgba(15,23,42,0.9); border: 2px solid #fbbf24; color: #fef3c7; font-family: "Jua", "Pretendard", sans-serif; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 5; text-shadow: 0 1px 2px #000; max-width: 96%; overflow: hidden; text-overflow: ellipsis; }
+  .banner.show { opacity: 1; }
+  .toast { position: absolute; top: 78px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); color: #fef08a; border: 1.5px solid #facc15; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 800; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 8; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
+  .toast.show { opacity: 1; }
+
+  .joy-zone { position: absolute; left: 8px; bottom: 8px; width: 108px; height: 108px; z-index: 7; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .joy-base { width: 96px; height: 96px; border-radius: 50%; background: rgba(15,23,50,0.34); border: 2px solid rgba(226,232,240,0.6); box-shadow: inset 0 0 18px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; }
+  .joy-knob { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7dd3fc, #0ea5e9 70%, #0369a1); border: 2px solid #e0f2fe; box-shadow: 0 3px 8px rgba(0,0,0,0.45); pointer-events: none; }
+
+  .install-strip { position: absolute; left: 122px; right: 8px; bottom: 8px; z-index: 7; display: flex; gap: 6px; }
+  .inst-btn { flex: 1 1 0; min-height: 44px; border-radius: 12px; font-family: "Jua", "Pretendard", sans-serif; font-size: 13px; cursor: pointer; border: 2px solid #0b1226; white-space: nowrap; padding: 0 4px; }
+  .inst-place { flex: 1.5 1 0; background: #86efac; color: #14532d; box-shadow: 0 3px 0 #166534; }
+  .inst-place:active { transform: translateY(2px); box-shadow: 0 1px 0 #166534; }
+  .inst-cancel { background: #334155; color: #f1f5f9; box-shadow: 0 3px 0 #0f172a; }
+  .inst-cancel:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f172a; }
+
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 10, 28, 0.22); -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); border-radius: 16px; padding: 12px; z-index: 10; }
+  .card { background: linear-gradient(180deg, #fff9ec, #ffeecd); border: 3px solid #2b1c0e; border-radius: 20px; box-shadow: 0 6px 0 #2b1c0e, 0 12px 30px rgba(0,0,0,0.45); padding: 14px 13px; width: 100%; max-width: 314px; display: flex; flex-direction: column; gap: 8px; color: #2b1c0e; text-align: center; max-height: 100%; overflow-y: auto; }
+  .title-emoji { font-size: 32px; line-height: 1; }
+  .card h1 { margin: 0; font-family: "Jua", "Pretendard", sans-serif; font-size: 24px; line-height: 1.15; color: #2b1c0e; letter-spacing: -0.5px; }
+  .card h2 { margin: 0; font-family: "Jua", "Pretendard", sans-serif; font-size: 21px; color: #2b1c0e; }
+  .lead { margin: 0; font-size: 12.5px; color: #5b4630; line-height: 1.45; }
+  .lead b { color: #b45309; }
+  .how { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+  .how li { font-size: 11.5px; font-weight: 700; color: #5b4630; background: rgba(255,255,255,0.72); border: 1px solid #e0c99a; border-radius: 9px; padding: 4px 8px; line-height: 1.35; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .stat { background: #fff; border: 2px solid #2b1c0e; border-radius: 12px; padding: 5px 8px; }
+  .stat .s-l { font-size: 10.5px; color: #7c6648; font-weight: 700; }
+  .stat .s-v { font-family: "Jua", "Pretendard", sans-serif; font-size: 19px; color: #2b1c0e; }
+  .final-weapon { font-size: 12px; font-weight: 800; color: #0369a1; }
+  .btn-row { display: flex; gap: 8px; justify-content: center; align-items: stretch; }
+  .cta { min-height: 46px; padding: 0 14px; border-radius: 12px; border: 2.5px solid #2b1c0e; font-family: "Jua", "Pretendard", sans-serif; font-size: 16px; box-shadow: 0 4px 0 #2b1c0e; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .cta:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b1c0e; }
+  .cta-go { background: linear-gradient(180deg, #bef264, #84cc16); color: #1a2e05; flex: 1 1 auto; }
+  .cta-share { background: #fff; color: #2b1c0e; font-family: "Pretendard", sans-serif; font-weight: 800; font-size: 14px; }
+
+  .share-modal { position: absolute; inset: 0; z-index: 20; background: rgba(4,8,20,0.68); display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 16px; }
+  .share-card { width: 100%; max-width: 300px; background: #fff9ec; color: #2b1c0e; border: 3px solid #2b1c0e; border-radius: 18px; box-shadow: 0 6px 0 #2b1c0e; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .share-title { font-family: "Jua", "Pretendard", sans-serif; font-size: 18px; text-align: center; }
+  .share-note { margin: 0; font-size: 12px; color: #5b4630; text-align: center; }
+  #shareTextarea { width: 100%; min-height: 76px; border: 2px solid #2b1c0e; border-radius: 10px; padding: 8px; font-family: "Pretendard", system-ui, sans-serif; font-size: 12.5px; color: #2b1c0e; background: #fff; resize: none; user-select: text; -webkit-user-select: text; }
+
+  .toolbar { flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .tool-btn { position: relative; background: linear-gradient(180deg, #243359, #182344); border: 2px solid #4a63a3; border-radius: 13px; box-shadow: 0 3px 0 #0b1226; padding: 4px 1px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; min-height: 60px; color: #e2e8f0; }
+  .tool-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b1226; }
+  .tool-btn.selected { background: linear-gradient(180deg, #fde68a, #fbbf24); border-color: #f59e0b; color: #422006; box-shadow: 0 3px 0 #b45309; }
+  .tool-ico { font-size: 19px; line-height: 1.1; }
+  .tool-lbl { font-size: 10.5px; font-weight: 800; white-space: nowrap; letter-spacing: -0.3px; }
+  .tool-cost { font-size: 10px; font-weight: 800; color: #fbbf24; white-space: nowrap; }
+  .tool-btn.selected .tool-cost { color: #7c2d12; }
+  .tool-btn.no-coin { opacity: 0.6; }
+  .tool-btn.no-coin .tool-cost { color: #f87171; }
+  .tool-btn.maxed .tool-cost { color: #4ade80; }
+
+  .status-row { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 1px 6px; font-size: 11px; line-height: 1.5; font-weight: 700; color: #a9bfe6; white-space: nowrap; }
+  .status-row span { flex: 0 1 auto; min-width: 0; }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100dvh - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app">
+  <header class="hud">
+    <div class="hud-row">
+      <span class="phase-pill day" id="phaseEl">☀️ DAY 1 · 15s</span>
+      <button class="skip-btn" id="skipBtn" type="button">🌙 밤 바로 시작</button>
+      <span class="hud-spacer"></span>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+    <div class="hud-row">
+      <span class="pill coin" id="coinEl">🪙 60</span>
+      <span class="pill hp">❤️ <span id="hpEl">100</span><span class="hp-track"><span class="hp-fill" id="hpFill"></span></span></span>
+      <span class="hud-spacer"></span>
+      <span class="pill score" id="scoreEl">0점</span>
+    </div>
+  </header>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="360" height="520"></canvas>
+
+    <div class="boss-bar hidden" id="bossBar">
+      <div class="boss-name" id="bossName">🛡️ 거대 철갑 좀비</div>
+      <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="toast" id="toast"></div>
+
+    <div class="joy-zone hidden" id="joyZone">
+      <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+    </div>
+
+    <div class="install-strip hidden" id="installStrip">
+      <button class="inst-btn inst-place" id="placeBtn" type="button">🪵 여기 설치</button>
+      <button class="inst-btn inst-cancel" id="cancelBtn" type="button">✖ 취소</button>
+    </div>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="card">
+        <div class="title-emoji">🧟🔥</div>
+        <h1>파비 좀비 나이트 캠프</h1>
+        <p class="lead">낮엔 캠프를 짓고, 밤엔 좀비를 막아라!<br>모닥불 <b>안전존</b>에서 회복하고 장애물·포탑·무기를 갖춰 밤을 버텨요.</p>
+        <ul class="how">
+          <li>🕹️ 왼쪽 레버로 이동 (PC: WASD / 방향키)</li>
+          <li>🎯 사격은 자동! 가장 가까운 좀비를 조준해요</li>
+          <li>🪵 설치 버튼 → 땅을 탭하면 바로 설치</li>
+          <li>💀 2·4·6일 밤엔 중간보스가 출격!</li>
+        </ul>
+        <div class="stats-grid">
+          <div class="stat"><div class="s-l">최고 점수</div><div class="s-v" id="startBest">0</div></div>
+          <div class="stat"><div class="s-l">최고 생존 밤</div><div class="s-v" id="startBestNight" style="color:#7c3aed">0</div></div>
+        </div>
+        <button class="cta cta-go" id="startBtn" type="button">🔥 캠프 시작!</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="card">
+        <div class="title-emoji">🌅</div>
+        <h2>캠프가 함락됐어요!</h2>
+        <div class="stats-grid">
+          <div class="stat"><div class="s-l">최종 점수</div><div class="s-v" id="finalScore">0</div></div>
+          <div class="stat"><div class="s-l">최고 점수</div><div class="s-v" id="finalBest" style="color:#b45309">0</div></div>
+          <div class="stat"><div class="s-l">도달 밤</div><div class="s-v" id="finalNight" style="color:#0284c7">0</div></div>
+          <div class="stat"><div class="s-l">처치한 좀비</div><div class="s-v" id="finalKills" style="color:#16a34a">0</div></div>
+        </div>
+        <div class="final-weapon" id="finalWeapon">권총 Lv.1</div>
+        <div class="btn-row">
+          <button class="cta cta-share" id="shareBtn" type="button">📤 기록 공유</button>
+          <button class="cta cta-go" id="retryBtn" type="button">🔄 다시 도전!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="share-modal hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="share-card">
+        <div class="share-title" id="shareTitle">📤 기록 공유</div>
+        <p class="share-note">아래 글을 복사해서 카톡에 붙여넣어 주세요!</p>
+        <textarea id="shareTextarea" readonly rows="4"></textarea>
+        <div class="btn-row">
+          <button class="cta cta-share" id="copyBtn" type="button">📋 복사</button>
+          <button class="cta cta-share" id="shareClose" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar">
+    <button class="tool-btn" id="btnBarricade" type="button" data-build="barricade">
+      <span class="tool-ico">🪵</span>
+      <span class="tool-lbl">바리케이드</span>
+      <span class="tool-cost">🪙 15</span>
+    </button>
+    <button class="tool-btn" id="btnWire" type="button" data-build="wire">
+      <span class="tool-ico">⚙️</span>
+      <span class="tool-lbl">철조망</span>
+      <span class="tool-cost">🪙 20</span>
+    </button>
+    <button class="tool-btn" id="btnTurret" type="button" data-build="turret">
+      <span class="tool-ico">🔫</span>
+      <span class="tool-lbl">자동 포탑</span>
+      <span class="tool-cost">🪙 40</span>
+    </button>
+    <button class="tool-btn" id="btnUpgrade" type="button">
+      <span class="tool-ico">⬆️</span>
+      <span class="tool-lbl" id="upLbl">강화 Lv.2</span>
+      <span class="tool-cost" id="upCost">🪙 60</span>
+    </button>
+  </div>
+
+  <div class="status-row">
+    <span id="weaponEl">🔫 권총 Lv.1</span>
+    <span id="bestEl">🏆 0점 · 🌙 최고 밤 0</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============================================================
+  //  Constants
+  // ============================================================
+  var W = 360, H = 520, CELL = 40, COLS = 9, ROWS = 13;
+  var CAMP_X = 180, CAMP_Y = 260, SAFE_R = 78;
+  var START_COIN = 60, MAX_HP = 100, PLAYER_SPEED = 128, PLAYER_R = 10;
+  var INVULN = 0.7, DAY_LEN = 15, MAX_WLV = 4;
+
+  var WEAPONS = {
+    1: { name: '권총', ico: '🔫', dmg: 5, cd: 0.42, speed: 400, range: 155, pellets: 1, spread: 0, pierce: 0, kind: 'pistol', color: '#fde68a', br: 3, cost: 0 },
+    2: { name: '기관단총', ico: '🔫', dmg: 4, cd: 0.16, speed: 430, range: 168, pellets: 1, spread: 0, pierce: 0, kind: 'smg', color: '#7dd3fc', br: 2.5, cost: 60 },
+    3: { name: '샷건', ico: '💥', dmg: 4.5, cd: 0.62, speed: 360, range: 135, pellets: 3, spread: 0.16, pierce: 0, kind: 'shotgun', color: '#fdba74', br: 3.2, cost: 120 },
+    4: { name: '플라즈마 라이플', ico: '⚡', dmg: 7, cd: 0.12, speed: 520, range: 220, pellets: 1, spread: 0, pierce: 3, kind: 'plasma', color: '#c084fc', br: 3.6, cost: 220 }
+  };
+
+  var BUILD_DEFS = {
+    barricade: { key: 'barricade', name: '바리케이드', ico: '🪵', cost: 15, hp: 70, solid: true },
+    wire: { key: 'wire', name: '철조망', ico: '⚙️', cost: 20, hp: 16, solid: false },
+    turret: { key: 'turret', name: '자동 포탑', ico: '🔫', cost: 40, hp: 55, solid: true }
+  };
+  var TURRET = { range: 140, cd: 0.5, dmg: 4, speed: 340 };
+
+  var ZOMBIES = {
+    normal: { name: '좀비', hp: 12, speed: 32, dmg: 8, structDps: 7, r: 11, coin: 4, score: 50, skin: '#8fd16a', skinDark: '#5f9e45', shirt: '#4f7a63' },
+    runner: { name: '빠른 좀비', hp: 8, speed: 58, dmg: 6, structDps: 5, r: 9, coin: 5, score: 70, skin: '#a7dd7a', skinDark: '#6aa34b', shirt: '#c0563f' },
+    brute: { name: '거구 좀비', hp: 42, speed: 20, dmg: 15, structDps: 16, r: 16, coin: 9, score: 120, skin: '#6fb35b', skinDark: '#4a7d3d', shirt: '#5b4a7a' }
+  };
+  var BOSSES = {
+    armored: { name: '거대 철갑 좀비', hp: 90, hpPerNight: 18, speed: 21, dmg: 16, structDps: 30, r: 24, coin: 150, score: 500, armor: 0.6, teleFirst: 2.6, teleInterval: 5.4, blastDmg: 16, blastR: 56, skin: '#86a86e', skinDark: '#55704a', shirt: '#64748b' },
+    necromancer: { name: '네크로 대장 좀비', hp: 140, hpPerNight: 22, speed: 24, dmg: 15, structDps: 26, r: 23, coin: 300, score: 1000, armor: 0.6, teleFirst: 2.2, teleInterval: 4.8, blastDmg: 18, blastR: 60, skin: '#a688d8', skinDark: '#6b4fa3', shirt: '#3b2a5c', summonEvery: 6.5 }
+  };
+
+  // ============================================================
+  //  Utils / storage / audio
+  // ============================================================
+  function safeGet(key, fallback) {
+    try { var v = window.localStorage.getItem(key); return v !== null ? v : fallback; } catch (e) { return fallback; }
+  }
+  function safeSet(key, val) {
+    try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+  function reportScore(game, sc) {
+    try {
+      if (window.parent && window.parent !== window && typeof window.parent.postMessage === 'function') {
+        window.parent.postMessage({ type: 'pickle-score', game: game, score: Math.floor(sc) }, '*');
+      }
+    } catch (e) {}
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  var soundOn = safeGet('zombienight_muted', '0') !== '1';
+  var audioCtx = null, noiseBuf = null;
+  function getAudio() {
+    if (!soundOn) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(f1, f2, dur, type, vol, delay) {
+    var c = getAudio(); if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(Math.max(20, f1), t0);
+      if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.04, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function noiseBurst(dur, vol, freq) {
+    var c = getAudio(); if (!c) return;
+    try {
+      if (!noiseBuf) {
+        noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.6), c.sampleRate);
+        var d = noiseBuf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      var src = c.createBufferSource(); src.buffer = noiseBuf;
+      var f = c.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(freq || 1200, c.currentTime);
+      f.frequency.exponentialRampToValueAtTime(120, c.currentTime + dur);
+      var g = c.createGain();
+      g.gain.setValueAtTime(vol || 0.06, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.start(); src.stop(c.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // ============================================================
+  //  DOM refs
+  // ============================================================
+  function $(id) { return document.getElementById(id); }
+  var canvas = $('gameCanvas'), ctx = canvas.getContext('2d');
+  var stageWrap = $('stageWrap');
+  var phaseEl = $('phaseEl'), skipBtn = $('skipBtn'), soundBtn = $('soundBtn');
+  var coinEl = $('coinEl'), hpEl = $('hpEl'), hpFill = $('hpFill'), scoreEl = $('scoreEl');
+  var bossBar = $('bossBar'), bossNameEl = $('bossName'), bossFill = $('bossFill');
+  var bannerEl = $('banner'), toastEl = $('toast');
+  var joyZone = $('joyZone'), joyBase = $('joyBase'), joyKnob = $('joyKnob');
+  var installStrip = $('installStrip'), placeBtn = $('placeBtn'), cancelBtn = $('cancelBtn');
+  var titleOverlay = $('titleOverlay'), overOverlay = $('overOverlay');
+  var startBtn = $('startBtn'), startBest = $('startBest'), startBestNight = $('startBestNight');
+  var finalScore = $('finalScore'), finalBest = $('finalBest'), finalNight = $('finalNight');
+  var finalKills = $('finalKills'), finalWeapon = $('finalWeapon');
+  var shareBtn = $('shareBtn'), retryBtn = $('retryBtn');
+  var shareModal = $('shareModal'), shareTextarea = $('shareTextarea'), copyBtn = $('copyBtn'), shareClose = $('shareClose');
+  var btnBarricade = $('btnBarricade'), btnWire = $('btnWire'), btnTurret = $('btnTurret'), btnUpgrade = $('btnUpgrade');
+  var upLbl = $('upLbl'), upCost = $('upCost');
+  var weaponEl = $('weaponEl'), bestEl = $('bestEl');
+
+  // ============================================================
+  //  Persistent records
+  // ============================================================
+  var bestScore = parseInt(safeGet('zombienight_best', '0'), 10) || 0;
+  var bestNight = parseInt(safeGet('zombienight_best_night', '0'), 10) || 0;
+  startBest.textContent = bestScore.toLocaleString('ko-KR');
+  startBestNight.textContent = String(bestNight);
+
+  // ============================================================
+  //  Game state
+  // ============================================================
+  var state = 'menu';
+  var phase = 'day', dayNo = 1, nightNo = 0, dayTime = DAY_LEN, nightElapsed = 0;
+  var nightTotal = 0, nightToSpawn = 0, spawnTimer = 0;
+  var pendingBoss = false, bossKindThisNight = null, bossSpawnTimer = 0;
+  var bossRef = null;
+  var duskWarned = false;
+  var coins = START_COIN, hp = MAX_HP, score = 0, kills = 0, weaponLv = 1;
+  var structures = [], zombies = [], bullets = [], pickups = [], particles = [], floaters = [];
+  var player = { x: 180, y: 300, aim: -Math.PI / 2, face: -Math.PI / 2, invuln: 0, hurtFlash: 0 };
+  var inSafe = true;
+  var darkNow = 0;
+  var shootCd = 0;
+  var installMode = null, previewTile = null;
+  var keys = { left: false, right: false, up: false, down: false };
+  var joy = { active: false, id: null, dx: 0, dy: 0, anchorX: 0, anchorY: 0 };
+  var domJoy = { active: false, id: null, dx: 0, dy: 0 };
+  var animT = 0, lastT = 0, shakeT = 0, flashT = 0;
+  var hudAcc = 0, healAcc = 0, coinSfxT = 0;
+  var timeScale = 1;
+  var lastBossHitDmg = 0, lastBossHitSource = '';
+  var lastShot = null;
+  var zombieIdSeq = 1;
+  var bannerTimer = null, toastTimer = null;
+  var phaseClass = 'day';
+  var hudCache = {};
+  var windowErr = null;
+
+  // ============================================================
+  //  Static decor (generated once)
+  // ============================================================
+  var tufts = [], stones = [], flowers = [], menuActors = [];
+  (function initDecor() {
+    var i, x, y;
+    for (i = 0; i < 60; i++) {
+      x = 10 + Math.random() * (W - 20); y = 10 + Math.random() * (H - 20);
+      if (Math.hypot(x - CAMP_X, y - CAMP_Y) < 106) continue;
+      tufts.push({ x: x, y: y, s: 0.7 + Math.random() * 0.6, c: Math.random() < 0.5 ? '#5eb03f' : '#96db6e' });
+    }
+    for (i = 0; i < 16; i++) {
+      var a = Math.random() * Math.PI * 2, rr = 88 + Math.random() * 8;
+      stones.push({ x: CAMP_X + Math.cos(a) * rr, y: CAMP_Y + Math.sin(a) * rr, r: 1.8 + Math.random() * 1.8 });
+    }
+    for (i = 0; i < 14; i++) {
+      x = 14 + Math.random() * (W - 28); y = 14 + Math.random() * (H - 28);
+      if (Math.hypot(x - CAMP_X, y - CAMP_Y) < 102) continue;
+      flowers.push({ x: x, y: y, c: ['#ffffff', '#fde68a', '#f9a8d4'][i % 3] });
+    }
+    menuActors = [
+      { kind: 'normal', x: 62, y: 132, phase: 0.2 },
+      { kind: 'normal', x: 300, y: 150, phase: 1.4 },
+      { kind: 'runner', x: 306, y: 356, phase: 2.2 },
+      { kind: 'brute', x: 66, y: 392, phase: 3.1 },
+      { kind: 'normal', x: 186, y: 76, phase: 4.4 },
+      { kind: 'runner', x: 128, y: 468, phase: 5.2 }
+    ];
+  })();
+
+  // ============================================================
+  //  Banner / toast
+  // ============================================================
+  function showBanner(txt, ms) {
+    bannerEl.textContent = txt;
+    bannerEl.classList.add('show');
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function() { bannerEl.classList.remove('show'); }, ms || 1800);
+  }
+  function hideBanner() { if (bannerTimer) clearTimeout(bannerTimer); bannerEl.classList.remove('show'); }
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toastEl.classList.remove('show'); }, 1600);
+  }
+
+  // ============================================================
+  //  Canvas sizing
+  // ============================================================
+  function resize() {
+    var cw = stageWrap.clientWidth || W, ch = stageWrap.clientHeight || H;
+    var asp = W / H, dw = cw, dh = cw / asp;
+    if (dh > ch) { dh = ch; dw = ch * asp; }
+    dw = Math.floor(dw); dh = Math.floor(dh);
+    canvas.style.width = dw + 'px';
+    canvas.style.height = dh + 'px';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr; canvas.height = H * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var offX = Math.max(0, Math.floor((cw - dw) / 2));
+    var offY = Math.max(0, Math.floor((ch - dh) / 2));
+    joyZone.style.left = (offX + 6) + 'px';
+    joyZone.style.bottom = (offY + 6) + 'px';
+    installStrip.style.left = (offX + 120) + 'px';
+    installStrip.style.right = (offX + 6) + 'px';
+    installStrip.style.bottom = (offY + 6) + 'px';
+  }
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(function() { resize(); }).observe(stageWrap); } catch (e) {}
+  }
+  resize();
+
+  // ============================================================
+  //  Helpers: tiles / structures / zombies
+  // ============================================================
+  function tileCenter(gx, gy) { return { x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }; }
+  function tileFromPoint(x, y) {
+    var gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+    return { gx: clamp(gx, 0, COLS - 1), gy: clamp(gy, 0, ROWS - 1) };
+  }
+  function getStructAt(gx, gy) {
+    for (var i = 0; i < structures.length; i++) {
+      if (structures[i].gx === gx && structures[i].gy === gy) return structures[i];
+    }
+    return null;
+  }
+  function wireAtPoint(x, y) {
+    var gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+    for (var i = 0; i < structures.length; i++) {
+      var s = structures[i];
+      if (s.type === 'wire' && s.gx === gx && s.gy === gy) return s;
+    }
+    return null;
+  }
+  function circleRectHit(x, y, r, rx, ry, rw, rh) {
+    var cx = Math.max(rx, Math.min(x, rx + rw));
+    var cy = Math.max(ry, Math.min(y, ry + rh));
+    var dx = x - cx, dy = y - cy;
+    return dx * dx + dy * dy < r * r;
+  }
+  function collideStruct(x, y, r) {
+    for (var i = 0; i < structures.length; i++) {
+      var s = structures[i];
+      if (!s.solid) continue;
+      if (circleRectHit(x, y, r, s.gx * CELL, s.gy * CELL, CELL, CELL)) return s;
+    }
+    return null;
+  }
+  function countStructs() {
+    var c = { barricade: 0, wire: 0, turret: 0 };
+    for (var i = 0; i < structures.length; i++) c[structures[i].type]++;
+    return c;
+  }
+  function nearestZombie(x, y, range) {
+    var best = null, bd = range * range;
+    for (var i = 0; i < zombies.length; i++) {
+      var z = zombies[i];
+      var dx = z.x - x, dy = z.y - y, d2 = dx * dx + dy * dy;
+      if (d2 <= bd) { bd = d2; best = z; }
+    }
+    return best;
+  }
+  function nightScale(n) {
+    return { hp: 1 + 0.22 * (n - 1), speed: 1 + 0.055 * (n - 1), dmg: 1 + 0.16 * (n - 1) };
+  }
+  function findSpawnPoint(radius) {
+    for (var i = 0; i < 28; i++) {
+      var side = Math.floor(Math.random() * 4), x, y, m = radius + 2;
+      if (side === 0) { x = 24 + Math.random() * (W - 48); y = m; }
+      else if (side === 1) { x = 24 + Math.random() * (W - 48); y = H - m; }
+      else if (side === 2) { x = m; y = 24 + Math.random() * (H - 48); }
+      else { x = W - m; y = 24 + Math.random() * (H - 48); }
+      if (collideStruct(x, y, radius)) continue;
+      if (Math.hypot(x - player.x, y - player.y) < 70) continue;
+      return { x: x, y: y };
+    }
+    return { x: W / 2, y: 12 };
+  }
+
+  // ============================================================
+  //  Placement rules
+  // ============================================================
+  function placeBlockReason(gx, gy) {
+    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return '캠프 밖이에요';
+    var c = tileCenter(gx, gy);
+    var qx = Math.max(Math.abs(c.x - CAMP_X) - CELL / 2, 0);
+    var qy = Math.max(Math.abs(c.y - CAMP_Y) - CELL / 2, 0);
+    if (Math.hypot(qx, qy) < SAFE_R) return '안전존 안에는 설치할 수 없어요';
+    if (getStructAt(gx, gy)) return '이미 설치된 타일이에요';
+    if (circleRectHit(player.x, player.y, PLAYER_R + 2, gx * CELL, gy * CELL, CELL, CELL)) return '내 발밑에는 설치할 수 없어요';
+    return '';
+  }
+  function defaultPreviewTile() {
+    var base = player.face;
+    var deltas = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, Math.PI];
+    var radii = [44, 66, 88, 110, 132, 154];
+    for (var ri = 0; ri < radii.length; ri++) {
+      for (var di = 0; di < deltas.length; di++) {
+        var a = base + deltas[di];
+        var x = player.x + Math.cos(a) * radii[ri];
+        var y = player.y + Math.sin(a) * radii[ri];
+        if (x < 0 || x >= W || y < 0 || y >= H) continue;
+        var t = tileFromPoint(x, y);
+        if (placeBlockReason(t.gx, t.gy) === '') return { gx: t.gx, gy: t.gy };
+      }
+    }
+    return null;
+  }
+
+  // ============================================================
+  //  Visual effects helpers
+  // ============================================================
+  function burst(x, y, colors, n) {
+    n = n || 10;
+    for (var i = 0; i < n; i++) {
+      var a = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+      var sp = 35 + Math.random() * 95;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 15, c: colors[i % colors.length], life: 0.35 + Math.random() * 0.3, max: 0.65, sz: 2.2 + Math.random() * 2.8 });
+    }
+  }
+  function spark(x, y, c) {
+    for (var i = 0; i < 3; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 20 + Math.random() * 45;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: c || '#fde68a', life: 0.18, max: 0.18, sz: 1.8 });
+    }
+  }
+
+  // ============================================================
+  //  Game flow
+  // ============================================================
+  function startGame() {
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    state = 'playing';
+    phase = 'day'; dayNo = 1; nightNo = 0; dayTime = DAY_LEN; nightElapsed = 0;
+    nightTotal = 0; nightToSpawn = 0; spawnTimer = 0; pendingBoss = false; bossKindThisNight = null; bossSpawnTimer = 0; bossRef = null;
+    duskWarned = false;
+    coins = START_COIN; hp = MAX_HP; score = 0; kills = 0; weaponLv = 1;
+    structures = []; zombies = []; bullets = []; pickups = []; particles = []; floaters = [];
+    player.x = 180; player.y = 300; player.aim = -Math.PI / 2; player.face = -Math.PI / 2; player.invuln = 0; player.hurtFlash = 0;
+    darkNow = 0; shootCd = 0; installMode = null; previewTile = null;
+    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+    domJoy.active = false; domJoy.id = null; domJoy.dx = 0; domJoy.dy = 0;
+    try { joyKnob.style.transform = 'translate(0px,0px)'; } catch (e) {}
+    timeScale = 1; lastBossHitDmg = 0; lastBossHitSource = ''; lastShot = null;
+    shakeT = 0; flashT = 0; healAcc = 0; coinSfxT = 0;
+    keys.left = keys.right = keys.up = keys.down = false;
+    hideBanner();
+    titleOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    shareModal.classList.add('hidden');
+    applyInstallUI();
+    updateHud();
+    showBanner('☀️ DAY 1 — 캠프를 정비하세요!', 1900);
+    try { getAudio(); } catch (e) {}
+  }
+
+  function startNight(n) {
+    phase = 'night'; nightNo = n; nightElapsed = 0;
+    nightTotal = 8 + n * 3;
+    nightToSpawn = nightTotal;
+    spawnTimer = 0.5;
+    pendingBoss = (n % 2 === 0);
+    bossKindThisNight = pendingBoss ? (((n / 2) % 2 === 1) ? 'armored' : 'necromancer') : null;
+    bossSpawnTimer = 1.8;
+    if (n > bestNight) { bestNight = n; safeSet('zombienight_best_night', bestNight); }
+    var sc = nightScale(n);
+    var msg = pendingBoss ? ('🌙 NIGHT ' + n + ' · ☠️ 중간보스 출격!') : ('🌙 NIGHT ' + n + ' 시작! 좀비 강화 ×' + sc.hp.toFixed(2));
+    showBanner(msg, 2300);
+    tone(330, 165, 0.4, 'sine', 0.07, 0);
+    tone(262, 131, 0.5, 'sine', 0.06, 0.28);
+    flashT = 0.5;
+    updateHud();
+  }
+
+  function clearNight() {
+    var bonus = 20 + nightNo * 6;
+    coins += bonus;
+    score += nightNo * 100;
+    if (score > bestScore) { bestScore = score; safeSet('zombienight_best', bestScore); }
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+    dayNo = nightNo + 1;
+    phase = 'day'; dayTime = DAY_LEN; duskWarned = false;
+    showBanner('🌅 NIGHT ' + nightNo + ' 생존! 보너스 +' + bonus + 'G', 2300);
+    floaters.push({ x: player.x, y: player.y - 26, txt: '+ ' + bonus + 'G', color: '#fbbf24', sz: 15, t: 1.2, max: 1.2 });
+    tone(523, 784, 0.15, 'triangle', 0.06, 0);
+    tone(659, 988, 0.2, 'triangle', 0.06, 0.14);
+    updateHud();
+  }
+
+  function endGame() {
+    if (state !== 'playing') return;
+    state = 'gameover';
+    hp = 0;
+    if (score > bestScore) bestScore = score;
+    safeSet('zombienight_best', bestScore);
+    safeSet('zombienight_best_night', bestNight);
+    finalScore.textContent = score.toLocaleString('ko-KR');
+    finalBest.textContent = bestScore.toLocaleString('ko-KR');
+    finalNight.textContent = String(nightNo || 0);
+    finalKills.textContent = String(kills);
+    finalWeapon.textContent = WEAPONS[weaponLv].name + ' Lv.' + weaponLv;
+    overOverlay.classList.remove('hidden');
+    installMode = null; previewTile = null;
+    applyInstallUI();
+    updateHud();
+    tone(220, 70, 0.5, 'sawtooth', 0.08);
+    reportScore('zombie-night-camp', score);
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+  }
+
+  // ============================================================
+  //  Building / upgrading
+  // ============================================================
+  function toggleInstall(type) {
+    if (state !== 'playing') return;
+    if (installMode === type) { installMode = null; previewTile = null; }
+    else {
+      installMode = type;
+      previewTile = defaultPreviewTile();
+      if (coins < BUILD_DEFS[type].cost) showToast('코인이 조금 부족해요 🪙');
+      tone(520, 620, 0.05, 'triangle', 0.03);
+    }
+    applyInstallUI();
+    updateHud();
+  }
+  function applyInstallUI() {
+    var building = state === 'playing' && !!installMode;
+    installStrip.classList.toggle('hidden', !building);
+    btnBarricade.classList.toggle('selected', installMode === 'barricade');
+    btnWire.classList.toggle('selected', installMode === 'wire');
+    btnTurret.classList.toggle('selected', installMode === 'turret');
+    if (building) placeBtn.textContent = BUILD_DEFS[installMode].ico + ' 여기 설치';
+  }
+  function attemptPlace(gx, gy) {
+    if (!installMode || state !== 'playing') return false;
+    var def = BUILD_DEFS[installMode];
+    var reason = placeBlockReason(gx, gy);
+    if (reason) { showToast(reason); tone(200, 150, 0.09, 'square', 0.035); return false; }
+    if (coins < def.cost) { showToast('코인이 부족해요 🪙'); tone(200, 150, 0.09, 'square', 0.035); return false; }
+    coins -= def.cost;
+    var c = tileCenter(gx, gy);
+    var s = { type: installMode, gx: gx, gy: gy, x: c.x, y: c.y, hp: def.hp, maxHp: def.hp, solid: !!def.solid, cd: 0, aim: -Math.PI / 2, hitFlash: 0, repairing: false, repairTick: 0 };
+    structures.push(s);
+    burst(s.x, s.y, ['#fbbf24', '#d6d3d1', '#a16207'], 10);
+    floaters.push({ x: s.x, y: s.y - 14, txt: def.ico + ' 설치!', color: '#bef264', sz: 12, t: 0.8, max: 0.8 });
+    tone(330, 440, 0.05, 'triangle', 0.045, 0);
+    tone(440, 560, 0.05, 'triangle', 0.045, 0.06);
+    updateHud();
+    return true;
+  }
+  function tryUpgrade() {
+    if (state !== 'playing') return false;
+    if (weaponLv >= MAX_WLV) { showToast('무기는 이미 최고 등급이에요!'); return false; }
+    var next = WEAPONS[weaponLv + 1];
+    if (coins < next.cost) { showToast('코인이 부족해요 🪙 (' + next.cost + 'G 필요)'); tone(200, 150, 0.09, 'square', 0.035); return false; }
+    coins -= next.cost;
+    weaponLv++;
+    var w = WEAPONS[weaponLv];
+    floaters.push({ x: player.x, y: player.y - 24, txt: '⬆️ ' + w.name + ' Lv.' + weaponLv + '!', color: '#7dd3fc', sz: 15, t: 1.1, max: 1.1 });
+    burst(player.x, player.y, ['#7dd3fc', '#fde68a', '#c084fc'], 16);
+    tone(523, 523, 0.07, 'triangle', 0.06, 0);
+    tone(659, 659, 0.07, 'triangle', 0.06, 0.07);
+    tone(784, 784, 0.07, 'triangle', 0.06, 0.14);
+    tone(1046, 1046, 0.14, 'triangle', 0.06, 0.21);
+    flashT = 0.35;
+    showToast('⬆️ ' + w.name + ' Lv.' + weaponLv + ' 완성!');
+    updateHud();
+    return true;
+  }
+
+  // ============================================================
+  //  Spawning
+  // ============================================================
+  function spawnZombieAt(kind, x, y, hpOverride) {
+    var base = ZOMBIES[kind];
+    var n = Math.max(1, nightNo);
+    var sc = nightScale(n);
+    var hpVal = hpOverride != null ? hpOverride : Math.round(base.hp * sc.hp * 10) / 10;
+    var z = {
+      id: zombieIdSeq++, kind: kind, boss: false, x: x, y: y, r: base.r,
+      hp: hpVal, maxHp: hpVal, speed: base.speed * sc.speed, dmg: base.dmg * sc.dmg,
+      structDps: base.structDps * (1 + 0.12 * (n - 1)),
+      coin: base.coin, score: base.score, armor: 1,
+      skin: base.skin, skinDark: base.skinDark, shirt: base.shirt,
+      wobble: Math.random() * 6.28, hitFlash: 0, stun: 0, slowT: 0, atkCd: 0.3
+    };
+    zombies.push(z);
+    return z;
+  }
+  function spawnZombie(kind) {
+    var pt = findSpawnPoint(ZOMBIES[kind].r);
+    return spawnZombieAt(kind, pt.x, pt.y);
+  }
+  function rollZombieKind(n) {
+    var r = Math.random();
+    if (n >= 3 && r < 0.16) return 'brute';
+    if (n >= 2 && r < 0.46) return 'runner';
+    return 'normal';
+  }
+  function spawnBoss(kind) {
+    var b = BOSSES[kind];
+    var n = Math.max(1, nightNo);
+    var hpVal = Math.round((b.hp + b.hpPerNight * n) * 10) / 10;
+    var pt = findSpawnPoint(b.r + 4);
+    var z = {
+      id: zombieIdSeq++, kind: kind, boss: true, x: pt.x, y: pt.y, r: b.r,
+      hp: hpVal, maxHp: hpVal, speed: b.speed + n * 0.8, dmg: b.dmg * (1 + 0.12 * (n - 1)), structDps: b.structDps,
+      coin: b.coin, score: b.score, armor: b.armor,
+      skin: b.skin, skinDark: b.skinDark, shirt: b.shirt, name: b.name,
+      wobble: 0, hitFlash: 0, stun: 0, slowT: 0, atkCd: 0.4,
+      teleCd: b.teleFirst, teleInterval: b.teleInterval, telegraph: null,
+      blastDmg: b.blastDmg, blastR: b.blastR, sumCd: b.summonEvery || 0
+    };
+    zombies.push(z);
+    bossRef = z;
+    showBanner('☠️ 중간보스 ' + b.name + ' 출격!', 2300);
+    tone(90, 48, 0.5, 'sawtooth', 0.09);
+    shakeT = Math.max(shakeT, 6);
+    updateHud();
+    return z;
+  }
+
+  // ============================================================
+  //  Pickups / damage
+  // ============================================================
+  function spawnCoins(x, y, total, count) {
+    count = count || 1;
+    if (count <= 0) return;
+    var each = Math.floor(total / count), rem = total - each * count;
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 70;
+      pickups.push({ type: 'coin', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, value: each + (i === 0 ? rem : 0), t: 0, r: 6, wob: Math.random() * 6 });
+    }
+  }
+  function spawnMedkit(x, y) {
+    var a = Math.random() * Math.PI * 2;
+    pickups.push({ type: 'med', x: x, y: y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, value: 35, t: 0, r: 9, wob: 0 });
+  }
+  function applyDamage(dmg) {
+    if (state !== 'playing') return;
+    if (player.invuln > 0) return;
+    hp -= dmg;
+    player.invuln = INVULN; player.hurtFlash = 0.25;
+    shakeT = Math.max(shakeT, 6);
+    floaters.push({ x: player.x, y: player.y - 18, txt: '-' + Math.round(dmg), color: '#f87171', sz: 13, t: 0.8, max: 0.8 });
+    tone(200, 80, 0.16, 'sawtooth', 0.06);
+    if (hp <= 0) { hp = 0; endGame(); }
+    updateHud();
+  }
+  function hurtZombie(z, dmg, b) {
+    var d = dmg;
+    if (z.boss && z.armor < 1) d = dmg * z.armor;
+    z.hp -= d;
+    z.hitFlash = 0.1;
+    if (z.boss) { lastBossHitDmg = Math.round(d * 100) / 100; lastBossHitSource = b ? (b.kind || '') : 'dot'; }
+  }
+  function killZombie(z) {
+    var coinsGain = z.coin, scGain = z.score;
+    score += scGain; kills++;
+    if (score > bestScore) { bestScore = score; safeSet('zombienight_best', bestScore); }
+    if (z.boss) {
+      if (bossRef === z) bossRef = null;
+      spawnCoins(z.x, z.y, coinsGain, 10);
+      spawnMedkit(z.x - 16, z.y + 6);
+      spawnMedkit(z.x + 16, z.y - 6);
+      burst(z.x, z.y, ['#fbbf24', '#f87171', '#c084fc', '#ffffff'], 34);
+      shakeT = Math.max(shakeT, 12); flashT = 0.7;
+      floaters.push({ x: z.x, y: z.y - 30, txt: '💀 중간보스 격파! +' + coinsGain + 'G', color: '#fbbf24', sz: 16, t: 1.4, max: 1.4 });
+      showBanner('🏆 ' + z.name + ' 격파! +' + coinsGain + 'G', 2400);
+      tone(392, 784, 0.18, 'triangle', 0.08, 0);
+      tone(523, 1046, 0.28, 'triangle', 0.08, 0.16);
+    } else {
+      spawnCoins(z.x, z.y, coinsGain, coinsGain >= 8 ? 3 : 2);
+      if (Math.random() < 0.09) spawnMedkit(z.x, z.y);
+      burst(z.x, z.y, ['#86efac', z.skin || '#8fd16a', '#fef08a'], 10);
+      floaters.push({ x: z.x, y: z.y - 12, txt: '+' + scGain, color: '#fde68a', sz: 11, t: 0.7, max: 0.7 });
+      tone(260, 90, 0.09, 'triangle', 0.04);
+    }
+    updateHud();
+  }
+  function damageStruct(s, amt) {
+    if (s.hp <= 0) return;
+    s.hp -= amt; s.hitFlash = 0.12; s.repairing = false;
+    if (s.hp <= 0) destroyStruct(s);
+  }
+  function destroyStruct(s) {
+    var idx = structures.indexOf(s);
+    if (idx >= 0) structures.splice(idx, 1);
+    burst(s.x, s.y, ['#a16207', '#fbbf24', '#d6d3d1'], 14);
+    floaters.push({ x: s.x, y: s.y - 12, txt: '💥 파괴!', color: '#ef4444', sz: 12, t: 0.8, max: 0.8 });
+    tone(180, 70, 0.2, 'sawtooth', 0.05);
+    updateHud();
+  }
+
+  // ============================================================
+  //  Update — player
+  // ============================================================
+  function fireWeapon(w) {
+    var n = w.pellets || 1;
+    var base = player.aim;
+    var mx = player.x + Math.cos(base) * 16, my = player.y + Math.sin(base) * 16;
+    for (var i = 0; i < n; i++) {
+      var a = base + (n > 1 ? (i - (n - 1) / 2) * w.spread : 0) + (w.kind === 'smg' ? (Math.random() - 0.5) * 0.06 : 0);
+      bullets.push({ x: mx, y: my, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, dmg: w.dmg, pierce: w.pierce || 0, hitIds: [], ttl: w.range / w.speed, kind: w.kind, color: w.color, r: w.br || 3 });
+    }
+    lastShot = { weaponLv: weaponLv, count: n, pierce: w.pierce || 0, dmg: w.dmg };
+    if (w.kind === 'pistol') tone(540, 300, 0.05, 'square', 0.022);
+    else if (w.kind === 'smg') tone(680, 420, 0.035, 'square', 0.016);
+    else if (w.kind === 'shotgun') { noiseBurst(0.09, 0.06, 1400); tone(220, 110, 0.09, 'square', 0.03); shakeT = Math.max(shakeT, 2.5); }
+    else if (w.kind === 'plasma') tone(1200, 500, 0.06, 'sawtooth', 0.02);
+  }
+
+  function updatePlayer(dt) {
+    var ix = 0, iy = 0;
+    if (keys.left) ix -= 1; if (keys.right) ix += 1;
+    if (keys.up) iy -= 1; if (keys.down) iy += 1;
+    if (domJoy.active) { ix += domJoy.dx; iy += domJoy.dy; }
+    if (joy.active) { ix += joy.dx; iy += joy.dy; }
+    var mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
+    if (mag > 0.08) {
+      var vx = ix * PLAYER_SPEED, vy = iy * PLAYER_SPEED;
+      var nx = player.x + vx * dt;
+      if (!collideStruct(nx, player.y, PLAYER_R)) player.x = nx;
+      var ny = player.y + vy * dt;
+      if (!collideStruct(player.x, ny, PLAYER_R)) player.y = ny;
+      player.x = clamp(player.x, 12, W - 12);
+      player.y = clamp(player.y, 12, H - 12);
+      player.face = Math.atan2(iy, ix);
+    }
+    var dc = Math.hypot(player.x - CAMP_X, player.y - CAMP_Y);
+    inSafe = dc < SAFE_R;
+    if (inSafe && hp < MAX_HP) {
+      hp = Math.min(MAX_HP, hp + 6 * dt);
+      healAcc += dt;
+      if (healAcc >= 0.55) {
+        healAcc = 0;
+        floaters.push({ x: player.x + (Math.random() * 16 - 8), y: player.y - 16, txt: '+회복', color: '#22c55e', sz: 11, t: 0.7, max: 0.7 });
+        tone(660, 880, 0.07, 'sine', 0.018);
+      }
+    }
+    var w = WEAPONS[weaponLv];
+    var tgt = nearestZombie(player.x, player.y, w.range);
+    if (tgt) player.aim = Math.atan2(tgt.y - player.y, tgt.x - player.x);
+    else if (mag > 0.08) player.aim = player.face;
+    shootCd -= dt;
+    if (tgt && shootCd <= 0) { fireWeapon(w); shootCd = w.cd; }
+    if (shootCd < 0) shootCd = 0;
+  }
+
+  // ============================================================
+  //  Update — structures
+  // ============================================================
+  function updateStructures(dt) {
+    for (var i = structures.length - 1; i >= 0; i--) {
+      var s = structures[i];
+      if (s.hitFlash > 0) s.hitFlash -= dt;
+      if (s.type !== 'wire' && s.hp < s.maxHp) {
+        var d = Math.hypot(player.x - s.x, player.y - s.y);
+        if (d < 54) {
+          s.hp = Math.min(s.maxHp, s.hp + 7 * dt);
+          s.repairing = true;
+          s.repairTick -= dt;
+          if (s.repairTick <= 0) {
+            s.repairTick = 0.45;
+            particles.push({ x: s.x + (Math.random() * 20 - 10), y: s.y + (Math.random() * 20 - 10), vx: 0, vy: -22, c: '#86efac', life: 0.45, max: 0.45, sz: 2.5 });
+            tone(400 + Math.random() * 120, 520, 0.04, 'triangle', 0.012);
+          }
+        } else s.repairing = false;
+      } else s.repairing = false;
+
+      if (s.type === 'turret') {
+        s.cd -= dt;
+        var tgt = nearestZombie(s.x, s.y, TURRET.range);
+        if (tgt) {
+          s.aim = Math.atan2(tgt.y - s.y, tgt.x - s.x);
+          if (s.cd <= 0) {
+            s.cd = TURRET.cd;
+            var a = s.aim;
+            bullets.push({ x: s.x + Math.cos(a) * 12, y: s.y + Math.sin(a) * 12, vx: Math.cos(a) * TURRET.speed, vy: Math.sin(a) * TURRET.speed, dmg: TURRET.dmg, pierce: 0, hitIds: [], ttl: TURRET.range / TURRET.speed + 0.05, kind: 'turret', color: '#fde047', r: 2.6 });
+            tone(760, 520, 0.03, 'square', 0.012);
+          }
+        } else if (s.cd < 0) s.cd = 0;
+      }
+    }
+  }
+
+  // ============================================================
+  //  Update — zombies & boss
+  // ============================================================
+  function updateBoss(z, dt) {
+    if (z.telegraph) {
+      var tg = z.telegraph;
+      tg.t -= dt;
+      if (tg.t <= 0) {
+        var pd = Math.hypot(player.x - tg.x, player.y - tg.y);
+        if (pd < tg.r + PLAYER_R) applyDamage(z.blastDmg);
+        for (var i = structures.length - 1; i >= 0; i--) {
+          var s = structures[i];
+          if (Math.hypot(s.x - tg.x, s.y - tg.y) < tg.r + 16) damageStruct(s, 28);
+        }
+        for (var k = 0; k < 26; k++) {
+          var a = Math.PI * 2 * k / 26;
+          particles.push({ x: tg.x + Math.cos(a) * tg.r * 0.8, y: tg.y + Math.sin(a) * tg.r * 0.8, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, c: '#f87171', life: 0.5, max: 0.5, sz: 3.5 });
+        }
+        shakeT = Math.max(shakeT, 9);
+        tone(140, 50, 0.35, 'sawtooth', 0.07);
+        floaters.push({ x: tg.x, y: tg.y - 14, txt: '💥 충격파!', color: '#dc2626', sz: 14, t: 0.8, max: 0.8 });
+        z.telegraph = null;
+        z.teleCd = z.teleInterval;
+      }
+    } else {
+      z.teleCd -= dt;
+      if (z.teleCd <= 0) {
+        z.telegraph = { x: player.x, y: player.y, r: z.blastR, t: 1.15, max: 1.15 };
+        floaters.push({ x: player.x, y: player.y - 24, txt: '⚠️ 충격파!', color: '#fbbf24', sz: 13, t: 0.9, max: 0.9 });
+        tone(180, 120, 0.25, 'square', 0.05);
+      }
+    }
+    if (z.kind === 'necromancer') {
+      z.sumCd -= dt;
+      if (z.sumCd <= 0) {
+        z.sumCd = 6.5;
+        for (var j = 0; j < 2; j++) {
+          var ang = Math.random() * Math.PI * 2;
+          spawnZombieAt('normal', clamp(z.x + Math.cos(ang) * 38, 16, W - 16), clamp(z.y + Math.sin(ang) * 38, 16, H - 16));
+        }
+        floaters.push({ x: z.x, y: z.y - z.r - 12, txt: '🧟 좀비 소환!', color: '#c084fc', sz: 12, t: 0.9, max: 0.9 });
+        tone(300, 600, 0.18, 'sawtooth', 0.04);
+      }
+    }
+  }
+
+  function updateZombies(dt) {
+    for (var i = zombies.length - 1; i >= 0; i--) {
+      var z = zombies[i];
+      z.wobble += dt * (6 + z.speed * 0.06);
+      if (z.hitFlash > 0) z.hitFlash -= dt;
+      if (z.stun > 0) z.stun -= dt;
+      var wire = wireAtPoint(z.x, z.y);
+      if (wire) {
+        wire.hp -= dt; wire.hitFlash = 0.08;
+        hurtZombie(z, 9 * dt, null);
+        if (wire.hp <= 0) destroyStruct(wire);
+        if (z.hp <= 0) { killZombie(z); zombies.splice(i, 1); continue; }
+      }
+      var dx = player.x - z.x, dy = player.y - z.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var sp = z.speed * (wire ? 0.45 : 1) * (z.slowT > 0 ? 0.55 : 1);
+      if (z.stun > 0) sp = 0;
+      if (z.slowT > 0) z.slowT -= dt;
+      if (sp > 0) {
+        var nx = z.x + (dx / d) * sp * dt;
+        var cs = collideStruct(nx, z.y, z.r);
+        if (cs) damageStruct(cs, z.structDps * dt); else z.x = clamp(nx, z.r, W - z.r);
+        var ny = z.y + (dy / d) * sp * dt;
+        cs = collideStruct(z.x, ny, z.r);
+        if (cs) damageStruct(cs, z.structDps * dt); else z.y = clamp(ny, z.r, H - z.r);
+      }
+      dx = player.x - z.x; dy = player.y - z.y; d = Math.hypot(dx, dy) || 1;
+      if (d < z.r + PLAYER_R + 1) {
+        z.atkCd -= dt;
+        if (z.atkCd <= 0) {
+          z.atkCd = 0.62;
+          applyDamage(z.dmg);
+          if (state !== 'playing') return;
+        }
+      } else if (z.atkCd < 0.2) z.atkCd = 0.2;
+      if (z.boss) updateBoss(z, dt);
+    }
+  }
+
+  // ============================================================
+  //  Update — bullets / pickups / fx
+  // ============================================================
+  function updateBullets(dt) {
+    for (var bi = bullets.length - 1; bi >= 0; bi--) {
+      var b = bullets[bi];
+      b.ttl -= dt;
+      if (b.ttl <= 0) { bullets.splice(bi, 1); continue; }
+      var speed = Math.hypot(b.vx, b.vy);
+      var steps = Math.max(1, Math.ceil(speed * dt / 9));
+      var sdt = dt / steps;
+      var dead = false;
+      for (var s = 0; s < steps && !dead; s++) {
+        b.x += b.vx * sdt; b.y += b.vy * sdt;
+        if (b.x < -12 || b.x > W + 12 || b.y < -12 || b.y > H + 12) { dead = true; break; }
+        for (var zi = zombies.length - 1; zi >= 0; zi--) {
+          var z = zombies[zi];
+          if (b.hitIds.indexOf(z.id) !== -1) continue;
+          if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + b.r) {
+            hurtZombie(z, b.dmg, b);
+            spark(b.x, b.y, b.color);
+            if (z.hp <= 0) { killZombie(z); zombies.splice(zi, 1); }
+            if (b.pierce > 0) { b.pierce--; b.hitIds.push(z.id); }
+            else dead = true;
+            break;
+          }
+        }
+      }
+      if (dead) bullets.splice(bi, 1);
+    }
+  }
+
+  function updatePickups(dt) {
+    for (var i = pickups.length - 1; i >= 0; i--) {
+      var p = pickups[i];
+      p.t += dt; p.wob += dt * 6;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var decay = Math.pow(0.02, dt);
+      p.vx *= decay; p.vy *= decay;
+      var dx = player.x - p.x, dy = player.y - p.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var magnetR = p.type === 'coin' ? (p.t > 0.25 ? 500 : 70) : 64;
+      if (d < magnetR) {
+        var ms = p.type === 'coin' ? 340 : 150;
+        p.x += (dx / d) * ms * dt; p.y += (dy / d) * ms * dt;
+      }
+      if (d < PLAYER_R + p.r + 2) {
+        pickups.splice(i, 1);
+        if (p.type === 'coin') {
+          coins += p.value;
+          if (coinSfxT <= 0) { coinSfxT = 0.05; tone(880, 1320, 0.05, 'sine', 0.025); }
+          if (p.value >= 10) floaters.push({ x: player.x, y: player.y - 20, txt: '+' + p.value + 'G', color: '#fbbf24', sz: 13, t: 0.8, max: 0.8 });
+        } else {
+          var before = hp;
+          hp = Math.min(MAX_HP, hp + p.value);
+          floaters.push({ x: player.x, y: player.y - 22, txt: '+' + Math.round(hp - before) + ' ❤️', color: '#22c55e', sz: 14, t: 0.9, max: 0.9 });
+          tone(520, 880, 0.16, 'sine', 0.05);
+        }
+        updateHud();
+      }
+    }
+  }
+
+  function updateParticles(dt) {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+  function updateFloaters(dt) {
+    for (var i = floaters.length - 1; i >= 0; i--) {
+      var f = floaters[i];
+      f.y -= 26 * dt; f.t -= dt;
+      if (f.t <= 0) floaters.splice(i, 1);
+    }
+  }
+
+  // ============================================================
+  //  Update — main step
+  // ============================================================
+  function updateStep(dt) {
+    animT += dt;
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt * 26);
+    if (flashT > 0) flashT = Math.max(0, flashT - dt * 3);
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.hurtFlash > 0) player.hurtFlash -= dt;
+    if (coinSfxT > 0) coinSfxT -= dt;
+
+    var darkTarget;
+    if (phase === 'night') darkTarget = 1;
+    else if (dayTime <= 4) darkTarget = 0.42 * (1 - dayTime / 4);
+    else darkTarget = 0;
+    darkNow += (darkTarget - darkNow) * Math.min(1, dt * 2.4);
+    if (darkNow < 0.004) darkNow = 0;
+
+    if (phase === 'day') {
+      dayTime -= dt;
+      if (!duskWarned && dayTime <= 4 && dayTime > 0) { duskWarned = true; showBanner('🌇 해가 지고 있어요! 곧 밤이에요', 1700); }
+      if (dayTime <= 0) { dayTime = 0; startNight(nightNo + 1); }
+    } else {
+      nightElapsed += dt;
+      if (pendingBoss) {
+        bossSpawnTimer -= dt;
+        if (bossSpawnTimer <= 0) { pendingBoss = false; spawnBoss(bossKindThisNight); }
+      }
+      if (nightToSpawn > 0) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          var kind = (nightNo === 1) ? 'normal' : rollZombieKind(nightNo);
+          spawnZombie(kind);
+          nightToSpawn--;
+          spawnTimer = Math.max(0.42, 1.25 - nightNo * 0.09) * (0.75 + Math.random() * 0.5);
+        }
+      }
+    }
+
+    updatePlayer(dt);
+    updateStructures(dt);
+    updateZombies(dt);
+    updateBullets(dt);
+    updatePickups(dt);
+    updateParticles(dt);
+    updateFloaters(dt);
+
+    if (state === 'playing' && phase === 'night' && nightToSpawn <= 0 && !pendingBoss && zombies.length === 0) clearNight();
+
+    hudAcc += dt;
+    if (hudAcc >= 0.08) { hudAcc = 0; updateHud(); }
+  }
+
+  // ============================================================
+  //  HUD
+  // ============================================================
+  function setTxt(el, key, txt) {
+    if (hudCache[key] !== txt) { hudCache[key] = txt; el.textContent = txt; }
+  }
+  function updateHud() {
+    if (phase === 'day') {
+      setTxt(phaseEl, 'phase', '☀️ DAY ' + dayNo + ' · ' + Math.max(0, Math.ceil(dayTime)) + 's');
+      if (phaseClass !== 'day') { phaseEl.className = 'phase-pill day'; phaseClass = 'day'; }
+    } else {
+      var left = nightToSpawn + zombies.length + (pendingBoss ? 1 : 0);
+      setTxt(phaseEl, 'phase', '🌙 NIGHT ' + nightNo + ' · 남은 ' + left);
+      if (phaseClass !== 'night') { phaseEl.className = 'phase-pill night'; phaseClass = 'night'; }
+    }
+    setTxt(coinEl, 'coin', '🪙 ' + coins);
+    setTxt(hpEl, 'hp', String(Math.ceil(hp)));
+    hpFill.style.width = Math.max(0, Math.min(100, (hp / MAX_HP) * 100)) + '%';
+    hpFill.style.background = hp > 50 ? 'linear-gradient(90deg,#22c55e,#86efac)' : (hp > 25 ? 'linear-gradient(90deg,#f59e0b,#fde047)' : 'linear-gradient(90deg,#dc2626,#f87171)');
+    setTxt(scoreEl, 'score', score.toLocaleString('ko-KR') + '점');
+    var w = WEAPONS[weaponLv];
+    setTxt(weaponEl, 'weapon', w.ico + ' ' + w.name + ' Lv.' + weaponLv);
+    setTxt(bestEl, 'best', '🏆 ' + bestScore.toLocaleString('ko-KR') + '점 · 🌙 최고 밤 ' + bestNight);
+    skipBtn.style.display = (state === 'playing' && phase === 'day') ? '' : 'none';
+    joyZone.classList.toggle('hidden', state !== 'playing');
+
+    btnBarricade.classList.toggle('no-coin', coins < BUILD_DEFS.barricade.cost);
+    btnWire.classList.toggle('no-coin', coins < BUILD_DEFS.wire.cost);
+    btnTurret.classList.toggle('no-coin', coins < BUILD_DEFS.turret.cost);
+    if (weaponLv >= MAX_WLV) {
+      setTxt(upLbl, 'uplbl', '최고 등급');
+      setTxt(upCost, 'upcost', 'MAX');
+      btnUpgrade.classList.add('maxed');
+      btnUpgrade.classList.remove('no-coin');
+    } else {
+      var next = WEAPONS[weaponLv + 1];
+      setTxt(upLbl, 'uplbl', '강화 Lv.' + (weaponLv + 1));
+      setTxt(upCost, 'upcost', '🪙 ' + next.cost);
+      btnUpgrade.classList.remove('maxed');
+      btnUpgrade.classList.toggle('no-coin', coins < next.cost);
+    }
+    if (bossRef && bossRef.hp > 0 && state === 'playing') {
+      bossBar.classList.remove('hidden');
+      setTxt(bossNameEl, 'bossname', (bossRef.kind === 'necromancer' ? '💀 ' : '🛡️ ') + bossRef.name + ' · NIGHT ' + nightNo);
+      bossFill.style.width = Math.max(0, Math.min(100, (bossRef.hp / bossRef.maxHp) * 100)) + '%';
+    } else {
+      bossBar.classList.add('hidden');
+    }
+  }
+
+  // ============================================================
+  //  Drawing
+  // ============================================================
+  function drawGround() {
+    ctx.fillStyle = '#79c64e';
+    ctx.fillRect(0, 0, W, H);
+    for (var gy = 0; gy < ROWS; gy++) {
+      for (var gx = 0; gx < COLS; gx++) {
+        if ((gx + gy) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(gx * CELL, gy * CELL, CELL, CELL); }
+      }
+    }
+    for (var i = 0; i < tufts.length; i++) {
+      var t = tufts[i];
+      ctx.strokeStyle = t.c; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(t.x - 3 * t.s, t.y); ctx.lineTo(t.x - 4.5 * t.s, t.y - 4 * t.s);
+      ctx.moveTo(t.x, t.y); ctx.lineTo(t.x, t.y - 5.5 * t.s);
+      ctx.moveTo(t.x + 3 * t.s, t.y); ctx.lineTo(t.x + 4.5 * t.s, t.y - 4 * t.s);
+      ctx.stroke();
+    }
+    for (var f = 0; f < flowers.length; f++) {
+      var fl = flowers[f];
+      ctx.fillStyle = fl.c;
+      ctx.beginPath();
+      ctx.arc(fl.x - 2, fl.y, 1.6, 0, 6.3); ctx.arc(fl.x + 2, fl.y, 1.6, 0, 6.3);
+      ctx.arc(fl.x, fl.y - 2, 1.6, 0, 6.3); ctx.arc(fl.x, fl.y + 2, 1.6, 0, 6.3);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(fl.x, fl.y, 1.4, 0, 6.3); ctx.fill();
+    }
+  }
+
+  function drawTent(cx, cy, dir) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.ellipse(0, 14, 22, 7, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#e8c78f'; ctx.strokeStyle = '#5b3a1a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(26, 14); ctx.lineTo(-26, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5deb3';
+    ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(8, 14); ctx.lineTo(-8, 14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5b3a1a';
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(7 + dir * 2, 14); ctx.lineTo(-7 + dir * 2, 14); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCampfire(cx, cy) {
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      ctx.fillStyle = i % 2 ? '#8b8f96' : '#6f747c';
+      ctx.strokeStyle = '#3b3f45'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 3.6, 0, 6.3); ctx.fill(); ctx.stroke();
+    }
+    ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 7, cy + 4); ctx.lineTo(cx + 7, cy - 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 7, cy - 4); ctx.lineTo(cx + 7, cy + 4); ctx.stroke();
+    var f1 = Math.sin(animT * 9) * 1.6, f2 = Math.cos(animT * 7.3) * 1.4;
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy + 1);
+    ctx.quadraticCurveTo(cx - 9 + f1, cy - 7, cx + f2 * 0.4, cy - 15 - f1);
+    ctx.quadraticCurveTo(cx + 9 + f2, cy - 7, cx + 8, cy + 1);
+    ctx.quadraticCurveTo(cx, cy + 5, cx - 8, cy + 1);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.5, cy + 1);
+    ctx.quadraticCurveTo(cx - 4 + f2 * 0.6, cy - 5, cx + f1 * 0.3, cy - 10 - f2 * 0.5);
+    ctx.quadraticCurveTo(cx + 5 + f1 * 0.6, cy - 4, cx + 4.5, cy + 1);
+    ctx.quadraticCurveTo(cx, cy + 3, cx - 4.5, cy + 1);
+    ctx.fill();
+    var sp = (animT % 1.3) / 1.3;
+    if (sp < 0.6) {
+      ctx.fillStyle = 'rgba(253, 224, 71,' + (1 - sp * 1.6) + ')';
+      ctx.beginPath(); ctx.arc(cx + (sp - 0.3) * 12, cy - 10 - sp * 22, 1.6, 0, 6.3); ctx.fill();
+    }
+  }
+
+  function drawCampBase() {
+    ctx.fillStyle = '#c9a86b';
+    ctx.beginPath(); ctx.arc(CAMP_X, CAMP_Y, 98, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d9bd86';
+    ctx.beginPath(); ctx.arc(CAMP_X, CAMP_Y, 86, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b08e58';
+    for (var i = 0; i < stones.length; i++) {
+      var s = stones[i];
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
+    }
+    var g = ctx.createRadialGradient(CAMP_X, CAMP_Y, 10, CAMP_X, CAMP_Y, SAFE_R);
+    g.addColorStop(0, 'rgba(255,214,120,0.55)');
+    g.addColorStop(0.7, 'rgba(255,200,100,0.18)');
+    g.addColorStop(1, 'rgba(255,200,100,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(CAMP_X, CAMP_Y, SAFE_R, 0, Math.PI * 2); ctx.fill();
+
+    drawTent(CAMP_X - 62, CAMP_Y - 2, 1);
+    drawTent(CAMP_X + 62, CAMP_Y + 6, -1);
+
+    for (var l = 0; l < 4; l++) {
+      var a = Math.PI / 4 + l * Math.PI / 2;
+      var lx = CAMP_X + Math.cos(a) * (SAFE_R - 6), ly = CAMP_Y + Math.sin(a) * (SAFE_R - 6);
+      ctx.fillStyle = '#3f3a2f'; ctx.fillRect(lx - 1.5, ly - 2, 3, 10);
+      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(lx, ly - 4, 3.6, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = '#3f3a2f'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.strokeStyle = (state !== 'menu' && darkNow > 0.5) ? 'rgba(255,190,90,0.95)' : '#f59e0b';
+    ctx.lineWidth = 3; ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -animT * 14;
+    ctx.beginPath(); ctx.arc(CAMP_X, CAMP_Y, SAFE_R, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    drawCampfire(CAMP_X, CAMP_Y);
+
+    ctx.save();
+    ctx.font = 'bold 12px "Jua", "Pretendard", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.strokeText('안전존 · 회복', CAMP_X, CAMP_Y - 56);
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillText('안전존 · 회복', CAMP_X, CAMP_Y - 56);
+    ctx.restore();
+  }
+
+  function drawBarricade(s) {
+    var flash = s.hitFlash > 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.roundRect(-15, -11, 32, 26, 6); ctx.fill();
+    ctx.fillStyle = flash ? '#fef3c7' : '#b07a3f';
+    ctx.strokeStyle = '#4a2e12'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-16, -15, 32, 30, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#7c4f20'; ctx.lineWidth = 1.6;
+    for (var i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-13, i * 8); ctx.lineTo(13, i * 8); ctx.stroke(); }
+    ctx.strokeStyle = '#8d5a26'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-12, -11); ctx.lineTo(12, 11); ctx.stroke();
+    ctx.fillStyle = '#3d2a17';
+    var nails = [[-11, -11], [11, -11], [-11, 11], [11, 11]];
+    for (var n = 0; n < 4; n++) { ctx.beginPath(); ctx.arc(nails[n][0], nails[n][1], 1.7, 0, 6.3); ctx.fill(); }
+  }
+
+  function drawWire(s) {
+    ctx.fillStyle = 'rgba(120,130,145,0.35)';
+    ctx.beginPath(); ctx.roundRect(-18, -18, 36, 36, 5); ctx.fill();
+    ctx.strokeStyle = s.hitFlash > 0 ? '#ffffff' : '#cbd5e1';
+    ctx.lineWidth = 2;
+    for (var row = -1; row <= 1; row++) {
+      var yy = row * 10;
+      ctx.beginPath();
+      for (var x = -15; x <= 15; x += 5) {
+        var y = yy + ((Math.floor((x + 15) / 5) % 2 === 0) ? -3 : 3);
+        if (x === -15) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      for (var sx = -12; sx <= 12; sx += 12) {
+        ctx.beginPath(); ctx.moveTo(sx - 2, yy + 2); ctx.lineTo(sx, yy - 4); ctx.lineTo(sx + 2, yy + 2); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+
+  function drawTurret(s) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.arc(2, 3, 14, 0, 6.3); ctx.fill();
+    ctx.fillStyle = s.hitFlash > 0 ? '#f1f5f9' : '#5b6b7f';
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#334155';
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2 + 0.78;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * 9, Math.sin(a) * 9, 1.6, 0, 6.3); ctx.fill();
+    }
+    ctx.save();
+    ctx.rotate(s.aim);
+    ctx.fillStyle = '#263445'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(-2, -3, 22, 6, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(18, 0, 2.2, 0, 6.3); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, 6.3); ctx.fill();
+  }
+
+  function drawStructures() {
+    for (var i = 0; i < structures.length; i++) {
+      var s = structures[i];
+      var px = s.gx * CELL, py = s.gy * CELL;
+      ctx.save();
+      ctx.translate(px + CELL / 2, py + CELL / 2);
+      if (s.type === 'barricade') drawBarricade(s);
+      else if (s.type === 'wire') drawWire(s);
+      else if (s.type === 'turret') drawTurret(s);
+      ctx.restore();
+      if (s.hp < s.maxHp) {
+        var frac = Math.max(0, s.hp / s.maxHp);
+        ctx.fillStyle = 'rgba(15,23,42,0.8)';
+        ctx.fillRect(px + 6, py - 5, 28, 5);
+        ctx.fillStyle = s.type === 'wire' ? '#38bdf8' : (frac > 0.4 ? '#4ade80' : '#f87171');
+        ctx.fillRect(px + 7, py - 4, 26 * frac, 3);
+      }
+      if (s.repairing) {
+        ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#86efac';
+        ctx.fillText('🔧', s.x + 13, s.y - 12 + Math.sin(animT * 8) * 1.5);
+      }
+    }
+  }
+
+  function drawPickups() {
+    for (var i = 0; i < pickups.length; i++) {
+      var p = pickups[i];
+      ctx.save();
+      ctx.translate(p.x, p.y + Math.sin(p.wob) * 1.5);
+      if (p.type === 'coin') {
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(-1.5, -1.5, 2.2, 0, 6.3); ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-9, -8, 18, 16, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-2, -5, 4, 10); ctx.fillRect(-5, -2, 10, 4);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawZombie(z) {
+    var ang = Math.atan2(player.y - z.y, player.x - z.x);
+    var r = z.r;
+    ctx.save();
+    ctx.translate(z.x, z.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.ellipse(0, r * 0.6, r * 0.95, r * 0.42, 0, 0, 6.3); ctx.fill();
+    if (z.boss) {
+      var pl = 0.5 + 0.5 * Math.sin(animT * 5);
+      var ag = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r + 22);
+      ag.addColorStop(0, 'rgba(239,68,68,' + (0.34 + pl * 0.16) + ')');
+      ag.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(0, 0, r + 22, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = 'rgba(248,113,113,' + (0.55 + 0.35 * pl) + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r + 7 + pl * 2, 0, 6.3); ctx.stroke();
+    }
+    ctx.rotate(ang);
+    var hit = z.hitFlash > 0;
+    var skin = hit ? '#ffffff' : z.skin;
+    var skinD = hit ? '#e2e8f0' : z.skinDark;
+    var shirt = hit ? '#ffffff' : z.shirt;
+    var bob = Math.sin(z.wobble) * (r * 0.09);
+    var line = '#1c2a1c';
+
+    ctx.fillStyle = skin; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1.6, r * 0.14);
+    ctx.beginPath(); ctx.arc(r * 0.72 + bob * 0.5, -r * 0.62, r * 0.3, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 0.86 - bob * 0.5, r * 0.56, r * 0.3, 0, 6.3); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = shirt;
+    ctx.beginPath(); ctx.ellipse(-r * 0.18, 0, r * 0.72, r * 0.82, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(r * 0.16, 0, r * 0.74, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = skinD;
+    ctx.beginPath(); ctx.arc(-r * 0.36, 0, r * 0.3, 0, 6.3); ctx.fill();
+
+    var ex = r * 0.55, ey = r * 0.3;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(ex, -ey, r * 0.19, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex, ey, r * 0.19, 0, 6.3); ctx.fill();
+    ctx.fillStyle = hit ? '#f87171' : (z.boss ? '#fde047' : '#dc2626');
+    ctx.beginPath(); ctx.arc(ex + r * 0.07, -ey, r * 0.1, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + r * 0.07, ey, r * 0.1, 0, 6.3); ctx.fill();
+
+    if (z.kind === 'runner') {
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = r * 0.22;
+      ctx.beginPath(); ctx.arc(r * 0.16, 0, r * 0.58, Math.PI * 0.62, Math.PI * 1.38); ctx.stroke();
+    } else if (z.kind === 'brute') {
+      ctx.fillStyle = skinD; ctx.strokeStyle = line;
+      ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.78, r * 0.32, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-r * 0.22, r * 0.78, r * 0.32, 0, 6.3); ctx.fill(); ctx.stroke();
+    } else if (z.kind === 'armored') {
+      ctx.fillStyle = hit ? '#fff' : '#8a96a8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(r * 0.16, 0, r * 0.62, -Math.PI * 0.42, Math.PI * 0.42); ctx.lineTo(r * 0.14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.arc(-r * 0.1, -r * 0.5, r * 0.2, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-r * 0.1, r * 0.5, r * 0.2, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.moveTo(r * 0.35, -r * 0.62); ctx.lineTo(r * 0.72, -r * 0.9); ctx.lineTo(r * 0.18, -r * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r * 0.35, r * 0.62); ctx.lineTo(r * 0.72, r * 0.9); ctx.lineTo(r * 0.18, r * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (z.kind === 'necromancer') {
+      ctx.fillStyle = hit ? '#fff' : '#3b2a5c'; ctx.strokeStyle = '#1b1233'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-r * 0.05, 0, r * 0.85, Math.PI * 0.52, Math.PI * 1.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.5, -r * 0.5); ctx.lineTo(-r * 0.8, -r * 0.78); ctx.lineTo(-r * 0.34, -r * 0.74);
+      ctx.lineTo(-r * 0.52, -r * 0.98); ctx.lineTo(-r * 0.68, -r * 0.76); ctx.lineTo(-r * 0.82, -r * 0.5);
+      ctx.closePath(); ctx.fill();
+      var orb = 0.7 + 0.3 * Math.sin(animT * 6);
+      ctx.fillStyle = 'rgba(192,132,252,' + orb + ')';
+      ctx.beginPath(); ctx.arc(r * 0.95, -r * 0.2, r * 0.3, 0, 6.3); ctx.fill();
+    }
+    ctx.restore();
+
+    if (z.hp < z.maxHp && !z.boss) {
+      var bw = Math.max(20, r * 2);
+      ctx.fillStyle = 'rgba(15,23,42,0.8)';
+      ctx.fillRect(z.x - bw / 2, z.y - r - 10, bw, 4.5);
+      ctx.fillStyle = '#f87171';
+      ctx.fillRect(z.x - bw / 2 + 1, z.y - r - 9, (bw - 2) * Math.max(0, z.hp / z.maxHp), 2.5);
+    }
+    if (z.stun > 0) {
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('💫', z.x, z.y - r - 12);
+    }
+  }
+
+  function drawZombies() {
+    if (state === 'menu') {
+      for (var m = 0; m < menuActors.length; m++) {
+        var ma = menuActors[m], bd = ZOMBIES[ma.kind];
+        drawZombie({ x: ma.x, y: ma.y, r: bd.r, kind: ma.kind, boss: false, skin: bd.skin, skinDark: bd.skinDark, shirt: bd.shirt, wobble: animT * 5 + ma.phase, hitFlash: 0, hp: 1, maxHp: 1 });
+      }
+      return;
+    }
+    var arr = zombies.slice().sort(function(a, b) { return a.y - b.y; });
+    for (var i = 0; i < arr.length; i++) drawZombie(arr[i]);
+  }
+
+  function drawPlayer() {
+    var blink = player.invuln > 0 && (Math.floor(animT * 18) % 2 === 0);
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 7, 12, 5, 0, 0, 6.3); ctx.fill();
+    if (blink) ctx.globalAlpha = 0.45;
+    ctx.rotate(player.aim);
+    ctx.fillStyle = '#075985'; ctx.strokeStyle = '#082f49'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(-13, -7, 9, 14, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = player.hurtFlash > 0 ? '#fecaca' : '#0ea5e9';
+    ctx.strokeStyle = '#082f49'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath(); ctx.arc(-1, 0, 6.5, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.roundRect(6, 4, 17, 4.2, 2); ctx.fill();
+    ctx.fillStyle = WEAPONS[weaponLv].color;
+    ctx.beginPath(); ctx.arc(22, 6.1, 2, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#ffd7a8'; ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(2.5, 0, 7, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(1.6, 0, 6.2, Math.PI * 0.5, Math.PI * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0c4a6e';
+    ctx.beginPath(); ctx.roundRect(5.5, -4.5, 4.5, 9, 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBullets() {
+    for (var i = 0; i < bullets.length; i++) {
+      var b = bullets[i];
+      if (b.kind === 'plasma') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(192,132,252,0.9)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.02, b.y - b.vy * 0.02); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.restore();
+      } else if (b.kind === 'smg') {
+        ctx.strokeStyle = b.color; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.lineTo(b.x, b.y); ctx.stroke();
+      } else {
+        ctx.fillStyle = b.color || '#fde68a';
+        ctx.strokeStyle = 'rgba(30,41,59,0.7)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = b.color || '#fde68a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.012, b.y - b.vy * 0.012); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFloaters() {
+    for (var i = 0; i < floaters.length; i++) {
+      var f = floaters[i];
+      var a = Math.max(0, f.t / (f.max || 0.8));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a * 1.4);
+      ctx.font = 'bold ' + (f.sz || 12) + 'px "Jua", "Pretendard", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+      ctx.strokeText(f.txt, f.x, f.y);
+      ctx.fillStyle = f.color || '#fde68a';
+      ctx.fillText(f.txt, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  function drawTelegraphs() {
+    if (state === 'menu') return;
+    for (var i = 0; i < zombies.length; i++) {
+      var z = zombies[i];
+      if (!z.telegraph) continue;
+      var tg = z.telegraph;
+      var prog = 1 - tg.t / tg.max;
+      ctx.save();
+      ctx.fillStyle = 'rgba(239,68,68,0.16)';
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(239,68,68,' + (0.2 + prog * 0.25) + ')';
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * prog, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3;
+      ctx.setLineDash([8, 5]); ctx.lineDashOffset = -animT * 40;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, 6.3); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * prog, 0, 6.3); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawDarknessAndLights() {
+    var dk = (state === 'menu') ? 0.62 : darkNow;
+    if (dk <= 0.01) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 12, 46,' + (dk * 0.68) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    var fg = ctx.createRadialGradient(CAMP_X, CAMP_Y, 8, CAMP_X, CAMP_Y, 132);
+    fg.addColorStop(0, 'rgba(255,170,70,' + (0.62 * dk) + ')');
+    fg.addColorStop(0.45, 'rgba(255,130,40,' + (0.28 * dk) + ')');
+    fg.addColorStop(1, 'rgba(255,100,20,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.arc(CAMP_X, CAMP_Y, 132, 0, 6.3); ctx.fill();
+    for (var l = 0; l < 4; l++) {
+      var a = Math.PI / 4 + l * Math.PI / 2;
+      var lx = CAMP_X + Math.cos(a) * (SAFE_R - 6), ly = CAMP_Y + Math.sin(a) * (SAFE_R - 6);
+      var lg = ctx.createRadialGradient(lx, ly - 4, 1, lx, ly - 4, 26);
+      lg.addColorStop(0, 'rgba(255,225,130,' + (0.5 * dk) + ')');
+      lg.addColorStop(1, 'rgba(255,200,80,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly - 4, 26, 0, 6.3); ctx.fill();
+    }
+    var R = 150;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.aim);
+    var cg = ctx.createRadialGradient(0, 0, 6, 0, 0, R);
+    cg.addColorStop(0, 'rgba(255,244,190,' + (0.5 * dk) + ')');
+    cg.addColorStop(0.55, 'rgba(255,236,160,' + (0.2 * dk) + ')');
+    cg.addColorStop(1, 'rgba(255,230,150,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, -0.42, 0.42); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    var pg = ctx.createRadialGradient(player.x, player.y, 2, player.x, player.y, 32);
+    pg.addColorStop(0, 'rgba(120,210,255,' + (0.32 * dk) + ')');
+    pg.addColorStop(1, 'rgba(120,210,255,0)');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(player.x, player.y, 32, 0, 6.3); ctx.fill();
+
+    if (state !== 'menu') {
+      for (var i = 0; i < zombies.length; i++) {
+        var z = zombies[i];
+        if (!z.telegraph) continue;
+        var tg = z.telegraph;
+        var prog = 1 - tg.t / tg.max;
+        ctx.strokeStyle = 'rgba(255,90,90,' + (0.45 + 0.35 * prog) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, 6.3); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,60,60,' + (0.10 + 0.15 * prog) + ')';
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r * prog, 0, 6.3); ctx.fill();
+      }
+    }
+    // boss red glow so the mid-boss reads clearly in the dark
+    if (state !== 'menu') {
+      for (var bi = 0; bi < zombies.length; bi++) {
+        var bz = zombies[bi];
+        if (!bz.boss) continue;
+        var bg = ctx.createRadialGradient(bz.x, bz.y, bz.r * 0.4, bz.x, bz.y, bz.r + 30);
+        bg.addColorStop(0, 'rgba(255,90,90,' + (0.45 * dk) + ')');
+        bg.addColorStop(1, 'rgba(255,60,60,0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(bz.x, bz.y, bz.r + 30, 0, 6.3); ctx.fill();
+      }
+    }
+    // glowing eyes
+    var eyeSrc = [];
+    if (state === 'menu') {
+      for (var m = 0; m < menuActors.length; m++) eyeSrc.push({ x: menuActors[m].x, y: menuActors[m].y, r: ZOMBIES[menuActors[m].kind].r, boss: false });
+    } else {
+      for (var zi = 0; zi < zombies.length; zi++) eyeSrc.push({ x: zombies[zi].x, y: zombies[zi].y, r: zombies[zi].r, boss: zombies[zi].boss });
+    }
+    for (var e = 0; e < eyeSrc.length; e++) {
+      var ez = eyeSrc[e];
+      var ang = Math.atan2(player.y - ez.y, player.x - ez.x);
+      var rr = ez.r;
+      var ex = rr * 0.62, ey = rr * 0.3;
+      var c = Math.cos(ang), s = Math.sin(ang);
+      var col = ez.boss ? '255,230,90' : '255,70,70';
+      for (var side = -1; side <= 1; side += 2) {
+        var hx = ez.x + ex * c - (ey * side) * s;
+        var hy = ez.y + ex * s + (ey * side) * c;
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.32 * dk) + ')';
+        ctx.beginPath(); ctx.arc(hx, hy, rr * 0.3 + 1, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.95 * dk) + ')';
+        ctx.beginPath(); ctx.arc(hx, hy, rr * 0.14 + 0.6, 0, 6.3); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawInstallUI() {
+    if (state !== 'playing' || !installMode) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var gx = 1; gx < COLS; gx++) { ctx.moveTo(gx * CELL + 0.5, 0); ctx.lineTo(gx * CELL + 0.5, H); }
+    for (var gy = 1; gy < ROWS; gy++) { ctx.moveTo(0, gy * CELL + 0.5); ctx.lineTo(W, gy * CELL + 0.5); }
+    ctx.stroke();
+    if (previewTile) {
+      var def = BUILD_DEFS[installMode];
+      var reason = placeBlockReason(previewTile.gx, previewTile.gy);
+      var ok = !reason && coins >= def.cost;
+      var px = previewTile.gx * CELL, py = previewTile.gy * CELL;
+      ctx.fillStyle = ok ? 'rgba(74,222,128,0.34)' : 'rgba(248,113,113,0.36)';
+      ctx.strokeStyle = ok ? '#4ade80' : '#f87171';
+      ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.roundRect(px + 2, py + 2, CELL - 4, CELL - 4, 8); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.92;
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(def.ico, px + CELL / 2, py + CELL / 2 + 1);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.save();
+    if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT, (Math.random() - 0.5) * shakeT);
+    drawGround();
+    drawCampBase();
+    drawStructures();
+    drawPickups();
+    drawZombies();
+    drawPlayer();
+    drawTelegraphs();
+    drawDarknessAndLights();
+    drawBullets();
+    drawParticles();
+    drawFloaters();
+    drawInstallUI();
+    ctx.restore();
+    if (flashT > 0.01) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (flashT * 0.35) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ============================================================
+  //  Main loop
+  // ============================================================
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    try {
+      if (!lastT) lastT = ts;
+      var dt = Math.min(0.05, (ts - lastT) / 1000);
+      lastT = ts;
+      if (dt < 0) dt = 0;
+      if (state === 'playing') {
+        var n = timeScale | 0; if (n < 1) n = 1; if (n > 4) n = 4;
+        for (var i = 0; i < n; i++) { updateStep(dt); if (state !== 'playing') break; }
+      } else {
+        animT += dt;
+        if (shakeT > 0) shakeT = Math.max(0, shakeT - dt * 26);
+        if (flashT > 0) flashT = Math.max(0, flashT - dt * 3);
+        updateParticles(dt);
+        updateFloaters(dt);
+      }
+      draw();
+    } catch (err) {
+      windowErr = String(err && err.stack || err);
+    }
+  }
+
+  // ============================================================
+  //  Input — keyboard
+  // ============================================================
+  window.addEventListener('keydown', function(ev) {
+    if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') { keys.left = true; ev.preventDefault(); }
+    if (ev.code === 'ArrowRight' || ev.code === 'KeyD') { keys.right = true; ev.preventDefault(); }
+    if (ev.code === 'ArrowUp' || ev.code === 'KeyW') { keys.up = true; ev.preventDefault(); }
+    if (ev.code === 'ArrowDown' || ev.code === 'KeyS') { keys.down = true; ev.preventDefault(); }
+    if (ev.code === 'Space' && !ev.repeat) {
+      ev.preventDefault();
+      if (state === 'playing' && phase === 'day') startNight(nightNo + 1);
+    }
+    if (ev.code === 'Escape') {
+      if (installMode) { installMode = null; previewTile = null; applyInstallUI(); updateHud(); }
+    }
+    if (ev.code === 'Enter' && !ev.repeat) {
+      if (state === 'menu' || state === 'gameover') startGame();
+    }
+  });
+  window.addEventListener('keyup', function(ev) {
+    if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') keys.left = false;
+    if (ev.code === 'ArrowRight' || ev.code === 'KeyD') keys.right = false;
+    if (ev.code === 'ArrowUp' || ev.code === 'KeyW') keys.up = false;
+    if (ev.code === 'ArrowDown' || ev.code === 'KeyS') keys.down = false;
+  });
+
+  // ============================================================
+  //  Input — canvas (tile tap in install mode / floating joystick)
+  // ============================================================
+  function canvasPoint(ev) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (W / (r.width || W)), y: (ev.clientY - r.top) * (H / (r.height || H)) };
+  }
+  canvas.addEventListener('pointerdown', function(ev) {
+    if (state !== 'playing') return;
+    ev.preventDefault();
+    var p = canvasPoint(ev);
+    if (installMode) {
+      var gx = Math.floor(p.x / CELL), gy = Math.floor(p.y / CELL);
+      if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS) {
+        previewTile = { gx: gx, gy: gy };
+        attemptPlace(gx, gy);
+      }
+      return;
+    }
+    joy.active = true; joy.id = ev.pointerId; joy.anchorX = ev.clientX; joy.anchorY = ev.clientY; joy.dx = 0; joy.dy = 0;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  canvas.addEventListener('pointermove', function(ev) {
+    if (state !== 'playing') return;
+    if (joy.active && ev.pointerId === joy.id) {
+      var maxR = 44;
+      var dx = ev.clientX - joy.anchorX, dy = ev.clientY - joy.anchorY;
+      var m = Math.hypot(dx, dy);
+      if (m > maxR) { dx = dx / m * maxR; dy = dy / m * maxR; m = maxR; }
+      joy.dx = dx / maxR; joy.dy = dy / maxR;
+    } else if (installMode && ev.pointerType === 'mouse' && ev.buttons === 0) {
+      var p = canvasPoint(ev);
+      var gx = Math.floor(p.x / CELL), gy = Math.floor(p.y / CELL);
+      if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS) previewTile = { gx: gx, gy: gy };
+    }
+  });
+  function endCanvasJoy(ev) {
+    if (joy.active && (ev.pointerId == null || ev.pointerId === joy.id)) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; }
+  }
+  canvas.addEventListener('pointerup', endCanvasJoy);
+  canvas.addEventListener('pointercancel', endCanvasJoy);
+  canvas.addEventListener('pointerleave', function(ev) { if (ev.pointerType === 'mouse' && !joy.active && ev.buttons === 0) { /* keep */ } });
+
+  // DOM joystick
+  function domJoyPos(ev) {
+    var r = joyBase.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = ev.clientX - cx, dy = ev.clientY - cy;
+    var maxR = r.width * 0.36;
+    var m = Math.hypot(dx, dy);
+    if (m > maxR) { dx = dx / m * maxR; dy = dy / m * maxR; }
+    domJoy.dx = dx / maxR; domJoy.dy = dy / maxR;
+    joyKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  }
+  joyZone.addEventListener('pointerdown', function(ev) {
+    if (state !== 'playing') return;
+    ev.preventDefault(); ev.stopPropagation();
+    domJoy.active = true; domJoy.id = ev.pointerId; domJoy.dx = 0; domJoy.dy = 0;
+    try { joyZone.setPointerCapture(ev.pointerId); } catch (e) {}
+    domJoyPos(ev);
+  });
+  joyZone.addEventListener('pointermove', function(ev) {
+    if (!domJoy.active || ev.pointerId !== domJoy.id) return;
+    ev.preventDefault();
+    domJoyPos(ev);
+  });
+  function endDomJoy(ev) {
+    if (domJoy.id != null && ev.pointerId != null && ev.pointerId !== domJoy.id) return;
+    domJoy.active = false; domJoy.id = null; domJoy.dx = 0; domJoy.dy = 0;
+    joyKnob.style.transform = 'translate(0px,0px)';
+  }
+  joyZone.addEventListener('pointerup', endDomJoy);
+  joyZone.addEventListener('pointercancel', endDomJoy);
+
+  // ============================================================
+  //  Input — buttons
+  // ============================================================
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+  skipBtn.addEventListener('click', function() { if (state === 'playing' && phase === 'day') startNight(nightNo + 1); });
+  soundBtn.addEventListener('click', function() {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊' : '🔇';
+    safeSet('zombienight_muted', soundOn ? '0' : '1');
+    if (soundOn) tone(660, 880, 0.08, 'triangle', 0.04);
+  });
+  btnBarricade.addEventListener('click', function() { toggleInstall('barricade'); });
+  btnWire.addEventListener('click', function() { toggleInstall('wire'); });
+  btnTurret.addEventListener('click', function() { toggleInstall('turret'); });
+  btnUpgrade.addEventListener('click', tryUpgrade);
+  placeBtn.addEventListener('click', function() {
+    if (!installMode) return;
+    if (!previewTile) previewTile = defaultPreviewTile();
+    if (previewTile) attemptPlace(previewTile.gx, previewTile.gy);
+  });
+  cancelBtn.addEventListener('click', function() {
+    installMode = null; previewTile = null; applyInstallUI(); updateHud();
+  });
+
+  // ============================================================
+  //  Share (Web Share -> clipboard -> manual textarea)
+  // ============================================================
+  function buildShareText() {
+    return '🧟 파비 좀비 나이트 캠프\n' +
+      '점수 ' + score.toLocaleString('ko-KR') + '점 · 생존 밤 ' + (nightNo || 0) + ' · 처치 ' + kills + '마리\n' +
+      '무기 ' + WEAPONS[weaponLv].name + ' Lv.' + weaponLv + ' · 최고 ' + bestScore.toLocaleString('ko-KR') + '점 🏆';
+  }
+  function openManualShare(text) {
+    shareTextarea.value = text;
+    shareModal.classList.remove('hidden');
+    try { shareTextarea.focus(); shareTextarea.select(); } catch (e) {}
+  }
+  function tryClipboard(text) {
+    var opened = false;
+    function openOnce() { if (!opened) { opened = true; openManualShare(text); } }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast('📋 기록이 복사되었어요! 카톡에 붙여넣기');
+        }, function() {});
+      }
+    } catch (e) {}
+    // The manual textarea is always offered shortly after (clipboard may be unavailable on phones)
+    setTimeout(openOnce, 450);
+  }
+  shareBtn.addEventListener('click', function() {
+    var text = buildShareText();
+    if (navigator.share) {
+      try {
+        navigator.share({ title: '파비 좀비 나이트 캠프', text: text }).then(function() {
+          showToast('📤 공유 완료!');
+        }, function(err) {
+          if (err && err.name === 'AbortError') return;
+          tryClipboard(text);
+        });
+        return;
+      } catch (e) {}
+    }
+    tryClipboard(text);
+  });
+  copyBtn.addEventListener('click', function() {
+    try {
+      shareTextarea.focus(); shareTextarea.select();
+      var ok = document.execCommand('copy');
+      if (ok) showToast('📋 복사 완료! 카톡에 붙여넣기');
+      else showToast('글을 길게 눌러 전체 선택 후 복사해 주세요');
+    } catch (e) {
+      showToast('글을 길게 눌러 전체 선택 후 복사해 주세요');
+    }
+  });
+  shareClose.addEventListener('click', function() { shareModal.classList.add('hidden'); });
+
+  // ============================================================
+  //  Debug / verification API
+  // ============================================================
+  function getState() {
+    var bz = bossRef;
+    var zlist = [], i;
+    for (i = 0; i < zombies.length && i < 24; i++) {
+      var z = zombies[i];
+      zlist.push({ kind: z.kind, boss: !!z.boss, x: Math.round(z.x), y: Math.round(z.y), hp: Math.round(z.hp * 10) / 10, maxHp: Math.round(z.maxHp * 10) / 10, r: z.r, telegraph: z.telegraph ? Math.round(z.telegraph.t * 100) / 100 : 0 });
+    }
+    var slist = [];
+    for (i = 0; i < structures.length; i++) {
+      var st = structures[i];
+      slist.push({ type: st.type, gx: st.gx, gy: st.gy, x: st.x, y: st.y, hp: Math.round(st.hp * 10) / 10, maxHp: st.maxHp, solid: !!st.solid });
+    }
+    var meds = 0;
+    for (i = 0; i < pickups.length; i++) if (pickups[i].type === 'med') meds++;
+    return {
+      state: state, phase: phase, day: dayNo, night: nightNo,
+      dayTime: Math.round(dayTime * 10) / 10, nightElapsed: Math.round(nightElapsed * 10) / 10,
+      nightToSpawn: nightToSpawn, nightTotal: nightTotal, pendingBoss: pendingBoss,
+      remaining: nightToSpawn + zombies.length + (pendingBoss ? 1 : 0),
+      coins: coins, hp: Math.round(hp * 10) / 10, maxHp: MAX_HP, score: score, kills: kills,
+      weaponLv: weaponLv, weaponName: WEAPONS[weaponLv].name, weaponDmg: WEAPONS[weaponLv].dmg,
+      best: bestScore, bestNight: bestNight,
+      storedBest: parseInt(safeGet('zombienight_best', '0'), 10) || 0,
+      storedBestNight: parseInt(safeGet('zombienight_best_night', '0'), 10) || 0,
+      inSafe: inSafe, darkness: Math.round(darkNow * 100) / 100,
+      player: { x: Math.round(player.x), y: Math.round(player.y), aim: Math.round(player.aim * 100) / 100, face: Math.round(player.face * 100) / 100, invuln: Math.round(player.invuln * 100) / 100 },
+      structures: slist, structCounts: countStructs(),
+      zombies: zlist, zombieCount: zombies.length,
+      boss: (bz && zombies.indexOf(bz) !== -1) ? {
+        kind: bz.kind, name: bz.name, hp: Math.round(bz.hp * 10) / 10, maxHp: Math.round(bz.maxHp * 10) / 10,
+        x: Math.round(bz.x), y: Math.round(bz.y), armor: bz.armor,
+        telegraph: bz.telegraph ? { x: Math.round(bz.telegraph.x), y: Math.round(bz.telegraph.y), r: bz.telegraph.r, t: Math.round(bz.telegraph.t * 100) / 100 } : null
+      } : null,
+      bossBarVisible: !bossBar.classList.contains('hidden'),
+      bossBarText: bossNameEl.textContent,
+      bullets: bullets.length, pickups: pickups.length, medkits: meds,
+      installMode: installMode, previewTile: previewTile ? { gx: previewTile.gx, gy: previewTile.gy } : null,
+      installStripVisible: !installStrip.classList.contains('hidden'),
+      lastBossHitDmg: lastBossHitDmg, lastBossHitSource: lastBossHitSource, lastShot: lastShot,
+      nightScale: nightScale(Math.max(1, nightNo)),
+      banner: bannerEl.classList.contains('show') ? bannerEl.textContent : '',
+      toast: toastEl.classList.contains('show') ? toastEl.textContent : '',
+      muted: !soundOn, timeScale: timeScale,
+      lastError: windowErr
+    };
+  }
+
+  window.__zombieNight = {
+    getState: getState,
+    debugAddCoins: function(n) { coins += (n || 0); updateHud(); },
+    debugHurtPlayer: function(n) { player.invuln = 0; applyDamage(n == null ? 20 : n); },
+    debugApplyDamage: function(n) { applyDamage(n == null ? 20 : n); },
+    debugSetInvuln: function(v) { player.invuln = v || 0; },
+    debugSetPlayerPos: function(x, y) { player.x = x; player.y = y; },
+    debugSetHp: function(v) { hp = clamp(v, 0, MAX_HP); updateHud(); },
+    debugSetWeapon: function(n) { weaponLv = clamp(n | 0, 1, MAX_WLV); updateHud(); },
+    debugSpawnZombie: function(kind, x, y, hpOverride) {
+      kind = ZOMBIES[kind] ? kind : 'normal';
+      if (x == null) return !!spawnZombie(kind);
+      return !!spawnZombieAt(kind, x, y, hpOverride);
+    },
+    debugSpawnBoss: function(kind) { kind = BOSSES[kind] ? kind : 'armored'; return !!spawnBoss(kind); },
+    debugDamageBoss: function(d) {
+      if (!bossRef) return;
+      bossRef.hp -= d;
+      if (bossRef.hp <= 0) {
+        var idx = zombies.indexOf(bossRef);
+        if (idx >= 0) zombies.splice(idx, 1);
+        killZombie(bossRef);
+      }
+      updateHud();
+    },
+    debugKillAll: function() {
+      var arr = zombies.slice();
+      zombies.length = 0;
+      for (var i = 0; i < arr.length; i++) killZombie(arr[i]);
+      return arr.length;
+    },
+    debugKillMinions: function() {
+      var n = 0;
+      for (var i = zombies.length - 1; i >= 0; i--) {
+        if (!zombies[i].boss) { var z = zombies[i]; zombies.splice(i, 1); killZombie(z); n++; }
+      }
+      return n;
+    },
+    debugClearPickups: function() { pickups.length = 0; },
+    debugStartNight: function(n) {
+      n = n == null ? nightNo + 1 : n; n = Math.max(1, n | 0);
+      zombies.length = 0; bullets.length = 0; pickups.length = 0; pendingBoss = false; bossRef = null;
+      dayNo = n;
+      startNight(n);
+    },
+    debugSkipDay: function() { if (state === 'playing' && phase === 'day') startNight(nightNo + 1); },
+    debugSetTimeScale: function(s) { timeScale = clamp(s | 0, 1, 4); return timeScale; },
+    debugSetBossPos: function(x, y) { if (bossRef) { bossRef.x = x; bossRef.y = y; } },
+    debugSetBossTeleCd: function(v) { if (bossRef) bossRef.teleCd = v; },
+    debugValidTiles: function() {
+      var out = [];
+      for (var gy = 0; gy < ROWS; gy++) for (var gx = 0; gx < COLS; gx++) {
+        if (placeBlockReason(gx, gy) === '') { var c = tileCenter(gx, gy); out.push({ gx: gx, gy: gy, x: c.x, y: c.y }); }
+      }
+      return out;
+    },
+    debugPlaceAt: function(type, gx, gy) {
+      if (!BUILD_DEFS[type]) return false;
+      var prev = installMode;
+      installMode = type; previewTile = { gx: gx, gy: gy };
+      var ok = attemptPlace(gx, gy);
+      if (!prev) { installMode = null; previewTile = null; }
+      applyInstallUI(); updateHud();
+      return ok;
+    }
+  };
+
+  // ============================================================
+  //  Init
+  // ============================================================
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  applyInstallUI();
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'zombie-night-camp';
+  const BEST_KEY = 'torutucal_arcade_zombie-night-camp_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiSet(score) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: CountAPI get → 더 좋은 기록이면 set (낮을수록 좋은 기록은 더 작을 때만) */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function mergePending(score) {
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (syncedBest === null) { syncedBest = value; return; }
+    if (MODE === 'high') syncedBest = Math.max(syncedBest, value);
+    else if (value > 0 && (syncedBest === 0 || value < syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (MODE === 'high') {
+      if (state.best === null || value > state.best) {
+        state.best = value;
+        writeCache(BEST_CACHE, value);
+        paint();
+      }
+    } else if (value > 0 && (state.best === null || !(state.best > 0) || value < state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;
+    syncedBest = latest;
+    state.best = latest;
+    writeCache(BEST_CACHE, latest);
+    paint();
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) {
+          mergePending(score);
+          break;
+        }
+        mergeSynced(latest);
+
+        if (latest > 0 && !isBetter(score, latest)) {
+          // 그 사이 다른 사람이 더 좋은 기록을 세움 → 서버 값이 전체 최고
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장
+        const saved = await callCountApiSet(score);
+        if (saved === null) {
+          state.best = latest;
+          writeCache(BEST_CACHE, latest);
+          paint();
+          mergePending(score);
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        if (syncedBest === null) syncedBest = confirmed;
+        else syncedBest = MODE === 'high' ? Math.max(syncedBest, confirmed) : Math.min(syncedBest, confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best) && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (state.best === null) {
+      queueBest(score);
+    } else if (state.best === 0 && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (recheck && (syncedBest === null || isBetter(score, syncedBest))) {
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest }),
+    _normalize: normalize,
+    _formatBest: formatBest
+  };
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+})();
+</script>
+</body>
+</html>
