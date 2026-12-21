@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1116">
   <title>네온 뱀 게임</title>
   <style>
     :root {
@@ -16,51 +17,62 @@
       --snake-head: #6ee7b7;
       --food: #fb7185;
       --accent: #34d399;
+      --gold: #fbbf24;
+      --sky: #7dd3fc;
       --border: rgba(255, 255, 255, 0.1);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 14px 14px calc(22px + env(safe-area-inset-bottom));
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overscroll-behavior: none;
       user-select: none;
+      -webkit-user-select: none;
     }
     .wrap {
       max-width: 460px;
       margin: 0 auto;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
     .hud {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .score-box {
       display: flex;
-      gap: 16px;
+      gap: 14px;
+      align-items: flex-end;
+      min-width: 0;
     }
-    .stat-label {
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .stat-label { font-size: 10px; color: var(--muted); line-height: 1.1; }
     .stat-val {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 20px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
       font-weight: 800;
       color: var(--snake-head);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
-    .controls-top {
-      display: flex;
-      gap: 6px;
-    }
+    .stat-val.gold { color: var(--gold); }
+    .stat-val.speed { color: var(--sky); font-size: 16px; }
     .pill {
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.05);
@@ -68,14 +80,40 @@
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
+      font-family: inherit;
       cursor: pointer;
+      min-height: 36px;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background .12s, color .12s, border-color .12s, transform .08s;
     }
-    .pill.active {
-      background: var(--accent);
-      color: #062118;
-      border-color: var(--accent);
+    .pill:active { transform: scale(0.96); }
+    .pill.active { background: var(--accent); color: #062118; border-color: var(--accent); }
+    .seg {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
     }
+    .seg .pill {
+      border-color: transparent;
+      background: transparent;
+      min-height: 30px;
+      padding: 5px 10px;
+      border-radius: 9px;
+    }
+    .seg .pill.active { background: var(--accent); color: #062118; }
+    #wrapBtn { display: inline-flex; align-items: center; gap: 5px; }
+    #wrapBtn b { font-weight: 800; color: var(--muted); }
+    #wrapBtn.on {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: var(--snake-head);
+    }
+    #wrapBtn.on b { color: var(--snake-head); }
     .board-wrap {
       position: relative;
       width: 100%;
@@ -86,62 +124,142 @@
       overflow: hidden;
       touch-action: none;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    canvas { display: block; width: 100%; height: 100%; }
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(8, 13, 17, 0.8);
+      background: rgba(8, 13, 17, 0.84);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       text-align: center;
-      padding: 20px;
+      padding: 18px;
     }
     .overlay.hidden { display: none; }
-    .overlay h2 { margin: 0; font-size: 24px; }
-    .overlay p { margin: 0; font-size: 14px; color: var(--muted); }
+    .overlay h2 { margin: 0; font-size: 23px; }
+    .overlay p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.35; }
+    .overlay .ov-tip { font-size: 12px; color: var(--sky); }
+    .overlay .ov-tip:empty { display: none; }
     .start-btn {
-      margin-top: 6px;
-      padding: 12px 26px;
+      margin-top: 8px;
+      padding: 12px 28px;
       border: none;
       border-radius: 999px;
       background: var(--accent);
       color: #052017;
       font-size: 16px;
       font-weight: 800;
+      font-family: inherit;
       cursor: pointer;
+      min-height: 46px;
+      box-shadow: 0 6px 18px rgba(52, 211, 153, 0.28);
     }
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 64px);
-      grid-template-rows: repeat(2, 54px);
-      gap: 8px;
-      justify-content: center;
-      margin-top: 2px;
+    .start-btn:active { transform: scale(0.96); }
+    .lever-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 2px;
     }
-    .dpad button {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      border-radius: 14px;
-      font-size: 20px;
-      font-weight: 700;
-      cursor: pointer;
+    .lever-base {
+      position: relative;
+      width: min(44vw, 172px);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(52, 211, 153, 0.14), transparent 62%),
+        radial-gradient(circle at 50% 50%, #16242e 0%, #0d161d 70%, #0a1218 100%);
+      border: 2px solid rgba(110, 231, 183, 0.22);
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 -3px 10px rgba(110, 231, 183, 0.08), 0 8px 22px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+      cursor: grab;
+      flex: 0 0 auto;
+      transition: border-color .15s, box-shadow .15s;
     }
-    .dpad button:active {
-      background: var(--accent);
-      color: #052017;
+    .lever-base.active {
+      cursor: grabbing;
+      border-color: rgba(110, 231, 183, 0.55);
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 22px rgba(52, 211, 153, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
     }
-    .up { grid-column: 2; grid-row: 1; }
-    .left { grid-column: 1; grid-row: 2; }
-    .down { grid-column: 2; grid-row: 2; }
-    .right { grid-column: 3; grid-row: 2; }
+    .lever-track {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+    }
+    .chev {
+      position: absolute;
+      font-size: 15px;
+      color: rgba(138, 160, 176, 0.55);
+      pointer-events: none;
+      transition: color .1s, text-shadow .1s, transform .1s;
+      line-height: 1;
+    }
+    .chev-up { top: 7%; left: 50%; transform: translateX(-50%); }
+    .chev-down { bottom: 7%; left: 50%; transform: translateX(-50%); }
+    .chev-left { left: 8%; top: 50%; transform: translateY(-50%); }
+    .chev-right { right: 8%; top: 50%; transform: translateY(-50%); }
+    .chev.lit {
+      color: #6ee7b7;
+      text-shadow: 0 0 10px rgba(110, 231, 183, 0.9), 0 0 20px rgba(52, 211, 153, 0.6);
+    }
+    .chev-up.lit { transform: translateX(-50%) scale(1.25); }
+    .chev-down.lit { transform: translateX(-50%) scale(1.25); }
+    .chev-left.lit { transform: translateY(-50%) scale(1.25); }
+    .chev-right.lit { transform: translateY(-50%) scale(1.25); }
+    .lever-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 30%, #a7f3d0 0%, #34d399 42%, #059669 100%);
+      border: 2px solid rgba(6, 33, 24, 0.55);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 -4px 8px rgba(0, 0, 0, 0.25), inset 0 3px 6px rgba(255, 255, 255, 0.35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      will-change: transform;
+      transition: box-shadow .12s;
+    }
+    .lever-knob.dragging {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 18px rgba(52, 211, 153, 0.55), inset 0 -4px 8px rgba(0, 0, 0, 0.25), inset 0 3px 6px rgba(255, 255, 255, 0.4);
+    }
+    .lever-hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 14px;
+      line-height: 1.2;
+    }
+    .lever-hint.warn { color: #fda4af; font-weight: 700; }
+    @media (max-height: 720px) {
+      .wrap {
+        gap: 6px;
+        padding-top: 6px;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom));
+      }
+      .hud { padding: 6px 10px; gap: 5px; }
+      .stat-val { font-size: 17px; }
+      .stat-val.speed { font-size: 15px; }
+      .pill { min-height: 32px; padding: 5px 9px; }
+      .seg .pill { min-height: 27px; padding: 4px 9px; }
+      .board-wrap { width: min(100%, calc(100dvh - 300px)); margin: 0 auto; }
+      .lever-base { width: min(40vw, 132px); }
+      .lever-hint { display: none; }
+      .overlay h2 { font-size: 20px; }
+      .overlay p { font-size: 13px; }
+      .start-btn { margin-top: 4px; padding: 10px 24px; min-height: 42px; }
+    }
+    @media (max-width: 350px) {
+      .score-box { gap: 10px; }
+      .stat-val { font-size: 16px; }
+      .pill { padding: 5px 8px; font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -168,21 +286,30 @@
 
   <div class="wrap">
     <div class="hud">
-      <div class="score-box">
-        <div>
-          <div class="stat-label">점수</div>
-          <div class="stat-val" id="score">0</div>
+      <div class="hud-row">
+        <div class="score-box">
+          <div class="stat">
+            <div class="stat-label">점수</div>
+            <div class="stat-val" id="score">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">최고</div>
+            <div class="stat-val gold" id="best">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">속도</div>
+            <div class="stat-val speed" id="speedLv">Lv.1</div>
+          </div>
         </div>
-        <div>
-          <div class="stat-label">최고</div>
-          <div class="stat-val" id="best">0</div>
-        </div>
+        <button class="pill" id="pauseBtn" type="button">일시정지</button>
       </div>
-      <div class="controls-top">
-        <button class="pill" data-speed="165">느림</button>
-        <button class="pill active" data-speed="120">보통</button>
-        <button class="pill" data-speed="80">빠름</button>
-        <button class="pill" id="pauseBtn">일시정지</button>
+      <div class="hud-row">
+        <div class="seg" id="speedSeg" role="group" aria-label="속도 선택">
+          <button class="pill" type="button" data-speed="easy">느림</button>
+          <button class="pill active" type="button" data-speed="normal">보통</button>
+          <button class="pill" type="button" data-speed="fast">빠름</button>
+        </div>
+        <button class="pill toggle on" id="wrapBtn" type="button" aria-pressed="true">벽 통과 <b id="wrapState">ON</b></button>
       </div>
     </div>
 
@@ -190,16 +317,22 @@
       <canvas id="game" width="400" height="400"></canvas>
       <div class="overlay" id="overlay">
         <h2 id="ovTitle">🐍 네온 뱀 게임</h2>
-        <p id="ovSub">방향 버튼이나 화면 스와이프로 조종해요</p>
+        <p id="ovSub">아래 레버를 상·하·좌·우로 끌어서 조종해요</p>
+        <p class="ov-tip" id="ovTip"></p>
         <button class="start-btn" id="startBtn" type="button">게임 시작</button>
       </div>
     </div>
 
-    <div class="dpad">
-      <button class="up" data-dir="0,-1" aria-label="위">▲</button>
-      <button class="left" data-dir="-1,0" aria-label="왼쪽">◀</button>
-      <button class="down" data-dir="0,1" aria-label="아래">▼</button>
-      <button class="right" data-dir="1,0" aria-label="오른쪽">▶</button>
+    <div class="lever-zone">
+      <div class="lever-base" id="leverBase" aria-label="방향 레버">
+        <span class="chev chev-up">▲</span>
+        <span class="chev chev-right">▶</span>
+        <span class="chev chev-down">▼</span>
+        <span class="chev chev-left">◀</span>
+        <div class="lever-track"></div>
+        <div class="lever-knob" id="leverKnob"></div>
+      </div>
+      <div class="lever-hint" id="leverHint">레버를 드래그하거나 화면을 스와이프하세요</div>
     </div>
   </div>
 
@@ -208,27 +341,112 @@
     const ctx = canvas.getContext("2d");
     const scoreEl = document.getElementById("score");
     const bestEl = document.getElementById("best");
+    const speedLvEl = document.getElementById("speedLv");
     const overlay = document.getElementById("overlay");
     const ovTitle = document.getElementById("ovTitle");
     const ovSub = document.getElementById("ovSub");
+    const ovTip = document.getElementById("ovTip");
     const startBtn = document.getElementById("startBtn");
     const pauseBtn = document.getElementById("pauseBtn");
+    const wrapBtn = document.getElementById("wrapBtn");
+    const wrapStateEl = document.getElementById("wrapState");
+    const boardWrap = document.getElementById("boardWrap");
+    const leverBase = document.getElementById("leverBase");
+    const leverKnob = document.getElementById("leverKnob");
+    const leverHint = document.getElementById("leverHint");
+    const chevEls = {
+      up: leverBase.querySelector(".chev-up"),
+      down: leverBase.querySelector(".chev-down"),
+      left: leverBase.querySelector(".chev-left"),
+      right: leverBase.querySelector(".chev-right"),
+    };
+
     const BEST_KEY = "snake_best_score";
+    const WRAP_KEY = "snake_wrap_v1";
+    const MODE_KEY = "snake_speed_mode_v1";
+    const HINT_DEFAULT = "레버를 드래그하거나 화면을 스와이프하세요";
 
     const GRID = 20;
     const CELL = canvas.width / GRID;
-    let speed = 120;
-    let snake = [];
+    const MAX_QUEUE = 2;
+    const LEVER_DEADZONE = 8;
+    const WALL_GRACE_MS = 380;
+    const START_SNAKE = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    /* 시작 속도를 대폭 늦추고, 사과를 먹을 때마다 조금씩만 빨라지며 최소 틱(ms) 아래로는 내려가지 않음 */
+    const SPEED_MODES = {
+      easy:   { base: 300, min: 180, step: 5, name: "느림" },
+      normal: { base: 240, min: 130, step: 5, name: "보통" },
+      fast:   { base: 190, min: 95,  step: 4, name: "빠름" },
+    };
+
+    function safeGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+    function haptic(ms) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+    }
+
+    let modeKey = safeGet(MODE_KEY);
+    if (!SPEED_MODES[modeKey]) modeKey = "normal";
+    let wrapWalls = safeGet(WRAP_KEY) !== "0";
+
+    let snake = START_SNAKE.map((s) => ({ x: s.x, y: s.y }));
     let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
+    let dirQueue = [];
     let food = { x: 14, y: 10 };
     let score = 0;
-    let best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+    let apples = 0;
+    let best = parseInt(safeGet(BEST_KEY) || "0", 10) || 0;
     let timer = null;
     let running = false;
     let paused = false;
+    let wallGrace = null;
+    let wallGraceTimer = null;
+    let overlayAction = "start";
+    let rafId = null;
+    let overReason = "self";
 
-    bestEl.textContent = best;
+    const lever = {
+      active: false,
+      pointerId: null,
+      cx: 0,
+      cy: 0,
+      radius: 40,
+      lastDirName: null,
+    };
+
+    updateHud();
+
+    function currentTickMs() {
+      const p = SPEED_MODES[modeKey];
+      return Math.max(p.min, p.base - apples * p.step);
+    }
+    function speedLevel() {
+      return 1 + Math.floor(apples / 3);
+    }
+    function updateHud() {
+      scoreEl.textContent = score;
+      bestEl.textContent = best;
+      speedLvEl.textContent = "Lv." + speedLevel();
+    }
+    function updateModeUI() {
+      document.querySelectorAll("[data-speed]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.speed === modeKey);
+      });
+    }
+    function updateWrapUI() {
+      wrapBtn.classList.toggle("on", wrapWalls);
+      wrapBtn.setAttribute("aria-pressed", wrapWalls ? "true" : "false");
+      wrapStateEl.textContent = wrapWalls ? "ON" : "OFF";
+    }
+    function refreshTip() {
+      if (running && !paused) return;
+      if (paused) return;
+      ovTip.textContent = `속도 ${SPEED_MODES[modeKey].name} · 벽 통과 ${wrapWalls ? "ON" : "OFF"}`;
+    }
 
     function placeFood() {
       while (true) {
@@ -241,7 +459,8 @@
       }
     }
 
-    function draw() {
+    function draw(now) {
+      const t = now === undefined ? performance.now() : now;
       ctx.fillStyle = "#080d11";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -258,11 +477,31 @@
         ctx.stroke();
       }
 
+      // 벽 통과 ON: 초록 점선 테두리 / OFF: 붉은 실선 테두리
+      ctx.save();
+      ctx.lineWidth = 2;
+      if (wrapWalls) {
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.35)";
+      } else {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.30)";
+      }
+      ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+      ctx.restore();
+
       // Food
+      const pulse = 1 + Math.sin(t / 180) * 0.08;
+      const fx = food.x * CELL + CELL / 2;
+      const fy = food.y * CELL + CELL / 2;
+      ctx.save();
+      ctx.shadowColor = "#fb7185";
+      ctx.shadowBlur = 12;
       ctx.fillStyle = "#fb7185";
       ctx.beginPath();
-      ctx.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.38, 0, Math.PI * 2);
+      ctx.arc(fx, fy, CELL * 0.36 * pulse, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       // Snake
       snake.forEach((seg, idx) => {
@@ -271,33 +510,159 @@
         ctx.beginPath();
         ctx.roundRect(seg.x * CELL + pad, seg.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, 5);
         ctx.fill();
+        if (idx === 0) {
+          const cxp = seg.x * CELL + CELL / 2;
+          const cyp = seg.y * CELL + CELL / 2;
+          const ox = dir.x * 3.5;
+          const oy = dir.y * 3.5;
+          const px = -dir.y * 4;
+          const py = dir.x * 4;
+          ctx.fillStyle = "#052017";
+          ctx.beginPath();
+          ctx.arc(cxp + ox + px, cyp + oy + py, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cxp + ox - px, cyp + oy - py, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
       });
+
+      // 벽 충돌 유예 경고
+      if (wallGrace) {
+        const d = wallGrace.dir;
+        const a = 0.35 + 0.35 * Math.abs(Math.sin(t / 90));
+        ctx.save();
+        ctx.fillStyle = `rgba(251, 113, 133, ${a})`;
+        if (d.x > 0) ctx.fillRect(canvas.width - 10, 0, 10, canvas.height);
+        else if (d.x < 0) ctx.fillRect(0, 0, 10, canvas.height);
+        else if (d.y > 0) ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+        else ctx.fillRect(0, 0, canvas.width, 10);
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 13, 17, 0.82)";
+        ctx.beginPath();
+        ctx.roundRect(canvas.width / 2 - 86, canvas.height / 2 - 46, 172, 32, 16);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = "#fecdd3";
+        ctx.font = "bold 15px Pretendard, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("방향을 틀어요!", canvas.width / 2, canvas.height / 2 - 30);
+        ctx.restore();
+      }
+    }
+
+    function renderLoop(now) {
+      rafId = null;
+      draw(now);
+      if (running && !paused) rafId = requestAnimationFrame(renderLoop);
+    }
+    function ensureRender() {
+      if (rafId === null && running && !paused) rafId = requestAnimationFrame(renderLoop);
+    }
+
+    function scheduleNext() {
+      clearTimeout(timer);
+      timer = null;
+      if (!running || paused) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (!running || paused) return;
+        if (!wallGrace) step();
+        scheduleNext();
+      }, currentTickMs());
+    }
+
+    function clearWallGrace() {
+      if (wallGraceTimer !== null) {
+        clearTimeout(wallGraceTimer);
+        wallGraceTimer = null;
+      }
+      if (wallGrace) {
+        wallGrace = null;
+        leverHint.textContent = HINT_DEFAULT;
+        leverHint.classList.remove("warn");
+      }
+    }
+
+    function beginWallGrace(blockedDir) {
+      clearWallGrace();
+      wallGrace = { dir: { x: blockedDir.x, y: blockedDir.y } };
+      leverHint.textContent = "벽! 방향을 틀어요";
+      leverHint.classList.add("warn");
+      haptic(15);
+      wallGraceTimer = setTimeout(() => {
+        wallGraceTimer = null;
+        if (running && !paused && wallGrace) {
+          overReason = "wall";
+          gameOver();
+        }
+      }, WALL_GRACE_MS);
+      draw();
+      ensureRender();
     }
 
     function step() {
       if (!running || paused) return;
-      dir = nextDir;
-      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      if (wallGrace) return;
 
-      if (
-        head.x < 0 || head.x >= GRID ||
-        head.y < 0 || head.y >= GRID ||
-        snake.some((s) => s.x === head.x && s.y === head.y)
-      ) {
-        gameOver();
-        return;
+      let next = dir;
+      if (dirQueue.length) next = dirQueue.shift();
+      if (next.x === -dir.x && next.y === -dir.y) next = dir;
+      let head = { x: snake[0].x + next.x, y: snake[0].y + next.y };
+
+      if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+        if (wrapWalls) {
+          head = { x: (head.x + GRID) % GRID, y: (head.y + GRID) % GRID };
+          dir = next;
+        } else {
+          // 대기 중인 방향이 있으면 벽에 닿기 직전 한 번 더 살려 줌
+          let saved = false;
+          while (dirQueue.length) {
+            const cand = dirQueue.shift();
+            if (cand.x === -dir.x && cand.y === -dir.y) continue;
+            const ch = { x: snake[0].x + cand.x, y: snake[0].y + cand.y };
+            if (ch.x >= 0 && ch.x < GRID && ch.y >= 0 && ch.y < GRID) {
+              dir = cand;
+              head = ch;
+              saved = true;
+              break;
+            }
+          }
+          if (!saved) {
+            beginWallGrace(next);
+            return;
+          }
+        }
+      } else {
+        dir = next;
+      }
+
+      const eating = head.x === food.x && head.y === food.y;
+      const bodyCount = eating ? snake.length : snake.length - 1; // 안 먹을 땐 꼬리가 비켜나는 칸 허용
+      for (let i = 0; i < bodyCount; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) {
+          overReason = "self";
+          gameOver();
+          return;
+        }
       }
 
       snake.unshift(head);
-      if (head.x === food.x && head.y === food.y) {
+      if (eating) {
+        apples += 1;
         score += 10;
-        scoreEl.textContent = score;
         if (score > best) {
           best = score;
-          bestEl.textContent = best;
-          localStorage.setItem(BEST_KEY, String(best));
+          safeSet(BEST_KEY, String(best));
         }
+        updateHud();
         placeFood();
+        haptic(8);
       } else {
         snake.pop();
       }
@@ -307,94 +672,289 @@
     function startGame() {
       try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
       clearInterval(timer);
-      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      clearTimeout(timer);
+      timer = null;
+      clearWallGrace();
+      snake = START_SNAKE.map((s) => ({ x: s.x, y: s.y }));
       dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
+      dirQueue = [];
+      apples = 0;
       score = 0;
       scoreEl.textContent = "0";
       paused = false;
       running = true;
       pauseBtn.textContent = "일시정지";
+      resetLever();
       placeFood();
+      updateHud();
       overlay.classList.add("hidden");
       draw();
-      timer = setInterval(step, speed);
+      scheduleNext();
+      ensureRender();
     }
 
     function gameOver() {
       running = false;
       clearInterval(timer);
       try { if (window.ArcadeStats) window.ArcadeStats.reportScore(score); } catch (e) {}
+      clearTimeout(timer);
+      timer = null;
+      clearWallGrace();
+      paused = false;
+      pauseBtn.textContent = "일시정지";
+      resetLever();
+      overlayAction = "restart";
       ovTitle.textContent = "게임 오버!";
       ovSub.textContent = `점수 ${score}점 · 최고 ${best}점`;
+      if (overReason === "wall") {
+        ovTip.textContent = wrapWalls ? "" : "벽 통과를 켜면 벽에 부딪히지 않아요!";
+      } else {
+        ovTip.textContent = "몸에 부딪혔어요! 레버로 방향을 미리 바꿔 보세요.";
+      }
       startBtn.textContent = "다시 하기";
       overlay.classList.remove("hidden");
+      haptic(30);
+      draw();
     }
 
-    function setDirection(nx, ny) {
+    function pauseGame() {
       if (!running || paused) return;
-      if (dir.x + nx === 0 && dir.y + ny === 0) return;
-      nextDir = { x: nx, y: ny };
+      paused = true;
+      clearTimeout(timer);
+      timer = null;
+      clearWallGrace();
+      pauseBtn.textContent = "계속";
+      overlayAction = "resume";
+      ovTitle.textContent = "⏸ 일시정지";
+      ovSub.textContent = "잠깐 쉬는 중이에요";
+      ovTip.textContent = "";
+      startBtn.textContent = "계속하기";
+      overlay.classList.remove("hidden");
+      resetLever();
+      draw();
     }
 
-    startBtn.addEventListener("click", startGame);
+    function resumeGame() {
+      if (!running || !paused) return;
+      paused = false;
+      pauseBtn.textContent = "일시정지";
+      overlay.classList.add("hidden");
+      scheduleNext();
+      ensureRender();
+    }
+
+    /* ── 방향 입력: 1~2개 선입력(버퍼) + 180° 금지 ── */
+    function queueDirection(nx, ny) {
+      if (!running || paused) return false;
+      const ref = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+      if (nx === ref.x && ny === ref.y) return false;
+      if (nx === -ref.x && ny === -ref.y) return false;
+
+      if (wallGrace) {
+        if (nx === -dir.x && ny === -dir.y) return false;
+        const hx = snake[0].x + nx;
+        const hy = snake[0].y + ny;
+        if (hx < 0 || hx >= GRID || hy < 0 || hy >= GRID) return false;
+        dirQueue.length = 0;
+        dir = { x: nx, y: ny };
+        clearWallGrace();
+        scheduleNext();
+        return true;
+      }
+
+      if (dirQueue.length >= MAX_QUEUE) return false;
+      dirQueue.push({ x: nx, y: ny });
+      return true;
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (overlayAction === "resume") resumeGame();
+      else startGame();
+    });
 
     pauseBtn.addEventListener("click", () => {
       if (!running) return;
-      paused = !paused;
-      pauseBtn.textContent = paused ? "계속" : "일시정지";
+      if (paused) resumeGame();
+      else pauseGame();
     });
 
     document.querySelectorAll("[data-speed]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-speed]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        speed = parseInt(btn.dataset.speed, 10);
-        if (running) {
-          clearInterval(timer);
-          timer = setInterval(step, speed);
-        }
+        const key = btn.dataset.speed;
+        if (!SPEED_MODES[key]) return;
+        modeKey = key;
+        safeSet(MODE_KEY, key);
+        updateModeUI();
+        refreshTip();
+        haptic(6);
       });
     });
 
-    document.querySelectorAll("[data-dir]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [x, y] = btn.dataset.dir.split(",").map(Number);
-        setDirection(x, y);
-      });
+    wrapBtn.addEventListener("click", () => {
+      wrapWalls = !wrapWalls;
+      safeSet(WRAP_KEY, wrapWalls ? "1" : "0");
+      updateWrapUI();
+      refreshTip();
+      if (running && wallGrace && wrapWalls) clearWallGrace();
+      draw();
+      haptic(6);
     });
 
     window.addEventListener("keydown", (e) => {
       const map = {
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0]
+        ArrowUp: [0, -1, "up"], ArrowDown: [0, 1, "down"], ArrowLeft: [-1, 0, "left"], ArrowRight: [1, 0, "right"],
+        w: [0, -1, "up"], s: [0, 1, "down"], a: [-1, 0, "left"], d: [1, 0, "right"],
+        W: [0, -1, "up"], S: [0, 1, "down"], A: [-1, 0, "left"], D: [1, 0, "right"],
       };
       if (map[e.key]) {
         e.preventDefault();
-        setDirection(...map[e.key]);
+        if (queueDirection(map[e.key][0], map[e.key][1])) flashChev(map[e.key][2]);
+        return;
+      }
+      if (e.key === " " || e.key === "p" || e.key === "P") {
+        if (running) {
+          e.preventDefault();
+          if (paused) resumeGame();
+          else pauseGame();
+        }
       }
     });
 
-    let tx = 0, ty = 0;
-    const boardWrap = document.getElementById("boardWrap");
-    boardWrap.addEventListener("touchstart", (e) => {
-      tx = e.touches[0].clientX;
-      ty = e.touches[0].clientY;
-    }, { passive: true });
-    boardWrap.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - tx;
-      const dy = e.changedTouches[0].clientY - ty;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        setDirection(dx > 0 ? 1 : -1, 0);
-      } else {
-        setDirection(0, dy > 0 ? 1 : -1);
+    /* ── 드래그 아케이드 레버 ── */
+    let chevFlashTimer = null;
+    function setChev(name) {
+      Object.keys(chevEls).forEach((k) => chevEls[k].classList.toggle("lit", k === name));
+    }
+    function flashChev(name) {
+      setChev(name);
+      if (chevFlashTimer !== null) clearTimeout(chevFlashTimer);
+      chevFlashTimer = setTimeout(() => {
+        chevFlashTimer = null;
+        if (!lever.active) setChev(null);
+      }, 160);
+    }
+    function setKnobOffset(ox, oy, dragging) {
+      leverKnob.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px))`;
+      leverKnob.classList.toggle("dragging", !!dragging);
+      leverBase.classList.toggle("active", !!dragging);
+    }
+    function resetLever() {
+      lever.active = false;
+      lever.pointerId = null;
+      lever.lastDirName = null;
+      setKnobOffset(0, 0, false);
+      setChev(null);
+    }
+    function leverGeometry() {
+      const r = leverBase.getBoundingClientRect();
+      const kr = leverKnob.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const maxTravel = Math.max(18, r.width / 2 - kr.width / 2 - 6);
+      return { cx, cy, maxTravel };
+    }
+    function handleLeverMove(cx, cy) {
+      const dx = cx - lever.cx;
+      const dy = cy - lever.cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < LEVER_DEADZONE) {
+        setKnobOffset(0, 0, true);
+        setChev(null);
+        lever.lastDirName = null;
+        return;
       }
-    }, { passive: true });
+      const clamped = Math.min(dist, lever.radius);
+      setKnobOffset((dx / dist) * clamped, (dy / dist) * clamped, true);
 
-    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      // 45° 구역 스냅: 더 크게 움직인 축이 방향을 결정 (대각선 드래그도 부드럽게)
+      let nx = 0;
+      let ny = 0;
+      let name;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        nx = dx > 0 ? 1 : -1;
+        name = nx > 0 ? "right" : "left";
+      } else {
+        ny = dy > 0 ? 1 : -1;
+        name = ny > 0 ? "down" : "up";
+      }
+      setChev(name);
+      lever.lastDirName = name;
+      if (queueDirection(nx, ny)) haptic(6);
+    }
+
+    leverBase.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      if (lever.active) return;
+      const g = leverGeometry();
+      lever.active = true;
+      lever.pointerId = e.pointerId;
+      lever.cx = g.cx;
+      lever.cy = g.cy;
+      lever.radius = g.maxTravel;
+      try { leverBase.setPointerCapture(e.pointerId); } catch (err) {}
+      handleLeverMove(e.clientX, e.clientY);
+    });
+    leverBase.addEventListener("pointermove", (e) => {
+      if (!lever.active || e.pointerId !== lever.pointerId) return;
+      e.preventDefault();
+      handleLeverMove(e.clientX, e.clientY);
+    });
+    function endLever(e) {
+      if (!lever.active) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== lever.pointerId) return;
+      if (e) e.preventDefault();
+      try { leverBase.releasePointerCapture(e.pointerId); } catch (err) {}
+      resetLever();
+    }
+    leverBase.addEventListener("pointerup", endLever);
+    leverBase.addEventListener("pointercancel", endLever);
+    leverBase.addEventListener("lostpointercapture", () => {
+      if (lever.active) resetLever();
+    });
+
+    /* ── 보드 위 직접 스와이프 ── */
+    const swipe = { active: false, pointerId: null, anchorX: 0, anchorY: 0 };
+    boardWrap.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest(".overlay")) return;
+      e.preventDefault();
+      if (swipe.active) return;
+      swipe.active = true;
+      swipe.pointerId = e.pointerId;
+      swipe.anchorX = e.clientX;
+      swipe.anchorY = e.clientY;
+      try { boardWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    boardWrap.addEventListener("pointermove", (e) => {
+      if (!swipe.active || e.pointerId !== swipe.pointerId) return;
+      e.preventDefault();
+      const dx = e.clientX - swipe.anchorX;
+      const dy = e.clientY - swipe.anchorY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (queueDirection(dx > 0 ? 1 : -1, 0)) haptic(5);
+      } else {
+        if (queueDirection(0, dy > 0 ? 1 : -1)) haptic(5);
+      }
+      swipe.anchorX = e.clientX;
+      swipe.anchorY = e.clientY;
+    });
+    function endSwipe(e) {
+      if (!swipe.active) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== swipe.pointerId) return;
+      try { boardWrap.releasePointerCapture(e.pointerId); } catch (err) {}
+      swipe.active = false;
+      swipe.pointerId = null;
+    }
+    boardWrap.addEventListener("pointerup", endSwipe);
+    boardWrap.addEventListener("pointercancel", endSwipe);
+
+    updateModeUI();
+    updateWrapUI();
+    updateHud();
+    resetLever();
+    refreshTip();
     draw();
   </script>
 <script id="arcadeStatsScript">
