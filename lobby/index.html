@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🕹️ 파비 오락실 | 통합 로비</title>
-<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구 등 20개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터 등 22개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
 <meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
-<meta property="og:description" content="추억의 아케이드 게임 20종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:description" content="추억의 아케이드 게임 22종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -531,7 +531,7 @@
         <div class="brand-icon" aria-hidden="true">🕹️</div>
         <div>
           <h1>파비 오락실</h1>
-          <p class="brand-sub">추억의 아케이드 20종을 한곳에서!</p>
+          <p class="brand-sub">추억의 아케이드 22종을 한곳에서!</p>
         </div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
@@ -549,7 +549,7 @@
       </div>
       <div class="sum-pill green">
         <span class="sum-label">🕹️ 수록 게임</span>
-        <strong id="gameCount">20</strong>
+        <strong id="gameCount">22</strong>
       </div>
     </div>
     <div class="updated" id="updatedAt" aria-live="polite"></div>
@@ -557,7 +557,7 @@
 
   <main>
     <nav class="filter-row" aria-label="게임 분류">
-      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">20</span></button>
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">22</span></button>
       <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
       <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
     </nav>
@@ -788,6 +788,26 @@
       bestKey: 'torutucal_arcade_spin-pingpong_best_v1',
       format: 'score',
       playsCache: 'arcade_spin-pingpong_plays_cache_v1', bestCache: 'arcade_spin-pingpong_best_cache_v1'
+    },
+    {
+      slug: 'neon-blocks', icon: '🟪', title: '파비 네온 블록',
+      desc: '떨어지는 네온 블록을 회전·이동해 한 줄을 지워라! 콤보·홀드·즉시착지로 고득점에 도전!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/neon-blocks/', accent: '#8b5cf6',
+      playsNs: 'torutucal-ship-it-arcade-neon-blocks', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_neon-blocks_best_v1',
+      format: 'score',
+      playsCache: 'arcade_neon-blocks_plays_cache_v1', bestCache: 'arcade_neon-blocks_best_cache_v1'
+    },
+    {
+      slug: 'bubble-shooter', icon: '🫧', title: '파비 버블 슈터',
+      desc: '같은 색 방울 3개를 묶어 팡팡 터뜨려라! 조준선을 드래그해 쏘고 방울 교체로 스테이지를 클리어!',
+      tags: ['new'], popular: false, fresh: true,
+      href: 'games/bubble-shooter/', accent: '#38bdf8',
+      playsNs: 'torutucal-ship-it-arcade-bubble-shooter', playsKey: 'plays',
+      bestKey: 'torutucal_arcade_bubble-shooter_best_v1',
+      format: 'score',
+      playsCache: 'arcade_bubble-shooter_plays_cache_v1', bestCache: 'arcade_bubble-shooter_best_cache_v1'
     }
   ];
 
