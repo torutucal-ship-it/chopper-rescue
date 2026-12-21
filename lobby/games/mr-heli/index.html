@@ -350,7 +350,7 @@ body > .app{height:calc(100dvh - 38px);}
       far: '#b2e8a6', far2: '#7fd08a',
       block: '#d99a63', blockEdge: '#7a4a2a', bevel: '#f5cc98', meadow: true,
       ground: '#8fd98f', groundTop: '#64c27a', groundEdge: '#3d8a56',
-      gate: '#ff9e8a', gateEdge: '#9c3f2e',
+      gate: '#ffd3c6', gateEdge: '#c08272',
       panel: '#cfa9ff', panelEdge: '#6a4aa8', panelKnob: '#ffe27a',
       pin1: '#ffd166', pin2: '#ff9f7a', pinEdge: '#a4723a',
       dirt: '#c08552', dirtEdge: '#6d4324'
@@ -361,7 +361,7 @@ body > .app{height:calc(100dvh - 38px);}
       far: '#e0ccff', far2: '#b99fea',
       block: '#ecdfff', blockEdge: '#6f55a3', bevel: '#ffffff',
       ground: '#e6dbff', groundTop: '#cdbdf5', groundEdge: '#9a85c4',
-      gate: '#ff9ec4', gateEdge: '#a03a68',
+      gate: '#ffd2e2', gateEdge: '#b3708f',
       panel: '#a5e6ff', panelEdge: '#3a7ea0', panelKnob: '#ffe27a',
       pin1: '#ffd166', pin2: '#ff8fb0', pinEdge: '#8a5a2b',
       dirt: '#c08552', dirtEdge: '#6d4324'
@@ -372,7 +372,7 @@ body > .app{height:calc(100dvh - 38px);}
       far: '#8e6d92', far2: '#61496b',
       block: '#a98494', blockEdge: '#4a3150', bevel: '#d3b3be',
       ground: '#7a5a70', groundTop: '#a47f93', groundEdge: '#402a48',
-      gate: '#ffb36b', gateEdge: '#96461e',
+      gate: '#ffe1bd', gateEdge: '#a8754c',
       panel: '#9fe6d8', panelEdge: '#2f7a6c', panelKnob: '#ffe27a',
       pin1: '#ffd166', pin2: '#7fe3ff', pinEdge: '#6a4a2a',
       dirt: '#c08552', dirtEdge: '#6d4324'
@@ -383,7 +383,7 @@ body > .app{height:calc(100dvh - 38px);}
       far: '#ffddb0', far2: '#f6bd9e',
       block: '#ffc97a', blockEdge: '#9a5a24', bevel: '#ffe9c2',
       ground: '#e8b072', groundTop: '#f8d9a6', groundEdge: '#9a5a24',
-      gate: '#8fd3ff', gateEdge: '#2f6a9c',
+      gate: '#cfeaff', gateEdge: '#5f92b8',
       panel: '#ff9fb0', panelEdge: '#9c3a52', panelKnob: '#ffe27a',
       pin1: '#ffd166', pin2: '#8fe3a8', pinEdge: '#8a5a2b',
       dirt: '#c08552', dirtEdge: '#6d4324'
@@ -394,7 +394,7 @@ body > .app{height:calc(100dvh - 38px);}
       far: '#ffc9d9', far2: '#c2b0ff',
       block: '#d9b8f7', blockEdge: '#6f52a0', bevel: '#f6e8ff',
       ground: '#f5c6e2', groundTop: '#ffe0f0', groundEdge: '#a86a90',
-      gate: '#ffd166', gateEdge: '#9c6a1e',
+      gate: '#ffecb8', gateEdge: '#a88a4c',
       panel: '#9fe6ff', panelEdge: '#2f7ea0', panelKnob: '#ffe27a',
       pin1: '#ffd166', pin2: '#ff9fb0', pinEdge: '#8a5a2b',
       dirt: '#c08552', dirtEdge: '#6d4324'
@@ -416,111 +416,119 @@ body > .app{height:calc(100dvh - 38px);}
     { // ── 1. 초록 바람 계곡 ──
       key: 'valley', name: '초록 바람 계곡', worldW: 2300, startX: 90, startY: 320, goalX: 2150, safeX: 520,
       solids: [
-        [600, 360, 140, 100],
-        [860, 0, 560, 150],
-        [1560, 0, 260, 250]
+        [590, 388, 112, 72],
+        [850, 0, 560, 84],
+        [1560, 0, 280, 84],
+        [1647, 84, 60, 176], [1647, 420, 60, 40]
       ],
       break: [
-        [1000, 150, 60, 103, 'dirt', 1], [1000, 253, 60, 103, 'dirt', 1], [1000, 356, 60, 104, 'dirt', 1]
+        [1000, 84, 52, 92, 'dirt', 1], [1000, 176, 52, 92, 'dirt', 1], [1000, 268, 52, 92, 'dirt', 1], [1000, 360, 52, 100, 'dirt', 1]
       ],
-      shutters: [[1660, 230, 105, 44, 230, 2.8, 0]],
+      shutters: [[1664, 260, 100, 26, 160, 2.8, 0]],
       sliders: [],
       pins: [],
       springs: [],
-      enemies: [[1930, 240, 24, 3.0, 'balloon']],
+      enemies: [[1960, 250, 22, 3.0, 'balloon']],
       apples: [[1300, 210]],
-      signs: [[925, 368, '톡! 톡! 쏴서 통과!'], [1550, 372, '문이 열리면 쏙!']]
+      signs: [[925, 372, '톡! 톡! 쏴서 통과!'], [1480, 375, '문이 열리면 쏙!']]
     },
     { // ── 2. 구름 성 ──
       key: 'castle', name: '구름 성', worldW: 2880, startX: 90, startY: 320, goalX: 2640, safeX: 480,
       solids: [
-        [520, 0, 640, 240], [1400, 0, 500, 250], [2200, 0, 400, 140],
-        [2360, 140, 44, 130], [2360, 410, 44, 50]
+        [520, 0, 640, 84], [1400, 0, 500, 84], [2200, 0, 400, 84],
+        [926, 84, 60, 176], [926, 420, 60, 40],
+        [2370, 84, 34, 146], [2370, 380, 34, 80]
       ],
       break: [
-        [680, 240, 60, 110, 'crystal', 2], [680, 350, 60, 110, 'crystal', 2]
+        [680, 84, 52, 92, 'crystal', 2], [680, 176, 52, 92, 'crystal', 2], [680, 268, 52, 92, 'crystal', 2], [680, 360, 52, 100, 'crystal', 2]
       ],
-      shutters: [[940, 230, 90, 44, 230, 2.6, 0]],
-      sliders: [[2360, 2505, 270, 52, 140, 3.4, 0.05]],
-      pins: [[1650, 355, 78, 1.1, 0]],
+      shutters: [[943, 260, 100, 26, 160, 2.6, 0]],
+      sliders: [[2370, 2520, 230, 34, 150, 3.4, 0.05]],
+      pins: [[1650, 355, 56, 1.1, 0]],
       springs: [],
       enemies: [
-        [880, 348, 16, 2.6, 'balloon'],
-        [1260, 436, 34, 1.6, 'slime'],
-        [2000, 220, 28, 2.8, 'balloon'],
-        [2120, 340, 24, 3.2, 'balloon']
+        [815, 330, 18, 2.6, 'balloon'],
+        [1250, 436, 34, 1.6, 'slime'],
+        [1980, 230, 24, 2.8, 'balloon'],
+        [2130, 340, 24, 3.2, 'balloon']
       ],
-      apples: [[1120, 300]],
+      apples: [[1120, 290]],
       signs: []
     },
     { // ── 3. 동굴 보석 터널 ──
       key: 'cave', name: '동굴 보석 터널', worldW: 3200, startX: 90, startY: 320, goalX: 3000, safeX: 380,
       solids: [
-        [380, 0, 520, 120], [900, 0, 620, 200], [1520, 0, 600, 120], [2120, 0, 480, 180],
-        [800, 120, 44, 110], [1100, 200, 50, 130], [1600, 120, 44, 120], [2200, 180, 60, 140],
-        [2000, 120, 44, 130], [2000, 390, 44, 70]
+        [340, 0, 520, 84], [940, 0, 560, 84], [1580, 0, 560, 84], [2200, 0, 440, 84],
+        [790, 84, 34, 110], [1080, 84, 34, 100], [1660, 84, 34, 100], [2260, 84, 34, 96],
+        [1237, 84, 60, 176], [1237, 420, 60, 40],
+        [2020, 84, 34, 146], [2020, 380, 34, 80]
       ],
       break: [
-        [620, 120, 60, 113, 'crystal', 2], [620, 233, 60, 113, 'crystal', 2], [620, 346, 60, 114, 'crystal', 2],
-        [1850, 120, 60, 113, 'crystal', 2], [1850, 233, 60, 113, 'crystal', 2], [1850, 346, 60, 114, 'crystal', 2],
-        [2700, 300, 60, 60, 'crystal', 2]
+        [600, 84, 52, 92, 'crystal', 2], [600, 176, 52, 92, 'crystal', 2], [600, 268, 52, 92, 'crystal', 2], [600, 360, 52, 100, 'crystal', 2],
+        [1840, 84, 52, 92, 'crystal', 2], [1840, 176, 52, 92, 'crystal', 2], [1840, 268, 52, 92, 'crystal', 2], [1840, 360, 52, 100, 'crystal', 2],
+        [2720, 300, 48, 48, 'crystal', 2]
       ],
-      shutters: [[1300, 190, 60, 44, 270, 2.6, 0]],
-      sliders: [[2000, 2145, 250, 52, 140, 3.4, 0.1]],
-      pins: [[2380, 320, 84, 1.15, 0]],
+      shutters: [[1254, 260, 100, 26, 160, 2.6, 0]],
+      sliders: [[2020, 2130, 230, 34, 150, 3.4, 0.1]],
+      pins: [[2430, 340, 60, 1.15, 0]],
       springs: [],
       enemies: [
-        [1450, 300, 22, 2.9, 'balloon'],
-        [2640, 436, 32, 1.7, 'slime'],
-        [2530, 300, 24, 3.1, 'balloon'],
-        [2750, 200, 26, 3.4, 'balloon']
+        [1400, 300, 22, 2.9, 'balloon'],
+        [1540, 300, 20, 3.0, 'balloon'],
+        [2570, 436, 32, 1.7, 'slime'],
+        [2800, 220, 22, 3.4, 'balloon']
       ],
-      apples: [[1700, 300], [2900, 160]],
+      apples: [[1730, 290], [2900, 150]],
       signs: []
     },
     { // ── 4. 장난감 시계탑 ──
       key: 'clock', name: '장난감 시계탑', worldW: 3400, startX: 90, startY: 320, goalX: 3200, safeX: 420,
       solids: [
-        [450, 0, 650, 200], [1100, 0, 420, 160], [1700, 0, 460, 240], [2400, 0, 440, 130],
-        [820, 200, 44, 170],
-        [2540, 130, 44, 130], [2540, 400, 44, 60],
-        [2960, 420, 140, 40]
+        [430, 0, 680, 84], [1180, 0, 400, 84], [1720, 0, 480, 84], [2400, 0, 460, 84],
+        [570, 84, 60, 176], [570, 420, 60, 40],
+        [820, 84, 34, 116],
+        [1000, 84, 60, 176], [1000, 420, 60, 40],
+        [2540, 84, 34, 146], [2540, 380, 34, 80],
+        [2960, 424, 120, 36]
       ],
       break: [
-        [1280, 160, 60, 100, 'crystal', 2], [1280, 260, 60, 100, 'crystal', 2], [1280, 360, 60, 100, 'crystal', 2]
+        [1310, 84, 52, 92, 'crystal', 2], [1310, 176, 52, 92, 'crystal', 2], [1310, 268, 52, 92, 'crystal', 2], [1310, 360, 52, 100, 'crystal', 2]
       ],
-      shutters: [[640, 190, 60, 44, 270, 2.4, 0], [960, 190, 60, 44, 270, 2.4, 0.5]],
-      sliders: [[2540, 2685, 260, 52, 140, 3.0, 0.15]],
-      pins: [[1930, 350, 78, -1.2, 0]],
-      springs: [[2985, 404, 90, 16]],
+      shutters: [[587, 260, 100, 26, 160, 2.4, 0], [1017, 260, 100, 26, 160, 2.4, 0.5]],
+      sliders: [[2540, 2680, 230, 34, 150, 3.0, 0.15]],
+      pins: [[1960, 350, 56, -1.2, 0]],
+      springs: [[2990, 408, 84, 16]],
       enemies: [
-        [1200, 260, 20, 2.5, 'balloon'],
-        [1610, 436, 34, 1.6, 'slime'],
-        [2280, 200, 24, 2.6, 'balloon'],
-        [2805, 436, 30, 1.5, 'slime']
+        [1210, 260, 20, 2.5, 'balloon'],
+        [1650, 436, 34, 1.6, 'slime'],
+        [2290, 210, 24, 2.6, 'balloon'],
+        [2790, 436, 30, 1.5, 'slime']
       ],
-      apples: [[770, 280], [3030, 215]],
+      apples: [[755, 280], [3030, 215]],
       signs: []
     },
     { // ── 5. 하늘 무지개 골인 ──
       key: 'rainbow', name: '하늘 무지개 골인', worldW: 3760, startX: 90, startY: 320, goalX: 3560, safeX: 460,
       solids: [
-        [560, 0, 640, 180], [1240, 0, 440, 220], [1820, 0, 460, 230], [2460, 0, 420, 140], [3280, 0, 220, 260],
-        [1470, 220, 44, 160],
-        [2600, 140, 44, 130], [2600, 410, 44, 50]
+        [560, 0, 640, 84], [1250, 0, 480, 84], [1820, 0, 460, 84], [2460, 0, 420, 84], [3280, 0, 240, 84],
+        [1320, 84, 60, 176], [1320, 420, 60, 40],
+        [1620, 84, 60, 176], [1620, 420, 60, 40],
+        [1880, 84, 34, 100],
+        [2600, 84, 34, 146], [2600, 380, 34, 80],
+        [3367, 84, 60, 176], [3367, 420, 60, 40]
       ],
       break: [
-        [920, 180, 60, 93, 'dirt', 1], [920, 273, 60, 93, 'dirt', 1], [920, 366, 60, 94, 'dirt', 1],
-        [2960, 250, 60, 60, 'crystal', 2]
+        [920, 84, 52, 92, 'dirt', 1], [920, 176, 52, 92, 'dirt', 1], [920, 268, 52, 92, 'dirt', 1], [920, 360, 52, 100, 'dirt', 1],
+        [3010, 300, 48, 48, 'crystal', 2]
       ],
-      shutters: [[1320, 210, 80, 44, 250, 2.4, 0], [1590, 210, 80, 44, 250, 2.4, 0.5], [3370, 250, 120, 44, 210, 2.2, 0]],
-      sliders: [[2600, 2745, 270, 52, 140, 3.0, 0.1]],
-      pins: [[2050, 345, 82, 1.25, 0]],
+      shutters: [[1337, 260, 100, 26, 160, 2.4, 0], [1637, 260, 100, 26, 160, 2.4, 0.5], [3384, 260, 100, 26, 160, 2.2, 0]],
+      sliders: [[2600, 2740, 230, 34, 150, 3.0, 0.1]],
+      pins: [[2080, 350, 56, 1.25, 0]],
       springs: [],
       enemies: [
         [720, 300, 22, 2.6, 'balloon'],
         [2380, 240, 24, 2.7, 'balloon'],
-        [3060, 220, 28, 2.8, 'balloon'],
+        [2990, 210, 22, 2.8, 'balloon'],
         [3180, 436, 32, 1.5, 'slime']
       ],
       apples: [[1150, 250], [2350, 170]],
@@ -1084,7 +1092,7 @@ body > .app{height:calc(100dvh - 38px);}
       const cp = closestOnSeg(p.x, p.y, ax, ay, bx, by);
       const dx = p.x - cp.x, dy = p.y - cp.y;
       const d = Math.hypot(dx, dy);
-      const rr = PR + 10;
+      const rr = PR + 7;
       if (d < rr) {
         let nx, ny;
         if (d > 0.01) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = p.y < pin.y ? -1 : 1; }
@@ -1464,8 +1472,8 @@ body > .app{height:calc(100dvh - 38px);}
   }
 
   function drawSolidBlock(x, y, w, h, th) {
-    ctx.fillStyle = th.block; ctx.strokeStyle = th.blockEdge; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-    rr(x + 2, y + 2, w - 4, h - 4, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = th.block; ctx.strokeStyle = th.blockEdge; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    rr(x + 2, y + 2, w - 4, h - 4, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = th.bevel; ctx.globalAlpha = 0.5;
     if (w > 26) { rr(x + 8, y + 7, w - 16, 7, 3.5); ctx.fill(); }
     ctx.globalAlpha = 1;
@@ -1477,7 +1485,7 @@ body > .app{height:calc(100dvh - 38px);}
       ctx.beginPath(); ctx.arc(px, py, 2.6, 0, TWO_PI); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (th.meadow && y > 40 && h > 40) {
+    if (th.meadow && y >= 300 && h > 40) {
       ctx.fillStyle = '#7fd08a'; ctx.strokeStyle = '#3d8a56'; ctx.lineWidth = 3;
       rr(x + 2, y + 2, w - 4, 16, 9); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#7fd08a'; ctx.fillRect(x + 4, y + 12, w - 8, 8);
@@ -1512,8 +1520,8 @@ body > .app{height:calc(100dvh - 38px);}
   function drawBreakable(b, th) {
     const x = b.x, y = b.y, w = b.w, h = b.h;
     if (b.kind === 'dirt') {
-      ctx.fillStyle = th.dirt; ctx.strokeStyle = th.dirtEdge; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-      rr(x + 2, y + 2, w - 4, h - 4, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = th.dirt; ctx.strokeStyle = th.dirtEdge; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      rr(x + 2, y + 2, w - 4, h - 4, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(255,225,180,0.45)';
       ctx.beginPath(); ctx.arc(x + w * 0.32, y + h * 0.3, w * 0.12, 0, TWO_PI); ctx.fill();
       ctx.beginPath(); ctx.arc(x + w * 0.68, y + h * 0.68, w * 0.1, 0, TWO_PI); ctx.fill();
@@ -1522,8 +1530,8 @@ body > .app{height:calc(100dvh - 38px);}
     } else {
       const g = ctx.createLinearGradient(x, y, x + w, y + h);
       g.addColorStop(0, '#c8f4ff'); g.addColorStop(0.5, '#8fd2ff'); g.addColorStop(1, '#c7a6ff');
-      ctx.fillStyle = g; ctx.strokeStyle = '#4a5aa8'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-      rr(x + 2, y + 2, w - 4, h - 4, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = g; ctx.strokeStyle = '#4a5aa8'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      rr(x + 2, y + 2, w - 4, h - 4, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
       ctx.beginPath();
       ctx.moveTo(x + 10, y + h * 0.42); ctx.lineTo(x + w * 0.45, y + 10); ctx.lineTo(x + w * 0.6, y + 12); ctx.lineTo(x + 18, y + h * 0.56);
@@ -1555,34 +1563,35 @@ body > .app{height:calc(100dvh - 38px);}
 
   function drawShutter(s, th) {
     const x = s.x, y = s.curY, w = s.w, h = s.h;
+    const rad = Math.min(9, w / 2 - 1);
     // 레일
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3; ctx.setLineDash([8, 10]);
-    ctx.beginPath(); ctx.moveTo(x + w / 2, 30); ctx.lineTo(x + w / 2, FLOOR); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 10]);
+    ctx.beginPath(); ctx.moveTo(x + w / 2, 20); ctx.lineTo(x + w / 2, FLOOR); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    // 몸통
-    ctx.fillStyle = th.gate; ctx.strokeStyle = th.gateEdge; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-    rr(x + 2, y + 2, w - 4, h - 4, 10); ctx.fill(); ctx.stroke();
-    // 줄무늬
+    // 몸통 (부드러운 파스텔 + 얇은 외곽선)
+    ctx.fillStyle = th.gate; ctx.strokeStyle = th.gateEdge; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    rr(x, y, w, h, rad); ctx.fill(); ctx.stroke();
+    // 옅은 줄무늬
     ctx.save();
-    rr(x + 2, y + 2, w - 4, h - 4, 10); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    for (let sy = y - 40; sy < y + h + 40; sy += 30) {
+    rr(x, y, w, h, rad); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let sy = y - 30; sy < y + h + 30; sy += 26) {
       ctx.beginPath();
-      ctx.moveTo(x, sy); ctx.lineTo(x + w, sy - 20); ctx.lineTo(x + w, sy - 10); ctx.lineTo(x, sy + 10); ctx.closePath(); ctx.fill();
+      ctx.moveTo(x, sy); ctx.lineTo(x + w, sy - 14); ctx.lineTo(x + w, sy - 7); ctx.lineTo(x, sy + 7); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-    rr(x + 2, y + 2, w - 4, h - 4, 10); ctx.stroke();
+    rr(x, y, w, h, rad); ctx.stroke();
     // 얼굴
     const k = (s.curY - s.openY) / (s.closedY - s.openY); // 0 열림 ~ 1 닫힘
     const cy = clamp(y + h * 0.5, 60, FLOOR - 50);
-    drawFace(x + w / 2, cy, 0.95, th.gateEdge);
+    drawFace(x + w / 2, cy, 0.72, th.gateEdge);
     // 열림/닫힘 화살표
-    ctx.strokeStyle = k > 0.5 ? th.gateEdge : '#2e8a4e'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.strokeStyle = k > 0.5 ? th.gateEdge : '#2e8a4e'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + w / 2 - 7, y + 18); ctx.lineTo(x + w / 2, y + 11); ctx.lineTo(x + w / 2 + 7, y + 18);
-    ctx.moveTo(x + w / 2 - 7, y + h - 18); ctx.lineTo(x + w / 2, y + h - 11); ctx.lineTo(x + w / 2 + 7, y + h - 18);
+    ctx.moveTo(x + w / 2 - 5.5, y + 16); ctx.lineTo(x + w / 2, y + 10); ctx.lineTo(x + w / 2 + 5.5, y + 16);
+    ctx.moveTo(x + w / 2 - 5.5, y + h - 16); ctx.lineTo(x + w / 2, y + h - 10); ctx.lineTo(x + w / 2 + 5.5, y + h - 16);
     ctx.stroke();
   }
 
@@ -1594,14 +1603,15 @@ body > .app{height:calc(100dvh - 38px);}
     ctx.setLineDash([]);
     ctx.restore();
     const x = sl.curX, y = sl.y, w = sl.w, h = sl.h;
-    ctx.fillStyle = th.panel; ctx.strokeStyle = th.panelEdge; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-    rr(x + 2, y + 2, w - 4, h - 4, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = th.panelKnob; ctx.strokeStyle = th.panelEdge; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 9, 0, TWO_PI); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const rad = Math.min(8, w / 2 - 1);
+    ctx.fillStyle = th.panel; ctx.strokeStyle = th.panelEdge; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    rr(x, y, w, h, rad); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = th.panelKnob; ctx.strokeStyle = th.panelEdge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 6.5, 0, TWO_PI); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + 8, y + 14); ctx.lineTo(x + 8, y + h - 14);
-    ctx.moveTo(x + w - 8, y + 14); ctx.lineTo(x + w - 8, y + h - 14);
+    ctx.moveTo(x + 6, y + 12); ctx.lineTo(x + 6, y + h - 12);
+    ctx.moveTo(x + w - 6, y + 12); ctx.lineTo(x + w - 6, y + h - 12);
     ctx.stroke();
   }
 
@@ -1610,29 +1620,29 @@ body > .app{height:calc(100dvh - 38px);}
     ctx.translate(pin.x, pin.y);
     ctx.rotate(pin.angle);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 22;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 14;
     ctx.beginPath(); ctx.moveTo(-pin.len, 0); ctx.lineTo(pin.len, 0); ctx.stroke();
-    ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 20;
+    ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 12;
     ctx.beginPath(); ctx.moveTo(-pin.len, 0); ctx.lineTo(pin.len, 0); ctx.stroke();
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 13;
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(-pin.len, 0); ctx.lineTo(pin.len, 0); ctx.stroke();
-    ctx.strokeStyle = '#ff9f7a'; ctx.lineWidth = 13; ctx.setLineDash([11, 23]);
+    ctx.strokeStyle = '#ff9f7a'; ctx.lineWidth = 8; ctx.setLineDash([8, 15]);
     ctx.beginPath(); ctx.moveTo(-pin.len, 0); ctx.lineTo(pin.len, 0); ctx.stroke();
     ctx.setLineDash([]);
     // 팁 꽃
-    ctx.fillStyle = '#ffb6d0'; ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 3;
-    for (const sx of [-pin.len, pin.len]) { ctx.beginPath(); ctx.arc(sx, 0, 8, 0, TWO_PI); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#ffb6d0'; ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 2.5;
+    for (const sx of [-pin.len, pin.len]) { ctx.beginPath(); ctx.arc(sx, 0, 6, 0, TWO_PI); ctx.fill(); ctx.stroke(); }
     ctx.restore();
     // 중심 꽃
-    ctx.fillStyle = '#fff3c4'; ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(pin.x, pin.y, 17, 0, TWO_PI); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.fillStyle = '#fff3c4'; ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(pin.x, pin.y, 12, 0, TWO_PI); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#a4723a'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
-      const a = pin.angle * 0.0 + i * TWO_PI / 6 + 0.3;
-      ctx.beginPath(); ctx.arc(pin.x + Math.cos(a) * 23, pin.y + Math.sin(a) * 23, 4.5, 0, TWO_PI);
+      const a = i * TWO_PI / 6 + 0.3;
+      ctx.beginPath(); ctx.arc(pin.x + Math.cos(a) * 16.5, pin.y + Math.sin(a) * 16.5, 3.2, 0, TWO_PI);
       ctx.fillStyle = '#ffe08a'; ctx.fill(); ctx.stroke();
     }
-    drawFace(pin.x, pin.y - 1, 0.9, '#a4723a');
+    drawFace(pin.x, pin.y - 1, 0.68, '#a4723a');
   }
 
   function drawSpring(sp) {
@@ -1899,10 +1909,10 @@ body > .app{height:calc(100dvh - 38px);}
     drawGoal(th);
     drawSigns(vx0, vx1);
 
+    for (const s of st.shutters) if (inView(s.x, s.x + s.w)) drawShutter(s, th);
     for (const s of st.solids) if (inView(s.x, s.x + s.w)) drawSolidBlock(s.x, s.y, s.w, s.h, th);
     for (const sp of st.springs) if (inView(sp.x, sp.x + sp.w)) drawSpring(sp);
     for (const b of st.breakables) if (b.alive && inView(b.x, b.x + b.w)) drawBreakable(b, th);
-    for (const s of st.shutters) if (inView(s.x, s.x + s.w)) drawShutter(s, th);
     for (const sl of st.sliders) if (inView(sl.curX, sl.curX + sl.w)) drawSliderPanel(sl, th);
     for (const pin of st.pins) if (inView(pin.x - pin.len - 20, pin.x + pin.len + 20)) drawPin(pin);
     for (const e of st.enemies) if (e.alive && inView(e.x - 40, e.x + 40)) drawEnemy(e);
