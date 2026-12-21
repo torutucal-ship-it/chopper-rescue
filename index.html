@@ -778,6 +778,16 @@
   let enemyShots = [];
   let particles = [];
 
+  let boss = null;
+  let bossDefeated = false;
+  let bossBanner = null;
+  let floatingTexts = [];
+  let delayedFx = [];
+  let shake = 0;
+  let notice = null;
+  const missionEl = document.getElementById('missionText');
+  const DEFAULT_MISSION = missionEl ? missionEl.textContent : '';
+
   let stageTotalHostages = 8;
   let stageRescued = 0;
   let stageLost = 0;
@@ -803,6 +813,13 @@
     particles = [];
     stageRescued = 0;
     stageLost = 0;
+    boss = null;
+    bossDefeated = false;
+    bossBanner = null;
+    floatingTexts = [];
+    delayedFx = [];
+    shake = 0;
+    notice = null;
 
     const numCamps = Math.min(4, 2 + Math.floor((st - 1) / 1));
     const perCamp = 4;
@@ -837,6 +854,11 @@
       }
     }
 
+    boss = createBoss(st);
+    if (boss) {
+      bossBanner = { text: `⚠️ BOSS 출현! ${boss.name}`, timer: 2.8, total: 2.8 };
+      playBossWarning();
+    }
     camX = 0;
     updateHUD();
   }
@@ -847,6 +869,7 @@
     document.getElementById('hudCabin').textContent = `${heli.cabin}/${CABIN_MAX}`;
     document.getElementById('hudHp').textContent = '♥'.repeat(Math.max(0, heli.hp)) || '0';
     document.getElementById('bestRescued').textContent = bestRescued;
+    updateMissionText();
   }
 
   function spawnExplosion(x, y, color = '#fbbf24', count = 14) {
@@ -861,6 +884,711 @@
         color
       });
     }
+  }
+
+  /* ── BOSS: 2판마다(짝수 스테이지) 출현 — 2·6·10… 거대 장갑 탱크 / 4·8·12… 대형 전투 헬기 ── */
+  function bossLoopIndex(type, st) {
+    if (type === 'tank') return Math.max(0, Math.floor((st - 2) / 4));
+    return Math.max(0, Math.floor((st - 4) / 4));
+  }
+
+  function createBoss(st) {
+    if (st % 2 !== 0) return null;
+    if (st % 4 === 2) {
+      // 2, 6, 10 ... → 거대 장갑 탱크 (16발 → 회차마다 +4발)
+      const loop = bossLoopIndex('tank', st);
+      const maxHp = 16 + loop * 4;
+      return {
+        type: 'tank',
+        name: '거대 장갑 탱크',
+        icon: '🛡️',
+        x: 1400, y: GROUND_Y - 32,
+        minX: 900, maxX: WORLD_W - 260,
+        dir: 1, face: 1,
+        speed: 48 + loop * 6,
+        hw: 62, hh: 32,
+        hp: maxHp, maxHp: maxHp,
+        alive: true, deathTimer: 0,
+        hitFlash: 0, recoilX: 0,
+        phase: 'idle', timer: 1.4,
+        aimTotal: 1.25, aimLock: 0.4, charge: 0,
+        aimX: heli.x, aimY: heli.y,
+        attackCount: 0, loop,
+        wheel: 0,
+        aimTime: Math.max(0.95, 1.25 - loop * 0.08),
+        cooldown: Math.max(1.6, 2.2 - loop * 0.15),
+        range: 640,
+        shotSpeed: 250 + loop * 15,
+        gravity: 300
+      };
+    }
+    // 4, 8, 12 ... → 대형 전투 헬기 (22발 → 회차마다 +4발)
+    const loop = bossLoopIndex('gunship', st);
+    const maxHp = 22 + loop * 4;
+    return {
+      type: 'gunship',
+      name: '대형 전투 헬기',
+      icon: '🚁',
+      x: 1700, y: 122, baseY: 122,
+      minX: 860, maxX: WORLD_W - 300,
+      dir: -1, face: -1,
+      speed: 72 + loop * 8,
+      hw: 66, hh: 30,
+      hp: maxHp, maxHp: maxHp,
+      alive: true, deathTimer: 0,
+      hitFlash: 0, recoilX: 0,
+      phase: 'idle', timer: 1.6,
+      aimTotal: 1.15, aimLock: 0.4, charge: 0,
+      aimX: heli.x, aimY: heli.y,
+      attackCount: 0, loop,
+      hoverT: 0,
+      aimTime: Math.max(0.9, 1.15 - loop * 0.08),
+      cooldown: Math.max(1.4, 2.0 - loop * 0.15),
+      range: 640,
+      shotSpeed: 270 + loop * 15,
+      missileSpeed: 125 + loop * 8
+    };
+  }
+
+  function playBossWarning() {
+    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      // 낮게 깔리는 럼블
+      const rumble = audioCtx.createOscillator();
+      const rg = audioCtx.createGain();
+      rumble.type = 'sawtooth';
+      rumble.frequency.setValueAtTime(58, t0);
+      rumble.frequency.linearRampToValueAtTime(42, t0 + 1.45);
+      rg.gain.setValueAtTime(0.0001, t0);
+      rg.gain.linearRampToValueAtTime(0.08, t0 + 0.12);
+      rg.gain.exponentialRampToValueAtTime(0.001, t0 + 1.5);
+      rumble.connect(rg); rg.connect(audioCtx.destination);
+      rumble.start(t0); rumble.stop(t0 + 1.55);
+      // 경보 사이렌 2회
+      for (let i = 0; i < 2; i++) {
+        const st = t0 + i * 0.62;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(310, st);
+        o.frequency.linearRampToValueAtTime(620, st + 0.3);
+        o.frequency.linearRampToValueAtTime(310, st + 0.58);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.045, st + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.6);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(st); o.stop(st + 0.62);
+      }
+    } catch {}
+  }
+
+  function playBossBoom() {
+    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(150, t0);
+      o.frequency.exponentialRampToValueAtTime(38, t0 + 0.55);
+      g.gain.setValueAtTime(0.16, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + 0.7);
+    } catch {}
+  }
+
+  function updateMissionText() {
+    if (!missionEl) return;
+    if (boss && boss.alive) missionEl.textContent = `⚠️ ${boss.name} 격파 + 인질 전원 구출!`;
+    else if (bossDefeated) missionEl.textContent = '보스 격파! 남은 인질을 태워 기지로 귀환하세요.';
+    else missionEl.textContent = DEFAULT_MISSION;
+  }
+
+  function updateBoss(dt) {
+    if (bossBanner) {
+      bossBanner.timer -= dt;
+      if (bossBanner.timer <= 0) bossBanner = null;
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 1.5);
+    if (notice) {
+      notice.timer -= dt;
+      if (notice.timer <= 0) notice = null;
+    }
+    for (let i = delayedFx.length - 1; i >= 0; i--) {
+      const fx = delayedFx[i];
+      fx.t -= dt;
+      if (fx.t <= 0) {
+        delayedFx.splice(i, 1);
+        fx.fn();
+      }
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+    if (!boss) return;
+    if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+    if (boss.recoilX !== 0) {
+      boss.recoilX *= Math.pow(0.0005, dt);
+      if (Math.abs(boss.recoilX) < 0.05) boss.recoilX = 0;
+    }
+    if (!boss.alive) {
+      boss.deathTimer -= dt;
+      if (boss.deathTimer <= 0) boss = null;
+      return;
+    }
+    if (boss.type === 'tank') updateBossTank(dt);
+    else updateBossGunship(dt);
+
+    // 공통 공격 상태: idle(대기) → aim(조준·예고) → 발사
+    const b = boss;
+    if (b.phase === 'idle') {
+      b.timer -= dt;
+      const dx = Math.abs(heli.x - b.x);
+      const dy = Math.abs(heli.y - b.y);
+      if (b.timer <= 0 && dx < b.range && dy < 320) {
+        b.phase = 'aim';
+        b.timer = b.aimTime;
+        b.aimTotal = b.aimTime;
+        b.aimX = heli.x;
+        b.aimY = heli.y;
+        beep(b.type === 'tank' ? 200 : 260, 0.12, 'square', 0.05);
+      }
+    } else if (b.phase === 'aim') {
+      b.timer -= dt;
+      b.charge = Math.min(1, Math.max(0, 1 - b.timer / b.aimTotal));
+      if (b.timer > b.aimLock) {
+        b.aimX = heli.x;
+        b.aimY = heli.y;
+      }
+      if (b.type === 'tank') b.face = b.aimX >= b.x ? 1 : -1;
+      if (b.timer <= 0) {
+        fireBossAttack(b);
+        b.attackCount++;
+        b.phase = 'idle';
+        b.timer = b.cooldown;
+        b.charge = 0;
+      }
+    }
+  }
+
+  function updateBossTank(dt) {
+    const b = boss;
+    b.x += b.dir * b.speed * dt;
+    if (b.x >= b.maxX) { b.x = b.maxX; b.dir = -1; }
+    if (b.x <= b.minX) { b.x = b.minX; b.dir = 1; }
+    b.wheel += b.dir * b.speed * dt * 0.09;
+    if (b.phase !== 'aim') b.face = heli.x >= b.x ? 1 : -1;
+  }
+
+  function updateBossGunship(dt) {
+    const b = boss;
+    b.hoverT += dt;
+    b.x += b.dir * b.speed * dt;
+    if (b.x >= b.maxX) { b.x = b.maxX; b.dir = -1; }
+    if (b.x <= b.minX) { b.x = b.minX; b.dir = 1; }
+    b.y = b.baseY + Math.sin(b.hoverT * 1.25) * 26;
+    b.face = heli.x >= b.x ? 1 : -1;
+  }
+
+  function fireBossAttack(b) {
+    if (b.type === 'tank') {
+      const mx = b.x + b.face * 66;
+      const my = b.y - 24;
+      if (b.attackCount % 2 === 0) {
+        // 포물선 곡사포 (착탄 지점이 조준선·예상 궤적으로 미리 보임)
+        const T = Math.max(0.86, 1.08 - b.loop * 0.03);
+        const g = b.gravity;
+        const vx = (b.aimX - mx) / T;
+        const vy = (b.aimY - my - 0.5 * g * T * T) / T;
+        enemyShots.push({
+          x: mx, y: my, vx, vy, grav: g, life: 2.6,
+          kind: 'shell', bossShot: true, rx: 22, ry: 16, r: 7
+        });
+        beep(150, 0.18, 'sawtooth', 0.1);
+      } else {
+        // 2연발 버스트 (좌우로 살짝 벌려 쏨)
+        for (const spread of [-0.1, 0.1]) {
+          const base = Math.atan2(b.aimY - my, b.aimX - mx) + spread;
+          enemyShots.push({
+            x: mx, y: my,
+            vx: Math.cos(base) * b.shotSpeed,
+            vy: Math.sin(base) * b.shotSpeed,
+            life: 2.4, kind: 'shot', bossShot: true, rx: 22, ry: 16, r: 5
+          });
+        }
+        beep(180, 0.12, 'sawtooth', 0.09);
+      }
+    } else if (b.attackCount % 2 === 0) {
+      // 대형 헬기: 쌍포 조준 사격
+      for (const side of [-1, 1]) {
+        const mx = b.x + side * 34;
+        const my = b.y + 22;
+        const dx = b.aimX - mx;
+        const dy = b.aimY - my;
+        const len = Math.hypot(dx, dy) || 1;
+        enemyShots.push({
+          x: mx, y: my,
+          vx: (dx / len) * b.shotSpeed,
+          vy: (dy / len) * b.shotSpeed,
+          life: 2.6, kind: 'shot', bossShot: true, rx: 22, ry: 16, r: 5
+        });
+      }
+      beep(210, 0.12, 'sawtooth', 0.08);
+    } else {
+      // 대형 헬기: 느리게 퍼지는 미사일 3발
+      const mx = b.x;
+      const my = b.y + 24;
+      const base = Math.atan2(b.aimY - my, b.aimX - mx);
+      for (const spread of [-0.28, 0, 0.28]) {
+        const a = base + spread;
+        enemyShots.push({
+          x: mx, y: my,
+          vx: Math.cos(a) * b.missileSpeed,
+          vy: Math.sin(a) * b.missileSpeed,
+          life: 3.4, kind: 'missile', bossShot: true, rx: 18, ry: 14, r: 6, trail: 0
+        });
+      }
+      beep(120, 0.16, 'triangle', 0.08);
+    }
+  }
+
+  function damageBoss(dirFromShot, hx, hy) {
+    const b = boss;
+    if (!b || !b.alive) return;
+    b.hp--;
+    b.hitFlash = 0.14;
+    b.recoilX = dirFromShot * 5;
+    spawnExplosion(hx, hy, '#fde047', 4);
+    spawnExplosion(hx, hy, '#fff7ed', 4);
+    beep(b.type === 'tank' ? 320 : 380, 0.05, 'square', 0.05);
+    if (b.hp <= 0) {
+      b.hp = 0;
+      defeatBoss();
+    }
+  }
+
+  function defeatBoss() {
+    const b = boss;
+    if (!b || !b.alive) return;
+    b.alive = false;
+    b.deathTimer = 0.9;
+    bossDefeated = true;
+    shake = 1;
+    const bx = b.x, by = b.y;
+    floatingTexts.push({
+      x: bx, y: by - 34, text: 'BOSS 격파!',
+      life: 2.2, total: 2.2, vy: -18, color: '#fde047', size: 22
+    });
+    // 여러 단계로 이어지는 폭발 체인
+    spawnExplosion(bx, by, '#fff7ed', 26);
+    spawnExplosion(bx, by, '#fbbf24', 30);
+    spawnExplosion(bx, by, '#f97316', 26);
+    playBossBoom();
+    for (let k = 1; k <= 7; k++) {
+      const ox = (Math.random() - 0.5) * b.hw * 1.7;
+      const oy = (Math.random() - 0.5) * b.hh * 1.6;
+      delayedFx.push({
+        t: k * 0.085,
+        fn: () => {
+          spawnExplosion(bx + ox, by + oy, k % 2 ? '#fb923c' : '#fde047', 18);
+          beep(110 + Math.random() * 90, 0.1, 'sawtooth', 0.07);
+          shake = Math.max(shake, 0.55);
+        }
+      });
+    }
+    // 승리 팡파르
+    setTimeout(() => beep(523, 0.12), 560);
+    setTimeout(() => beep(659, 0.12), 650);
+    setTimeout(() => beep(784, 0.12), 740);
+    setTimeout(() => beep(1047, 0.28), 830);
+
+    // 보너스 인질 2명 투하 → 인질 총원 +2
+    stageTotalHostages += 2;
+    const groundX = Math.max(520, Math.min(WORLD_W - 80, bx));
+    for (let k = 0; k < 2; k++) {
+      hostages.push({
+        x: groundX + (k === 0 ? -24 : 24),
+        y: b.type === 'gunship' ? by + 12 : GROUND_Y - 12,
+        state: 'free',
+        wave: Math.random() * 6,
+        bonus: true
+      });
+    }
+    updateHUD();
+  }
+
+  function drawBoss() {
+    const b = boss;
+    const x = b.x + (b.recoilX || 0);
+    const y = b.y;
+    if (b.type === 'tank') {
+      // 지면 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 31, 72, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 이중 트랙: 아래 주 트랙 + 위 장갑 스커트 트랙
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x - 66, y + 14, 132, 20);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 66, y + 14, 132, 20);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x - 58, y + 7, 116, 9);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 58, y + 7, 116, 9);
+      // 구르는 바퀴 4개
+      for (let i = 0; i < 4; i++) {
+        const wx = x - 45 + i * 30;
+        const wy = y + 24;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.arc(wx, wy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(wx, wy, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wx - Math.cos(b.wheel) * 5, wy - Math.sin(b.wheel) * 5);
+        ctx.lineTo(wx + Math.cos(b.wheel) * 5, wy + Math.sin(b.wheel) * 5);
+        ctx.stroke();
+      }
+      // 트랙 홈 (굴러가는 표시)
+      ctx.fillStyle = '#475569';
+      for (let i = 0; i < 9; i++) {
+        const nx = x - 60 + ((((i * 16 + b.wheel * 90) % 132) + 132) % 132);
+        ctx.fillRect(nx, y + 30, 5, 4);
+      }
+      // 경사 장갑 차체
+      ctx.fillStyle = '#3b4a36';
+      ctx.beginPath();
+      ctx.moveTo(x - 60, y + 8);
+      ctx.lineTo(x - 46, y - 10);
+      ctx.lineTo(x + 40, y - 10);
+      ctx.lineTo(x + 60, y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(15,23,42,0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 30, y - 10); ctx.lineTo(x - 30, y + 8);
+      ctx.moveTo(x + 6, y - 10); ctx.lineTo(x + 6, y + 8);
+      ctx.moveTo(x + 34, y - 10); ctx.lineTo(x + 34, y + 8);
+      ctx.stroke();
+      // 경사 포탑
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(x - 28, y - 8);
+      ctx.lineTo(x - 18, y - 32);
+      ctx.lineTo(x + 14, y - 32);
+      ctx.lineTo(x + 26, y - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 중장갑 포신
+      const face = b.face || 1;
+      const bx0 = x + face * 12;
+      const by0 = y - 24;
+      const barrelX = face > 0 ? bx0 : bx0 - 54;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(barrelX, by0 - 5, 54, 10);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(barrelX, by0 - 5, 54, 10);
+      const mx = bx0 + face * 54;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(mx - 4, by0 - 8, 8, 16);
+      // 조준 중 포구 충전광
+      if (b.phase === 'aim') {
+        const c = b.charge || 0;
+        ctx.fillStyle = `rgba(251, 146, 60, ${0.25 + c * 0.65})`;
+        ctx.beginPath(); ctx.arc(mx, by0, 5 + c * 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(254, 240, 138, ${0.35 + c * 0.65})`;
+        ctx.beginPath(); ctx.arc(mx, by0, 3 + c * 7, 0, Math.PI * 2); ctx.fill();
+      }
+      // 깜빡이는 경광등
+      const on = Math.sin(anim * 12) > 0;
+      ctx.fillStyle = on ? '#ef4444' : '#7f1d1d';
+      ctx.fillRect(x - 4, y - 39, 8, 8);
+      if (on) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+        ctx.beginPath(); ctx.arc(x, y - 35, 13, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      drawBossGunship(b, x, y);
+    }
+    // 피격 시 흰색/주황 플래시
+    if (b.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, b.hitFlash / 0.14) * 0.85;
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath();
+      ctx.ellipse(x, y - (b.type === 'tank' ? 6 : 0), b.type === 'tank' ? 60 : 56, b.type === 'tank' ? 34 : 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBossGunship(b, x, y) {
+    const dirX = b.face || 1;
+    // 꼬리 붐
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(x - dirX * 34, y - 2);
+    ctx.lineTo(x - dirX * 88, y - 12);
+    ctx.stroke();
+    // 수직 꼬리날개
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(x - dirX * 84, y - 14);
+    ctx.lineTo(x - dirX * 102, y - 36);
+    ctx.lineTo(x - dirX * 90, y - 34);
+    ctx.lineTo(x - dirX * 76, y - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // 꼬리 로터 (회전)
+    const tw = 8 + Math.abs(Math.sin(anim * 46)) * 8;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.ellipse(x - dirX * 90, y - 30, 3, tw, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 미사일 포드 (양쪽)
+    for (const side of [-1, 1]) {
+      const px = x + side * 44;
+      const py = y + 6;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(px - 10, py, 20, 18);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px - 10, py, 20, 18);
+      ctx.fillStyle = (b.phase === 'aim' && b.attackCount % 2 === 1) ? '#fde047' : '#fb923c';
+      ctx.fillRect(px - 8, py + 17, 5, 6);
+      ctx.fillRect(px + 3, py + 17, 5, 6);
+    }
+    // 장갑 동체
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 56, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 6, 44, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 56, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // 장갑판 이음선
+    ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, y - 18); ctx.lineTo(x - 30, y + 18);
+    ctx.moveTo(x - 2, y - 22); ctx.lineTo(x - 2, y + 22);
+    ctx.moveTo(x + 26, y - 18); ctx.lineTo(x + 26, y + 18);
+    ctx.stroke();
+    // 콕핏 발광
+    const cx = x + dirX * 34;
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx, y - 4, 22, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.ellipse(cx, y - 4, 15, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.beginPath();
+    ctx.ellipse(cx + dirX * 2, y - 6, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 기수 아래 쌍열 포신
+    const gy = y + 22;
+    for (const side of [-1, 1]) {
+      const gx = x + side * 16;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(gx - 3, gy - 2, 6, 13);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(gx - 2, gy + 8, 4, 4);
+    }
+    // 조준 중 포신 충전광
+    if (b.phase === 'aim') {
+      const c = b.charge || 0;
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.2 + c * 0.55})`;
+      ctx.beginPath(); ctx.arc(x, y + 32, 6 + c * 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(254, 240, 138, ${0.25 + c * 0.65})`;
+      ctx.beginPath(); ctx.arc(x, y + 32, 3 + c * 7, 0, Math.PI * 2); ctx.fill();
+    }
+    // 로터 마스트 + 이중 대형 회전 로터
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(x - 4, y - 36, 8, 12);
+    const rw1 = 48 + Math.sin(anim * 44) * 26;
+    const rw2 = 34 + Math.cos(anim * 38) * 18;
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+    ctx.fillRect(x - rw1, y - 38, rw1 * 2, 3);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
+    ctx.fillRect(x - rw2, y - 31, rw2 * 2, 2.5);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(x, y - 36, 4, 0, Math.PI * 2); ctx.fill();
+    // 빨간 경광등
+    const on = Math.sin(anim * 12) > 0;
+    ctx.fillStyle = on ? '#ef4444' : '#7f1d1d';
+    ctx.beginPath(); ctx.arc(x - dirX * 10, y - 22, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawBossTelegraph() {
+    const b = boss;
+    if (!b || !b.alive || b.phase !== 'aim') return;
+    const lock = b.timer <= b.aimLock;
+    const t = 1 - b.timer / b.aimTotal;
+    // 조준 링 (locking 전까지 따라오다 잠김)
+    ctx.save();
+    ctx.translate(b.aimX, b.aimY);
+    const r = 30 - t * 16;
+    ctx.fillStyle = lock ? 'rgba(248,113,113,0.22)' : 'rgba(251,191,36,0.16)';
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = lock ? '#f87171' : '#fbbf24';
+    ctx.lineWidth = lock ? 3 : 2;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r - 8, 0); ctx.lineTo(-r + 4, 0);
+    ctx.moveTo(r + 8, 0); ctx.lineTo(r - 4, 0);
+    ctx.moveTo(0, -r - 8); ctx.lineTo(0, -r + 4);
+    ctx.moveTo(0, r + 8); ctx.lineTo(0, r - 4);
+    ctx.stroke();
+    ctx.restore();
+    // 예상 탄도
+    if (b.type === 'tank' && b.attackCount % 2 === 0) {
+      const T = Math.max(0.86, 1.08 - b.loop * 0.03);
+      const g = b.gravity;
+      const sx = b.x + b.face * 66, sy = b.y - 24;
+      const vx = (b.aimX - sx) / T;
+      const vy = (b.aimY - sy - 0.5 * g * T * T) / T;
+      ctx.fillStyle = 'rgba(251,146,60,0.8)';
+      for (let k = 1; k <= 12; k++) {
+        const tt = (k / 12) * T * 0.95;
+        const px = sx + vx * tt;
+        const py = sy + vy * tt + 0.5 * g * tt * tt;
+        ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      const sx = b.type === 'tank' ? b.x + b.face * 66 : b.x;
+      const sy = b.type === 'tank' ? b.y - 24 : b.y + 22;
+      if (ctx.setLineDash) ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(248,113,113,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(b.aimX, b.aimY); ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+    }
+  }
+
+  function drawBossUI() {
+    // 보스 HP 바 (캔버스 상단 중앙)
+    if (boss && boss.alive) {
+      const bw = 340, bh = 40;
+      const bx = canvas.width / 2 - bw / 2, by = 27;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.8)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = boss.hitFlash > 0 ? '#fff7ed' : '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`${boss.icon} ${boss.name}`, bx + 10, by + 16);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fff7ed';
+      ctx.fillText(`${boss.hp}/${boss.maxHp}`, bx + bw - 10, by + 16);
+      const barX = bx + 10, barY = by + 23, barW = bw - 20, barH = 11;
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(barX, barY, barW, barH);
+      const frac = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+      grad.addColorStop(0, boss.type === 'tank' ? '#f59e0b' : '#f43f5e');
+      grad.addColorStop(1, boss.type === 'tank' ? '#fde047' : '#fb7185');
+      ctx.fillStyle = grad;
+      ctx.fillRect(barX, barY, barW * frac, barH);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
+      ctx.textAlign = 'left';
+    }
+    // 보스 출현 경고 배너
+    if (bossBanner) {
+      const a = Math.min(1, bossBanner.timer / 0.35);
+      const pulse = 0.55 + 0.45 * Math.abs(Math.sin(anim * 9));
+      const bw = 420, bh = 44;
+      const bx = canvas.width / 2 - bw / 2, by = 72;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = `rgba(127, 29, 29, ${0.7 + 0.2 * pulse})`;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = pulse > 0.6 ? '#fde047' : '#f43f5e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+      ctx.fillStyle = '#fff7ed';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(bossBanner.text, canvas.width / 2, by + 29);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+    // 안내 문구 (예: 보스를 먼저 격파하세요!)
+    if (notice) {
+      const a = Math.min(1, notice.timer / 0.3);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = 'bold 17px sans-serif';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(notice.text).width + 32;
+      const nx = canvas.width / 2 - tw / 2, ny = 150;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.fillRect(nx, ny, tw, 34);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(nx + 1, ny + 1, tw - 2, 32);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(notice.text, canvas.width / 2, ny + 23);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+    // 떠오르는 문구 (BOSS 격파!)
+    floatingTexts.forEach(ft => {
+      const a = Math.min(1, ft.life / 0.5);
+      // 화면 가장자리에서도 문구가 잘리지 않게 살짝 안쪽으로 당김
+      const fx = Math.max(84, Math.min(canvas.width - 84, ft.x - camX));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.textAlign = 'center';
+      ctx.font = `bold ${ft.size}px sans-serif`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#020617';
+      ctx.strokeText(ft.text, fx, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, fx, ft.y);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    });
   }
 
   function fireWeapon() {
@@ -887,6 +1615,7 @@
     if (heli.invuln > 0) heli.invuln -= dt;
     if (fireCooldown > 0) fireCooldown -= dt;
     if (firing) fireWeapon();
+    updateBoss(dt);
 
     // Combine joystick + keyboard
     let ix = joyInput.x;
@@ -959,6 +1688,14 @@
         bullets.splice(i, 1);
         continue;
       }
+      // Hit boss
+      if (boss && boss.alive && b.x > boss.x - boss.hw && b.x < boss.x + boss.hw && b.y > boss.y - boss.hh && b.y < boss.y + boss.hh) {
+        const dirFromShot = b.vx >= 0 ? 1 : -1;
+        const hx = b.x, hy = b.y;
+        bullets.splice(i, 1);
+        damageBoss(dirFromShot, hx, hy);
+        continue;
+      }
       // Hit camps
       let hit = false;
       camps.forEach(c => {
@@ -1018,6 +1755,12 @@
     for (let i = hostages.length - 1; i >= 0; i--) {
       const h = hostages[i];
       h.wave += dt * 7;
+      if (h.y < GROUND_Y - 12.5) {
+        // 보스가 떨어뜨린 보너스 인질: 낙하산으로 천천히 내려온다
+        h.y = Math.min(GROUND_Y - 12, h.y + 88 * dt);
+        h.x += Math.sin(h.wave * 0.9) * 14 * dt;
+        continue;
+      }
       const dist = Math.abs(h.x - heli.x);
       if (heli.landed && heli.cabin < CABIN_MAX && dist < 240) {
         const dir = heli.x > h.x ? 1 : -1;
@@ -1074,14 +1817,29 @@
     // Enemy shots
     for (let i = enemyShots.length - 1; i >= 0; i--) {
       const s = enemyShots[i];
+      if (s.grav) s.vy += s.grav * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.life -= dt;
-      if (s.life <= 0 || s.y > GROUND_Y) {
+      if (s.kind === 'missile') {
+        s.trail -= dt;
+        if (s.trail <= 0) {
+          s.trail = 0.06;
+          particles.push({
+            x: s.x, y: s.y,
+            vx: -s.vx * 0.08 + (Math.random() - 0.5) * 20,
+            vy: -s.vy * 0.08 + (Math.random() - 0.5) * 20,
+            life: 0.35, color: '#fb923c'
+          });
+        }
+      }
+      if (s.life <= 0 || s.y > GROUND_Y || s.x < -120 || s.x > WORLD_W + 120) {
+        if (s.kind === 'shell' && s.y > GROUND_Y) spawnExplosion(s.x, GROUND_Y, '#fb923c', 12);
         enemyShots.splice(i, 1);
         continue;
       }
-      if (heli.invuln <= 0 && Math.abs(s.x - heli.x) < 20 && Math.abs(s.y - heli.y) < 14) {
+      const rx = s.rx || 20, ry = s.ry || 14;
+      if (heli.invuln <= 0 && Math.abs(s.x - heli.x) < rx && Math.abs(s.y - heli.y) < ry) {
         enemyShots.splice(i, 1);
         damageHeli();
       }
@@ -1106,6 +1864,9 @@
     updateHUD();
     if (heli.hp <= 0) {
       gameState = 'gameover';
+      floatingTexts.length = 0;
+      notice = null;
+      bossBanner = null;
       const isRecord = recordGlobalScore(true);
       showOverlay('작전 실패!', `구출한 인질: ${stageRescued}명\n다시 출격할까요?${globalRecordNote(isRecord)}`, '다시 출격');
     }
@@ -1113,7 +1874,16 @@
 
   function checkStageEnd() {
     if (stageRescued + stageLost >= stageTotalHostages && heli.cabin === 0) {
+      if (boss && boss.alive) {
+        notice = { text: '보스를 먼저 격파하세요!', timer: 2.6, total: 2.6 };
+        beep(240, 0.16, 'square', 0.06);
+        updateMissionText();
+        return;
+      }
       gameState = 'cleared';
+      floatingTexts.length = 0;
+      notice = null;
+      bossBanner = null;
       beep(523, 0.1); setTimeout(() => beep(659, 0.1), 90); setTimeout(() => beep(784, 0.18), 180);
       const isRecord = recordGlobalScore(true);
       showOverlay(`STAGE ${stage} 클리어!`, `인질 ${stageRescued}명 전원 무사 귀환!${globalRecordNote(isRecord)}`, `STAGE ${stage + 1} 출격`);
@@ -1121,6 +1891,10 @@
   }
 
   function draw() {
+    const shX = shake > 0 ? (Math.random() * 2 - 1) * shake * 10 : 0;
+    const shY = shake > 0 ? (Math.random() * 2 - 1) * shake * 8 : 0;
+    ctx.save();
+    if (shX !== 0 || shY !== 0) ctx.translate(shX, shY);
     // Sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
     sky.addColorStop(0, '#091124');
@@ -1187,6 +1961,20 @@
     // Hostages
     hostages.forEach(h => {
       const waveY = Math.sin(h.wave) * 3;
+      if (h.y < GROUND_Y - 13) {
+        // 낙하산
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(h.x, h.y - 22, 14, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(h.x - 11, h.y - 22); ctx.lineTo(h.x - 2, h.y - 6);
+        ctx.moveTo(h.x + 11, h.y - 22); ctx.lineTo(h.x + 2, h.y - 6);
+        ctx.stroke();
+      }
       ctx.fillStyle = '#fde047';
       ctx.fillRect(h.x - 3, h.y - 4, 6, 6);
       ctx.fillStyle = '#f8fafc';
@@ -1221,12 +2009,35 @@
       ctx.fill();
     });
 
+    // Boss
+    if (boss) drawBoss();
+
     // Bullets & enemy shots
     ctx.fillStyle = '#fde047';
     bullets.forEach(b => ctx.fillRect(b.x - 4, b.y - 2, 8, 4));
     ctx.fillStyle = '#fb7185';
     enemyShots.forEach(s => {
-      ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI * 2); ctx.fill();
+      if (s.kind === 'shell') {
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r || 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(s.x, s.y, (s.r || 7) * 0.45, 0, Math.PI * 2); ctx.fill();
+      } else if (s.kind === 'missile') {
+        const ang = Math.atan2(s.vy, s.vx);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-8, -3, 14, 6);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(6, -3); ctx.lineTo(12, 0); ctx.lineTo(6, 3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-12, -2, 4, 4);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r || 4, 0, Math.PI * 2); ctx.fill();
+      }
     });
 
     // Helicopter
@@ -1263,6 +2074,8 @@
       ctx.restore();
     }
 
+    drawBossTelegraph();
+
     // Particles
     particles.forEach(p => {
       ctx.fillStyle = p.color;
@@ -1288,6 +2101,13 @@
     // Heli dot
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(rx + (heli.x / WORLD_W) * rw - 2, ry + 4, 4, 6);
+    // Boss dot
+    if (boss && boss.alive) {
+      ctx.fillStyle = Math.floor(anim * 8) % 2 === 0 ? '#fde047' : '#f43f5e';
+      ctx.fillRect(rx + (boss.x / WORLD_W) * rw - 4, ry - 1, 8, rh + 2);
+    }
+    drawBossUI();
+    ctx.restore();
   }
 
   function showOverlay(title, desc, btn) {
@@ -1390,6 +2210,7 @@
     lastTime = ts;
     anim += dt;
     if (gameState === 'playing') update(dt);
+    else if (shake > 0) shake = Math.max(0, shake - dt * 1.5);
     draw();
     requestAnimationFrame(loop);
   }
