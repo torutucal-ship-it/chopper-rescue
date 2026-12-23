@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050a18">
+<title>파비 루나 랜더</title>
+<meta name="description" content="달 착륙선을 드래그로 기울이고 꾹 눌러 분사해 네온 착륙대(×2·×3·×5)에 부드럽게 내려 앉히는 클래식 루나 랜더 아케이드!">
+<style>
+  :root{
+    --ink:#eaf4ff; --ink-soft:#8fb0d4;
+    --panel:rgba(8,20,42,0.9); --line:#25496f; --line-d:#3a6a99;
+    --cyan:#4fe6ff; --cyan-d:#0e8fb3; --gold:#fbbf24;
+    --green:#4ade80; --yellow:#facc15; --red:#fb7185; --violet:#a78bfa; --rose:#fb7185;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#04060f;color:var(--ink);font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}
+  .app{width:100%;max-width:540px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:5px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));padding-top:calc(6px + env(safe-area-inset-top));overflow:hidden;background:linear-gradient(180deg,#050916 0%,#0a1732 55%,#12264d 100%);}
+  .hidden{display:none !important;}
+
+  /* ── top bar ── */
+  .topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;}
+  .brand{display:flex;align-items:center;gap:5px;min-width:0;}
+  .brand-ico{font-size:22px;line-height:1;animation:heroBob 2.2s ease-in-out infinite alternate;}
+  @keyframes heroBob{from{transform:translateY(0) rotate(-8deg);}to{transform:translateY(-3px) rotate(8deg);}}
+  .brand h1{margin:0;font-family:'Jua','Pretendard',system-ui,sans-serif;font-size:20px;letter-spacing:-0.3px;white-space:nowrap;color:#bfeeff;font-weight:400;}
+  .top-actions{display:flex;gap:6px;flex:0 0 auto;}
+  .icon-btn{width:44px;height:44px;border-radius:14px;border:1.5px solid #35618f;background:rgba(120,200,255,0.10);color:#bfeeff;font-size:19px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 0 rgba(0,0,0,0.35);}
+  .icon-btn:active{transform:translateY(1px) scale(0.96);}
+
+  /* ── HUD ── */
+  .hud{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+  .hud-card{background:var(--panel);border:1.5px solid var(--line);border-radius:13px;padding:3px 3px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:46px;box-shadow:0 2px 0 rgba(0,0,0,0.4);transition:border-color .15s ease,box-shadow .15s ease,background .2s ease;}
+  .hud-label{font-size:9.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap;letter-spacing:-0.3px;line-height:1.25;}
+  .hud-card strong{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15;color:var(--ink);}
+  .hud-card.score strong{color:var(--cyan);}
+  .hud-card.global strong{color:var(--gold);font-size:15px;}
+  .hud-card.stg strong{color:#c4b5fd;}
+  .hud-card.lives strong{font-size:12.5px;letter-spacing:-1px;}
+  .hud-card.fuel .hud-label b{color:var(--cyan);font-weight:800;}
+  .fuel-bar{width:100%;height:7px;border-radius:999px;background:rgba(120,170,230,0.22);overflow:hidden;margin-top:2px;}
+  .fuel-bar i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#7dd3fc);transition:width .1s linear;}
+  .hud-card.fuel.low .fuel-bar i{background:linear-gradient(90deg,#fb7185,#f97316);}
+  .hud-card.fuel.low .hud-label b{color:var(--red);}
+  .hud-card.ok{border-color:#2f8f5f;box-shadow:0 0 0 1px rgba(74,222,128,0.18),0 2px 0 rgba(0,0,0,0.4);}
+  .hud-card.ok strong{color:var(--green);}
+  .hud-card.warn{border-color:#b98a1e;box-shadow:0 0 0 1px rgba(250,204,21,0.16),0 2px 0 rgba(0,0,0,0.4);}
+  .hud-card.warn strong{color:var(--yellow);}
+  .hud-card.bad{border-color:#c3415a;box-shadow:0 0 0 1px rgba(251,113,133,0.2),0 2px 0 rgba(0,0,0,0.4);}
+  .hud-card.bad strong{color:var(--red);}
+
+  /* ── stage ── */
+  .stage{position:relative;flex:1 1 auto;min-height:0;border-radius:22px;overflow:hidden;background:#050a18;box-shadow:inset 0 0 0 2px rgba(90,170,255,0.28),0 10px 24px rgba(0,0,0,0.4);touch-action:none;}
+  #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;}
+  .banner{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:5;background:linear-gradient(180deg,#aef4ff,#2bb6e6);color:#032236;font-family:'Jua','Pretendard',sans-serif;font-size:15px;padding:5px 14px 6px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.55);animation:bannerPop .26s cubic-bezier(.2,1.5,.4,1) both;}
+  @keyframes bannerPop{from{transform:translateX(-50%) scale(0.75);opacity:0;}to{transform:translateX(-50%) scale(1);opacity:1;}}
+
+  .overlay{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden;}
+  .overlay.center{background:rgba(3,8,20,0.62);}
+  .title-card{width:100%;max-width:332px;background:rgba(8,22,46,0.96);border:2px solid rgba(79,230,255,0.55);border-radius:24px;padding:12px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 12px 30px rgba(0,0,0,0.5),inset 0 1px 0 rgba(140,230,255,0.25);color:var(--ink);}
+  .title-logo{font-size:36px;line-height:1;animation:bob 1.7s ease-in-out infinite alternate;filter:drop-shadow(0 0 10px rgba(120,220,255,0.55));}
+  @keyframes bob{from{transform:translateY(0) rotate(-8deg);}to{transform:translateY(-4px) rotate(8deg);}}
+  .title-main{margin:0;font-family:'Jua','Pretendard',system-ui,sans-serif;font-size:30px;font-weight:400;line-height:1.05;color:#bfeeff;letter-spacing:-0.5px;white-space:nowrap;text-shadow:0 0 14px rgba(79,230,255,0.35);}
+  .title-sub{margin:0;font-size:12.5px;font-weight:600;color:#9fc3e4;text-align:center;line-height:1.4;}
+  .title-sub b{color:#6ee7ff;}
+  .legend{list-style:none;margin:2px 0 0;padding:0;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;}
+  .legend li{display:flex;align-items:center;justify-content:center;gap:3px;background:rgba(20,44,80,0.72);border:1.2px solid rgba(79,230,255,0.2);border-radius:9px;padding:2px 4px;font-size:11px;font-weight:700;color:#cfe6ff;white-space:nowrap;}
+  .legend li span{font-size:13px;line-height:1;}
+  .legend li b{color:#6ee7ff;font-variant-numeric:tabular-nums;}
+  .legend li.wide{grid-column:1 / -1;background:rgba(80,24,40,0.55);border-color:rgba(251,113,133,0.35);color:#ffc2cc;}
+  .legend li.wide b{color:#ff8fa3;}
+  .title-bests{display:flex;gap:6px;width:100%;justify-content:center;}
+  .tb-chip{flex:1 1 0;min-width:0;text-align:center;font-size:11.5px;font-weight:800;color:#a8cbe8;background:rgba(16,40,72,0.85);border:1.2px solid rgba(79,230,255,0.25);border-radius:999px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tb-chip b{color:#6ee7ff;font-variant-numeric:tabular-nums;}
+  .tb-chip.global{background:rgba(46,36,8,0.72);border-color:rgba(251,191,36,0.4);color:#f5d98a;}
+  .tb-chip.global b{color:var(--gold);}
+  .start-btn{width:100%;min-height:50px;border-radius:16px;border:2px solid #0b6f95;background:linear-gradient(180deg,#c4f7ff 0%,#5fdcff 45%,#1aa7e0 100%);color:#03263a;font-family:'Jua','Pretendard',system-ui,sans-serif;font-weight:400;font-size:22px;letter-spacing:-0.2px;box-shadow:0 4px 0 #0b5b7c,0 6px 14px rgba(0,20,40,0.4);cursor:pointer;touch-action:manipulation;}
+  .start-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0b5b7c;}
+  .ghost-btn{width:100%;min-height:42px;border-radius:14px;border:1.5px solid var(--line-d);background:rgba(18,42,76,0.86);color:#bfe4ff;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+  .ghost-btn:active{transform:scale(0.98);}
+
+  .result-card{width:100%;max-width:332px;background:rgba(8,22,46,0.96);border:2px solid rgba(79,230,255,0.55);border-radius:24px;padding:13px 16px 15px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 14px 34px rgba(0,0,0,0.55),inset 0 1px 0 rgba(140,230,255,0.25);color:var(--ink);}
+  .result-badge{font-size:12px;font-weight:800;color:#032236;background:linear-gradient(180deg,#aef4ff,#38c6f4);border-radius:999px;padding:3px 12px;white-space:nowrap;}
+  .result-badge.new{background:linear-gradient(180deg,#fde68a,#f59e0b);box-shadow:0 0 0 2px rgba(251,191,36,0.35);animation:badgePop .45s cubic-bezier(.2,1.6,.4,1) both;}
+  .result-badge.danger{background:linear-gradient(180deg,#ffa3b1,#e11d48);color:#fff;}
+  @keyframes badgePop{from{transform:scale(0.6);}to{transform:scale(1);}}
+  .result-title{margin:0;font-family:'Jua','Pretendard',system-ui,sans-serif;font-size:25px;font-weight:400;color:#bfeeff;white-space:nowrap;}
+  .result-title span{color:#6ee7ff;}
+  .result-score{display:flex;flex-direction:column;align-items:center;line-height:1.05;}
+  .result-score span{font-size:11.5px;font-weight:800;color:var(--ink-soft);}
+  .result-score strong{font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:38px;color:#6ee7ff;font-variant-numeric:tabular-nums;}
+  .result-meta{font-size:11.5px;font-weight:700;color:#9fc3e4;text-align:center;line-height:1.35;}
+  .result-best{display:flex;gap:6px;width:100%;}
+  .rb-item{flex:1 1 0;min-width:0;text-align:center;font-size:11.5px;font-weight:800;color:#a8cbe8;background:rgba(16,40,72,0.85);border:1.2px solid rgba(79,230,255,0.25);border-radius:12px;padding:4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rb-item b{display:block;font-size:14px;color:#6ee7ff;font-variant-numeric:tabular-nums;}
+  .rb-item.global{background:rgba(46,36,8,0.72);border-color:rgba(251,191,36,0.4);color:#f5d98a;}
+  .rb-item.global b{color:var(--gold);}
+  .result-btns{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:2px;}
+
+  .modal{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,8,20,0.7);}
+  .modal-card{width:100%;max-width:332px;background:#0a1e3e;border:1.5px solid rgba(79,230,255,0.45);border-radius:20px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 14px 34px rgba(0,0,0,0.5);}
+  .modal-card h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:19px;color:#bfeeff;text-align:center;}
+  .modal-card textarea{width:100%;height:128px;border:1.5px solid var(--line-d);border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;line-height:1.5;color:#d9efff;background:#071730;resize:none;white-space:pre-wrap;}
+
+  /* ── controls ── */
+  .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;}
+  .attitude{display:flex;align-items:center;gap:8px;min-height:44px;}
+  .att-label{font-size:10.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap;}
+  .att-track{position:relative;flex:1 1 auto;height:44px;border-radius:12px;border:1.5px solid var(--line);background:rgba(8,20,42,0.9);overflow:hidden;touch-action:none;cursor:ew-resize;}
+  .att-track::before{content:'';position:absolute;left:8px;right:8px;top:50%;height:4px;transform:translateY(-50%);border-radius:2px;background:rgba(120,170,230,0.22);}
+  .att-zone{position:absolute;top:50%;height:16px;transform:translateY(-50%);border-radius:4px;background:rgba(74,222,128,0.22);border:1px solid rgba(74,222,128,0.5);pointer-events:none;}
+  .att-mid{position:absolute;left:50%;top:50%;width:2px;height:20px;transform:translate(-50%,-50%);background:rgba(255,255,255,0.4);pointer-events:none;}
+  .att-needle{position:absolute;left:50%;top:50%;width:8px;height:30px;border-radius:4px;background:linear-gradient(180deg,#c4f7ff,#38c6f4);transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(79,230,255,0.8);pointer-events:none;}
+  .att-val{width:38px;text-align:right;font-size:13px;font-weight:800;color:#bfeeff;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .hint{margin:0;font-size:10.5px;font-weight:700;color:#8fb0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center;}
+
+  .toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:rgba(6,20,40,0.96);color:#e6f5ff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,0.4);max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(79,230,255,0.35);}
+
+  @media (max-height:700px){
+    .title-card{padding:8px 12px 10px;gap:4px;}
+    .title-logo{font-size:28px;}
+    .title-main{font-size:25px;}
+    .title-sub{font-size:11.5px;}
+    .legend li{font-size:10px;padding:1px 3px;}
+    .start-btn{min-height:44px;font-size:19px;}
+    .ghost-btn{min-height:36px;font-size:13px;}
+    .hud-card{min-height:40px;}
+    .result-card{padding:9px 14px 11px;gap:4px;}
+    .result-score strong{font-size:32px;}
+  }
+  @media (max-width:360px){
+    .brand h1{font-size:18px;}
+    .hud-card strong{font-size:15px;}
+    .hud-card.global strong{font-size:13px;}
+    .hud-label{font-size:9px;}
+    .title-main{font-size:26px;}
+    .hint{font-size:9.5px;}
+  }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100dvh - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-ico" aria-hidden="true">🌙</span>
+      <h1>파비 루나 랜더</h1>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="muteBtn" type="button" aria-label="소리 켜기/끄기" aria-pressed="false">🔊</button>
+      <button class="icon-btn" id="shareTopBtn" type="button" aria-label="기록 공유">📤</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="비행 계기판">
+    <div class="hud-card score"><span class="hud-label">점수</span><strong id="scoreVal">0</strong></div>
+    <div class="hud-card global"><span class="hud-label">🏆 전체 최고</span><strong id="globalBestVal">—</strong></div>
+    <div class="hud-card stg"><span class="hud-label">스테이지</span><strong id="stageVal">1</strong></div>
+    <div class="hud-card lives" id="livesCard"><span class="hud-label">기회</span><strong id="livesVal">❤️❤️❤️</strong></div>
+    <div class="hud-card fuel" id="fuelCard"><span class="hud-label">연료 <b id="fuelVal">100</b></span><div class="fuel-bar"><i id="fuelFill"></i></div></div>
+    <div class="hud-card vy" id="vyCard"><span class="hud-label">수직 VY</span><strong id="vyVal">0</strong></div>
+    <div class="hud-card vx" id="vxCard"><span class="hud-label">수평 VX</span><strong id="vxVal">0</strong></div>
+    <div class="hud-card ang" id="angCard"><span class="hud-label">기울기</span><strong id="angVal">0°</strong></div>
+  </section>
+
+  <section class="stage" id="stageWrap" aria-label="파비 루나 랜더 게임 화면">
+    <canvas id="game"></canvas>
+    <div class="banner hidden" id="banner" role="status"></div>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="title-card">
+        <div class="title-logo">🌙</div>
+        <h2 class="title-main">파비 루나 랜더</h2>
+        <p class="title-sub">드래그로 기울이고 눌러서 분사!<br><b>달 착륙대</b>에 부드럽게 내려 보세요!</p>
+        <ul class="legend" aria-label="루나 랜더 조작 안내">
+          <li><span>👆</span> 꾹 누르면 <b>분사</b></li>
+          <li><span>↔️</span> 좌우 드래그 <b>기울기</b></li>
+          <li><span>🛬</span> VY·VX·각도 <b>안전</b></li>
+          <li><span>✨</span> ×2 ×3 ×5 <b>배율</b></li>
+          <li><span>⛽</span> 남은 연료 <b>보너스</b></li>
+          <li><span>❤️</span> 기회 <b>3번</b></li>
+          <li class="wide"><span>💥</span> 너무 빠르거나 기울면 <b>추락!</b></li>
+        </ul>
+        <div class="title-bests">
+          <div class="tb-chip">🏆 내 최고 <b id="titleBest">0점</b></div>
+          <div class="tb-chip global">🌍 전체 최고 <b id="titleGlobalBest">—</b></div>
+        </div>
+        <button class="start-btn" id="startBtn" type="button">🚀 달 착륙 시작!</button>
+        <button class="ghost-btn" id="titleShareBtn" type="button">📤 기록 공유</button>
+      </div>
+    </div>
+
+    <div class="overlay center hidden" id="stageOverlay">
+      <div class="result-card">
+        <div class="result-badge" id="stageBadge">PERFECT!</div>
+        <h2 class="result-title">착륙 성공! <span id="stagePadMul">×2 패드</span></h2>
+        <div class="result-score"><span>이번 착륙 점수</span><strong id="stageGain">+0점</strong></div>
+        <div class="result-meta" id="stageMeta">연료 보너스 +0 · 정밀 보너스 +0</div>
+        <div class="result-meta" id="stageTotal">누적 0점 · 스테이지 1</div>
+        <div class="result-btns">
+          <button class="start-btn" id="nextStageBtn" type="button">🚀 다음 스테이지</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay center hidden" id="crashOverlay">
+      <div class="result-card">
+        <div class="result-badge danger" id="crashBadge">💥 추락!</div>
+        <h2 class="result-title" id="crashTitle">아깝다! 한 번 더!</h2>
+        <div class="result-meta" id="crashReason">하강 속도가 너무 빨라요</div>
+        <div class="result-meta" id="crashLives">남은 기회 ❤️❤️</div>
+        <div class="result-btns">
+          <button class="start-btn" id="retryBtn" type="button">🔁 다시 도전!</button>
+          <button class="ghost-btn" id="giveUpBtn" type="button">그만두기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay center hidden" id="resultOverlay">
+      <div class="result-card">
+        <div class="result-badge" id="resultBadge">임무 종료</div>
+        <h2 class="result-title">달 탐사 종료!</h2>
+        <div class="result-score"><span>최종 점수</span><strong id="finalScore">0점</strong></div>
+        <div class="result-meta" id="finalMeta">🛬 착륙 성공 0회 · PERFECT 0회 · 스테이지 1 도달</div>
+        <div class="result-best">
+          <div class="rb-item">🏆 내 최고 <b id="finalBest">0점</b></div>
+          <div class="rb-item global">🌍 전체 최고 <b id="finalGlobalBest">—</b></div>
+        </div>
+        <div class="result-btns">
+          <button class="start-btn" id="againBtn" type="button">🚀 다시 도전</button>
+          <button class="ghost-btn" id="resultShareBtn" type="button">📤 기록 공유</button>
+          <button class="ghost-btn" id="homeBtn" type="button">🏠 처음으로</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="shareModal" role="dialog" aria-label="기록 공유">
+      <div class="modal-card">
+        <h3>📤 기록 공유</h3>
+        <textarea id="shareTextArea" readonly aria-label="공유할 기록 텍스트"></textarea>
+        <button id="shareCopyBtn" class="start-btn" type="button">📋 복사하기</button>
+        <button id="shareCloseBtn" class="ghost-btn" type="button">닫기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls" id="controls" aria-label="비행 자세계와 조작 안내">
+    <div class="attitude" id="attitude">
+      <span class="att-label">기울기 레버</span>
+      <div class="att-track" id="attTrack" role="slider" aria-label="기울기 미세 레버" aria-valuemin="-34" aria-valuemax="34" aria-valuenow="0">
+        <i class="att-zone" id="attZone"></i>
+        <i class="att-mid"></i>
+        <i class="att-needle" id="attNeedle"></i>
+      </div>
+      <span class="att-val" id="attVal">0°</span>
+    </div>
+    <p class="hint">👆 꾹 누르면 분사 · ↔️ 좌우 드래그 기울기 · ⌨️ ↑/Space·←/→</p>
+  </section>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════════════════
+     Helpers & constants
+  ══════════════════════════════════════════════════════════════ */
+  function $(id) { return document.getElementById(id); }
+  function safeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+  function fmt(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function roundRectPath(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  const W = 360;                 // logical playfield width (canvas scales to fit)
+  const MAX_TILT = 34;           // degrees max target tilt
+  const DRAG_DEG_PER_PX = 0.48;  // drag 70 logical px → ~34°
+  const ROT_RATE = 130;          // deg / s attitude slew
+  const THRUST = 62;             // px / s² main thruster
+  const FUEL_BURN = 11;          // fuel units / s
+  const START_LIVES = 3;
+  const KEY_BEST = 'lunar_best_v1';
+  const KEY_MUTE = 'lunar_muted';
+  const GLOBAL_BEST_CACHE = 'arcade_lunar-lander_best_cache_v1';
+  const MAX_PARTICLES = 240;
+
+  /* ══════════════════════════════════════════════════════════════
+     DOM refs
+  ══════════════════════════════════════════════════════════════ */
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = $('stageWrap');
+  const muteBtn = $('muteBtn');
+  const shareTopBtn = $('shareTopBtn');
+  const scoreVal = $('scoreVal');
+  const globalBestVal = $('globalBestVal');
+  const stageVal = $('stageVal');
+  const livesCard = $('livesCard');
+  const livesVal = $('livesVal');
+  const fuelCard = $('fuelCard');
+  const fuelVal = $('fuelVal');
+  const fuelFill = $('fuelFill');
+  const vyCard = $('vyCard');
+  const vyVal = $('vyVal');
+  const vxCard = $('vxCard');
+  const vxVal = $('vxVal');
+  const angCard = $('angCard');
+  const angVal = $('angVal');
+  const titleOverlay = $('titleOverlay');
+  const titleBest = $('titleBest');
+  const titleGlobalBest = $('titleGlobalBest');
+  const startBtn = $('startBtn');
+  const titleShareBtn = $('titleShareBtn');
+  const stageOverlay = $('stageOverlay');
+  const stageBadge = $('stageBadge');
+  const stagePadMul = $('stagePadMul');
+  const stageGain = $('stageGain');
+  const stageMeta = $('stageMeta');
+  const stageTotal = $('stageTotal');
+  const nextStageBtn = $('nextStageBtn');
+  const crashOverlay = $('crashOverlay');
+  const crashReason = $('crashReason');
+  const crashLives = $('crashLives');
+  const retryBtn = $('retryBtn');
+  const giveUpBtn = $('giveUpBtn');
+  const resultOverlay = $('resultOverlay');
+  const resultBadge = $('resultBadge');
+  const finalScore = $('finalScore');
+  const finalMeta = $('finalMeta');
+  const finalBest = $('finalBest');
+  const finalGlobalBest = $('finalGlobalBest');
+  const againBtn = $('againBtn');
+  const resultShareBtn = $('resultShareBtn');
+  const homeBtn = $('homeBtn');
+  const shareModal = $('shareModal');
+  const shareTextArea = $('shareTextArea');
+  const shareCopyBtn = $('shareCopyBtn');
+  const shareCloseBtn = $('shareCloseBtn');
+  const toastEl = $('toast');
+  const banner = $('banner');
+  const attTrack = $('attTrack');
+  const attZone = $('attZone');
+  const attNeedle = $('attNeedle');
+  const attVal = $('attVal');
+
+  /* ══════════════════════════════════════════════════════════════
+     Game state
+  ══════════════════════════════════════════════════════════════ */
+  const state = {
+    phase: 'title',            // title | playing | landed | crashed | over
+    score: 0, best: 0, newBest: false,
+    stage: 1, lives: START_LIVES,
+    fuel: 100, fuelMax: 100,
+    x: W / 2, y: 60, vx: 0, vy: 0, angle: 0, targetAngle: 0,
+    thrusting: false, paused: false,
+    wind: 0, windDir: 1, windTimer: 0,
+    muted: false,
+    cfg: null, terrain: null, pads: [],
+    stats: { landed: 0, perfect: 0, crashes: 0, bestMult: 0, maxStage: 1 },
+    lastLanding: null,
+    emitAcc: 0, shake: 0, thrustLevel: 0,
+    overlayTimer: 0, pendingOverlay: null,
+    beepAt: 0
+  };
+
+  const particles = [];
+  const popups = [];
+  const stars = [];
+
+  // screenshot/title demo bob
+  let demoNow = 0;
+
+  /* ══════════════════════════════════════════════════════════════
+     Storage load + global best
+  ══════════════════════════════════════════════════════════════ */
+  state.best = Math.max(0, parseInt(safeGet(KEY_BEST), 10) || 0);
+  state.muted = safeGet(KEY_MUTE) === '1';
+  muteBtn.textContent = state.muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+
+  function readGlobalBest() {
+    let v = null;
+    try {
+      const AS = window['Arcade' + 'Stats'];
+      if (AS && typeof AS.getState === 'function') {
+        const st = AS.getState();
+        const n = st ? Number(st.best) : NaN;
+        if (Number.isFinite(n) && n > 0) v = Math.floor(n);
+      }
+    } catch (e) {}
+    if (v === null) {
+      try {
+        const raw = safeGet(GLOBAL_BEST_CACHE);
+        const n = raw === null ? NaN : Number(raw);
+        if (Number.isFinite(n) && n > 0) v = Math.floor(n);
+      } catch (e) {}
+    }
+    return v;
+  }
+
+  let lastGlobalShown = -2;
+  function syncGlobalBest() {
+    const g = readGlobalBest();
+    if (g === lastGlobalShown) return;
+    lastGlobalShown = g;
+    const txt = g === null ? '—' : fmt(g) + '점';
+    globalBestVal.textContent = txt;
+    titleGlobalBest.textContent = txt;
+    finalGlobalBest.textContent = txt;
+  }
+
+  function saveBestNow() {
+    if (state.score > state.best) { state.best = state.score; state.newBest = true; }
+    safeSet(KEY_BEST, state.best);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     WebAudio SFX (guarded: iPhone has no AudioContext)
+  ══════════════════════════════════════════════════════════════ */
+  let audioCtx = null, masterGain = null, noiseBuf = null, rocket = null, rocketLevel = 0;
+
+  function ensureAudio() {
+    if (audioCtx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.muted ? 0 : 0.5;
+      masterGain.connect(audioCtx.destination);
+      const len = Math.floor(audioCtx.sampleRate * 2);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { audioCtx = null; }
+  }
+  function unlockAudio() {
+    if (state.muted) return;
+    ensureAudio();
+    if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+  }
+  function envGain(t0, dur, vol) {
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.012, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(masterGain);
+    return g;
+  }
+  function tone(type, f0, f1, dur, vol, delay) {
+    if (state.muted || !audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime + (delay || 0);
+      const o = audioCtx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t0);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      const g = envGain(t0, dur, vol);
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function ensureRocket() {
+    if (!audioCtx || rocket || !noiseBuf) return;
+    try {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.8;
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+      src.start();
+      rocket = { src: src, filter: filter, gain: gain };
+    } catch (e) { rocket = null; }
+  }
+  function updateRocketSound(dt) {
+    if (!audioCtx || state.muted) return;
+    ensureRocket();
+    if (!rocket) return;
+    const want = (state.phase === 'playing' && state.thrusting && state.fuel > 0 && !state.paused) ? 1 : 0;
+    rocketLevel += (want - rocketLevel) * Math.min(1, dt * 16);
+    if (rocketLevel < 0.0005) rocketLevel = 0;
+    try {
+      const t = audioCtx.currentTime;
+      rocket.gain.gain.setTargetAtTime(Math.max(0.0001, 0.17 * rocketLevel), t, 0.03);
+      const steer = pointerState.active ? Math.min(1, Math.abs(state.targetAngle - pointerState.startAngle) / MAX_TILT) : 0;
+      rocket.filter.frequency.setTargetAtTime(420 + rocketLevel * 520 + steer * 620, t, 0.05);
+    } catch (e) {}
+  }
+  function sfxLand(perfect) {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < notes.length; i++) tone('triangle', notes[i], notes[i], 0.17, 0.22, i * 0.085);
+    if (perfect) tone('sine', 1567.98, 1567.98, 0.26, 0.18, 0.36);
+  }
+  function sfxBeep() { tone('square', 880, 880, 0.07, 0.09, 0); }
+  function sfxCrash() {
+    if (!audioCtx || state.muted) return;
+    try {
+      const t0 = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = audioCtx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(1500, t0);
+      f.frequency.exponentialRampToValueAtTime(110, t0 + 0.55);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.55, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.62);
+      src.connect(f); f.connect(g); g.connect(masterGain);
+      src.start(t0); src.stop(t0 + 0.68);
+      tone('sine', 130, 40, 0.42, 0.42, 0);
+    } catch (e) {}
+  }
+  function sfxTick() { tone('sine', 660, 660, 0.05, 0.08, 0); }
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    muteBtn.textContent = state.muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    safeSet(KEY_MUTE, state.muted ? '1' : '0');
+    if (masterGain) { try { masterGain.gain.value = state.muted ? 0 : 0.5; } catch (e) {} }
+    if (!state.muted) unlockAudio();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Stage config / terrain
+  ══════════════════════════════════════════════════════════════ */
+  let H = 540;
+  let cssW = 0, cssH = 0, dpr = 1;
+
+  function buildCfg(n) {
+    const s = n - 1;
+    const rng = mulberry32(0x1A2B3C + n * 7919);
+    const gravity = Math.min(22 + s * 4.5, 46);
+    const fuel = Math.max(55, 100 - s * 7);
+    const maxSafeVY = Math.max(36, 46 - s * 1.2);
+    const maxSafeVX = Math.max(20, 28 - s * 1.1);
+    const maxSafeAngle = n === 1 ? 20 : Math.max(12, 15 - (n - 2) * 0.5);
+    const windMax = n >= 3 ? Math.min(3.5 + (n - 3) * 2.5, 13) : 0;
+    const amp = Math.min(36, 11 + s * 6);
+    const base = H - 78;
+    const w2 = Math.max(54, 98 - s * 7);
+    const w5 = Math.max(20, 38 - s * 3);
+    const w3 = Math.max(34, 66 - s * 5);
+    const c2 = 16 + w2 / 2 + rng() * 10;
+    const c5 = W / 2 + (rng() * 2 - 1) * 10;
+    const c3 = W - 16 - w3 / 2 - rng() * 10;
+    const pads = [
+      { mult: 2, cx: c2, w: w2, y: base - (2 + rng() * 12) },
+      { mult: 5, cx: c5, w: w5, y: base - (6 + rng() * 16) },
+      { mult: 3, cx: c3, w: w3, y: base - (2 + rng() * 12) }
+    ];
+    for (let i = 0; i < pads.length; i++) {
+      pads[i].x0 = pads[i].cx - pads[i].w / 2;
+      pads[i].x1 = pads[i].cx + pads[i].w / 2;
+    }
+    return {
+      n: n, gravity: gravity, fuel: fuel, maxSafeVY: maxSafeVY, maxSafeVX: maxSafeVX,
+      maxSafeAngle: maxSafeAngle, windMax: windMax, amp: amp, base: base, pads: pads
+    };
+  }
+
+  function buildTerrain(cfg) {
+    const rng = mulberry32(0x7E11 + cfg.n * 104729);
+    const ph1 = rng() * 6.283, ph2 = rng() * 6.283, ph3 = rng() * 6.283;
+    const amp = cfg.amp, base = cfg.base, pads = cfg.pads;
+    function rawY(x) {
+      return base - amp * (0.55 * Math.sin(x * 0.024 + ph1) + 0.30 * Math.sin(x * 0.058 + ph2) + 0.15 * Math.sin(x * 0.113 + ph3)) - amp * 0.15;
+    }
+    function groundY(x) {
+      for (let i = 0; i < pads.length; i++) {
+        const p = pads[i];
+        if (x >= p.x0 && x <= p.x1) return p.y;
+        const d = x < p.x0 ? p.x0 - x : x - p.x1;
+        if (d < 18) return lerp(p.y, rawY(x), d / 18);
+      }
+      return rawY(x);
+    }
+    const craters = [];
+    let guard = 0;
+    while (craters.length < 6 && guard++ < 90) {
+      const cx = 14 + rng() * (W - 28);
+      let hit = false;
+      for (let i = 0; i < pads.length; i++) {
+        if (cx > pads[i].x0 - 28 && cx < pads[i].x1 + 28) { hit = true; break; }
+      }
+      if (hit) continue;
+      craters.push({ x: cx, rx: 5 + rng() * 13, ry: 1.8 + rng() * 3.2 });
+    }
+    // stars — regenerate per H change (fractions of H keep them stable across sizes)
+    if (!stars.length) {
+      const sr = mulberry32(0x5A17);
+      for (let i = 0; i < 84; i++) {
+        stars.push({
+          rx: sr(), ry: sr(), r: 0.5 + sr() * 1.1, ph: sr() * 6.28,
+          sp: 0.6 + sr() * 1.4, layer: sr() < 0.55 ? 0 : 1
+        });
+      }
+    }
+    return { groundY: groundY, rawY: rawY, craters: craters };
+  }
+
+  function applyStageGeometry(n) {
+    state.cfg = buildCfg(n);
+    state.pads = state.cfg.pads;
+    state.terrain = buildTerrain(state.cfg);
+    // attitude gauge safe zone
+    const zonePct = clamp((state.cfg.maxSafeAngle / MAX_TILT) * 100, 10, 92);
+    attZone.style.width = zonePct.toFixed(1) + '%';
+    attZone.style.left = (50 - zonePct / 2).toFixed(1) + '%';
+  }
+
+  function resetLanderForStage() {
+    const cfg = state.cfg;
+    const rng = mulberry32(0x5EED + cfg.n * 37);
+    if (cfg.n === 1) state.x = cfg.pads[0].cx;
+    else state.x = 56 + rng() * (W - 112);
+    state.y = 48;
+    state.vx = 0; state.vy = 0; state.angle = 0; state.targetAngle = 0;
+    state.thrusting = false;
+    pointerState.active = false; pointerState.id = null;
+    keys.thrust = false; keys.left = false; keys.right = false;
+    state.fuel = cfg.fuel; state.fuelMax = cfg.fuel;
+    state.windDir = rng() < 0.5 ? -1 : 1;
+    state.windTimer = 5 + rng() * 3;
+    state.wind = cfg.windMax > 0 ? state.windDir * cfg.windMax * (0.65 + rng() * 0.35) : 0;
+    state.emitAcc = 0; state.beepAt = 0;
+  }
+
+  function setupStage(n) {
+    state.stage = n;
+    applyStageGeometry(n);
+    resetLanderForStage();
+    state.stats.maxStage = Math.max(state.stats.maxStage || 1, n);
+  }
+
+  function resize() {
+    const rect = stageWrap.getBoundingClientRect();
+    cssW = Math.max(1, rect.width);
+    cssH = Math.max(1, rect.height);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    H = W * (cssH / cssW);
+    if (state.cfg) {
+      const wasPlaying = state.phase === 'playing';
+      applyStageGeometry(state.stage);
+      if (wasPlaying) {
+        // keep the lander in bounds; re-centre if it ended up underground
+        state.x = clamp(state.x, 12, W - 12);
+        state.y = Math.max(14, state.y);
+        const gy = state.terrain.groundY(state.x);
+        if (state.y > gy - 26) resetLanderForStage();
+        state.targetAngle = clamp(state.targetAngle, -MAX_TILT, MAX_TILT);
+      } else if (state.phase === 'title') {
+        resetLanderForStage();
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Particles / popups
+  ══════════════════════════════════════════════════════════════ */
+  function spawnParticle(p) {
+    if (particles.length >= MAX_PARTICLES) particles.shift();
+    particles.push(p);
+  }
+  function spawnPopup(text, x, y, color, size, font) {
+    popups.push({ text: text, x: x, y: y, vy: -26, life: 1.15, max: 1.15, color: color || '#bfeeff', size: size || 16, font: font || "'Jua','Pretendard',sans-serif" });
+  }
+  function updateFx(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.g) p.vy += p.g * dt;
+      if (p.vr) p.rot += p.vr * dt;
+      if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; }
+      if (p.grow) p.size += p.grow * dt;
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const q = popups[i];
+      q.life -= dt;
+      q.y += q.vy * dt;
+      q.vy *= Math.max(0, 1 - 1.6 * dt);
+      if (q.life <= 0) popups.splice(i, 1);
+    }
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.9);
+    if (state.overlayTimer > 0) {
+      state.overlayTimer -= dt;
+      if (state.overlayTimer <= 0 && state.pendingOverlay) {
+        const which = state.pendingOverlay;
+        state.pendingOverlay = null;
+        if (which === 'stage') showStageOverlay();
+        else if (which === 'crash') showCrashOverlay();
+        else if (which === 'over') showResultOverlay();
+      }
+    }
+    // dashed wind dust while playing
+    const cfg = state.cfg;
+    if (state.phase === 'playing' && cfg && cfg.windMax > 0 && Math.abs(state.wind) > 0.1) {
+      if (Math.random() < dt * 14) {
+        spawnParticle({
+          type: 'dust', x: state.wind > 0 ? -4 : W + 4, y: rand(20, H * 0.72),
+          vx: state.wind * 26 + (state.wind > 0 ? 20 : -20), vy: rand(-4, 4),
+          life: rand(1.1, 1.8), max: 1.8, size: rand(0.8, 1.8), alpha: 0.5, color: '190,220,255'
+        });
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Game logic
+  ══════════════════════════════════════════════════════════════ */
+  let bannerTimer = 0, toastTimer = 0;
+
+  function showBanner(text, ms) {
+    banner.textContent = text;
+    banner.classList.remove('hidden');
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = '';
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { banner.classList.add('hidden'); }, ms || 1500);
+  }
+  function toast(text, ms) {
+    toastEl.textContent = text;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.add('hidden'); }, ms || 1800);
+  }
+  function hideOverlays() {
+    titleOverlay.classList.add('hidden');
+    stageOverlay.classList.add('hidden');
+    crashOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    shareModal.classList.add('hidden');
+  }
+
+  function startGame() {
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    unlockAudio();
+    hideOverlays();
+    state.score = 0; state.newBest = false;
+    state.lives = START_LIVES;
+    state.stats = { landed: 0, perfect: 0, crashes: 0, bestMult: 0, maxStage: 1 };
+    state.lastLanding = null;
+    state.overlayTimer = 0; state.pendingOverlay = null;
+    particles.length = 0; popups.length = 0;
+    setupStage(1);
+    state.phase = 'playing';
+    state.shake = 0;
+    showBanner('STAGE 1 · 넓은 착륙대에 천천히!', 1800);
+    updateHud();
+  }
+
+  function retryStage() {
+    if (state.phase !== 'crashed') return;
+    hideOverlays();
+    state.pendingOverlay = null; state.overlayTimer = 0;
+    resetLanderForStage();
+    state.phase = 'playing';
+    particles.length = 0; popups.length = 0;
+    showBanner('STAGE ' + state.stage + ' · 다시 도전!', 1400);
+    updateHud();
+  }
+
+  function nextStage() {
+    if (state.phase !== 'landed') return;
+    hideOverlays();
+    state.pendingOverlay = null; state.overlayTimer = 0;
+    particles.length = 0; popups.length = 0;
+    setupStage(state.stage + 1);
+    state.phase = 'playing';
+    const wmsg = state.cfg.windMax > 0 ? ' · 💨 태양풍 주의!' : '';
+    showBanner('STAGE ' + state.stage + ' 시작!' + wmsg, 1700);
+    updateHud();
+  }
+
+  function showTitle() {
+    hideOverlays();
+    state.phase = 'title';
+    state.score = 0; state.newBest = false;
+    state.lives = START_LIVES;
+    state.stats = { landed: 0, perfect: 0, crashes: 0, bestMult: 0, maxStage: 1 };
+    state.lastLanding = null;
+    state.overlayTimer = 0; state.pendingOverlay = null;
+    particles.length = 0; popups.length = 0; state.shake = 0;
+    setupStage(1);
+    titleOverlay.classList.remove('hidden');
+    titleBest.textContent = fmt(state.best) + '점';
+    syncGlobalBest();
+    updateHud();
+  }
+
+  function landingReasonDetail(pad, cfg) {
+    const vyBad = Math.abs(state.vy) > cfg.maxSafeVY;
+    const vxBad = Math.abs(state.vx) > cfg.maxSafeVX;
+    const angBad = Math.abs(state.angle) > cfg.maxSafeAngle;
+    if (state.fuel <= 0) return '연료가 바닥났어요!';
+    if (!pad) return '착륙대 밖에 내려앉았어요!';
+    if (vyBad) return '하강 속도(VY)가 너무 빨라요!';
+    if (vxBad) return '수평 속도(VX)가 너무 빨라요!';
+    if (angBad) return '기울기가 너무 커요!';
+    return '착륙에 실패했어요!';
+  }
+
+  function landSuccess(pad) {
+    const cfg = state.cfg;
+    const vyAbs = Math.abs(state.vy), vxAbs = Math.abs(state.vx), angAbs = Math.abs(state.angle);
+    const ratio = Math.max(vyAbs / cfg.maxSafeVY, vxAbs / cfg.maxSafeVX, angAbs / cfg.maxSafeAngle);
+    const perfect = ratio <= 0.55;
+    const fuelBonus = Math.round(state.fuel * 10);
+    const precisionBonus = perfect ? 300 : 120;
+    const gained = Math.round((fuelBonus + precisionBonus) * pad.mult);
+
+    state.phase = 'landed';
+    state.thrusting = false; pointerState.active = false;
+    state.vy = 0; state.vx = 0; state.angle = 0; state.targetAngle = 0;
+    state.x = clamp(state.x, pad.x0 + 10, pad.x1 - 10);
+    state.y = pad.y - 11;
+    state.score += gained;
+    saveBestNow();
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.score); } catch (e) {}
+    state.stats.landed += 1;
+    if (perfect) state.stats.perfect += 1;
+    if (pad.mult > state.stats.bestMult) state.stats.bestMult = pad.mult;
+    state.lastLanding = {
+      mult: pad.mult, fuelBonus: fuelBonus, precisionBonus: precisionBonus,
+      perfect: perfect, ratio: ratio, gained: gained, stage: state.stage
+    };
+
+    // FX
+    for (let i = 0; i < 20; i++) {
+      const off = rand(-pad.w * 0.5, pad.w * 0.5);
+      const dir = off >= 0 ? 1 : -1;
+      spawnParticle({
+        type: 'dust', x: pad.cx + off, y: pad.y - 1,
+        vx: dir * rand(18, 70), vy: -rand(4, 24), g: 26,
+        life: rand(0.45, 0.9), max: 0.9, size: rand(2, 4.5), grow: 9, alpha: 0.55, color: '180,225,255'
+      });
+    }
+    spawnPopup(perfect ? 'PERFECT!' : 'GOOD!', state.x, state.y - 34, perfect ? '#fde047' : '#7dd3fc', perfect ? 22 : 18);
+    spawnPopup('+' + fmt(gained) + '점', state.x, state.y - 14, '#6ee7ff', 17);
+    sfxLand(perfect);
+
+    state.overlayTimer = 0.8;
+    state.pendingOverlay = 'stage';
+    updateHud();
+  }
+
+  function crash() {
+    if (state.phase !== 'playing') return;
+    const cfg = state.cfg;
+    let onPad = null;
+    for (let i = 0; i < state.pads.length; i++) {
+      const p = state.pads[i];
+      if (state.x - 9 >= p.x0 - 1 && state.x + 9 <= p.x1 + 1) { onPad = p; break; }
+    }
+    // reason captured before mutating
+    const reason = landingReasonDetail(onPad, cfg);
+    state.phase = 'crashed';
+    state.thrusting = false; pointerState.active = false;
+    state.lives = Math.max(0, state.lives - 1);
+    state.stats.crashes += 1;
+    state.shake = 0.55;
+    explodeAt(state.x, state.y);
+    sfxCrash();
+    state.crashReasonText = reason;
+    if (state.lives <= 0) {
+      state.overlayTimer = 1.0;
+      state.pendingOverlay = 'over';
+      state.gameOverPending = true;
+    } else {
+      state.overlayTimer = 0.75;
+      state.pendingOverlay = 'crash';
+      state.gameOverPending = false;
+    }
+    updateHud();
+  }
+
+  function explodeAt(x, y) {
+    for (let i = 0; i < 28; i++) {
+      const a = rand(0, Math.PI * 2), s = rand(35, 180);
+      spawnParticle({
+        type: 'debris', x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 22, g: 90,
+        life: rand(0.5, 1.15), max: 1.15, size: rand(1.4, 3.4), rot: rand(0, 6), vr: rand(-9, 9),
+        color: i % 3 === 0 ? '255,205,120' : (i % 3 === 1 ? '170,220,255' : '255,130,150')
+      });
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = rand(0, Math.PI * 2), s = rand(10, 62);
+      spawnParticle({
+        type: 'smoke', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 16,
+        life: rand(0.6, 1.25), max: 1.25, size: rand(5, 9.5), grow: 18, alpha: 0.5, color: '125,145,180', drag: 1.2
+      });
+    }
+    spawnPopup('💥', x, y - 8, '#ffb4c0', 24);
+  }
+
+  function gameOver() {
+    state.phase = 'over';
+    saveBestNow();
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.score); } catch (e) {}
+    hideOverlays();
+    finalScore.textContent = fmt(state.score) + '점';
+    finalBest.textContent = fmt(state.best) + '점';
+    syncGlobalBest();
+    finalMeta.textContent = '🛬 착륙 성공 ' + state.stats.landed + '회 · PERFECT ' + state.stats.perfect + '회 · 스테이지 ' + state.stats.maxStage + ' 도달';
+    resultBadge.textContent = state.newBest ? '🎉 신기록!' : '임무 종료';
+    resultBadge.className = 'result-badge' + (state.newBest ? ' new' : '');
+    resultOverlay.classList.remove('hidden');
+    sfxTick();
+    updateHud();
+  }
+
+  function showStageOverlay() {
+    const L = state.lastLanding;
+    if (!L) return;
+    stageBadge.textContent = L.perfect ? 'PERFECT!' : 'GOOD!';
+    stageBadge.className = 'result-badge' + (L.perfect ? ' new' : '');
+    stagePadMul.textContent = '×' + L.mult + ' 패드';
+    stageGain.textContent = '+' + fmt(L.gained) + '점';
+    stageMeta.textContent = '연료 보너스 +' + fmt(L.fuelBonus) + ' · 정밀 보너스 +' + fmt(L.precisionBonus);
+    stageTotal.textContent = '누적 ' + fmt(state.score) + '점 · 다음은 스테이지 ' + (state.stage + 1);
+    stageOverlay.classList.remove('hidden');
+  }
+
+  function showCrashOverlay() {
+    crashReason.textContent = state.crashReasonText || '착륙에 실패했어요!';
+    crashLives.textContent = '남은 기회 ' + '❤️'.repeat(Math.max(0, state.lives));
+    crashOverlay.classList.remove('hidden');
+  }
+
+  function showResultOverlay() {
+    if (state.gameOverPending) { state.gameOverPending = false; gameOver(); }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     World update
+  ══════════════════════════════════════════════════════════════ */
+  const keys = { thrust: false, left: false, right: false };
+  const pointerState = { active: false, id: null, originX: 0, startAngle: 0 };
+
+  function syncThrust() {
+    const want = (pointerState.active || keys.thrust) && state.phase === 'playing' && state.fuel > 0;
+    state.thrusting = !!want;
+  }
+
+  function updateWorld(dt, now) {
+    const cfg = state.cfg;
+    if (!cfg) return;
+
+    // keyboard attitude slewing
+    if (keys.left || keys.right) {
+      const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      state.targetAngle = clamp(state.targetAngle + dir * ROT_RATE * dt, -MAX_TILT, MAX_TILT);
+    }
+    state.thrusting = (pointerState.active || keys.thrust) && state.fuel > 0;
+
+    const rad = state.angle * Math.PI / 180;
+    let ax = 0, ay = cfg.gravity;
+    if (state.thrusting) {
+      ax += Math.sin(rad) * THRUST;
+      ay -= Math.cos(rad) * THRUST;
+      state.fuel = Math.max(0, state.fuel - FUEL_BURN * dt);
+      if (state.fuel <= 0) {
+        state.thrusting = false;
+        spawnPopup('연료 고갈!', state.x, state.y - 28, '#fb7185', 15);
+      }
+    }
+    if (state.wind) ax += state.wind;
+
+    state.vx += ax * dt;
+    state.vy += ay * dt;
+    state.x += state.vx * dt;
+    state.y += state.vy * dt;
+
+    // rotate toward target angle
+    const diff = state.targetAngle - state.angle;
+    if (Math.abs(diff) > 0.001) {
+      const step = Math.sign(diff) * Math.min(Math.abs(diff), ROT_RATE * dt);
+      state.angle = clamp(state.angle + step, -MAX_TILT, MAX_TILT);
+    }
+
+    // bounds
+    if (state.x < 10) { state.x = 10; if (state.vx < 0) state.vx = -state.vx * 0.35; }
+    if (state.x > W - 10) { state.x = W - 10; if (state.vx > 0) state.vx = -state.vx * 0.35; }
+    if (state.y < 14) { state.y = 14; if (state.vy < 0) state.vy = 0; }
+
+    // wind changes
+    if (cfg.windMax > 0) {
+      state.windTimer -= dt;
+      if (state.windTimer <= 0) {
+        state.windTimer = 5 + Math.random() * 4;
+        if (Math.random() < 0.62) state.windDir = -state.windDir;
+        state.wind = state.windDir * cfg.windMax * (0.55 + Math.random() * 0.45);
+        showBanner('💨 태양풍 ' + (state.wind < 0 ? '◀ ' : '▶ ') + Math.abs(state.wind).toFixed(1) + ' 방향 전환!', 1200);
+      }
+    }
+
+    // warning beeps as descent speed nears the danger limit
+    if (state.vy > cfg.maxSafeVY * 0.95 && now - state.beepAt > 0.42) {
+      state.beepAt = now;
+      sfxBeep();
+    }
+
+    // thrust particles
+    if (state.thrusting) {
+      state.emitAcc += dt * 95;
+      while (state.emitAcc >= 1) {
+        state.emitAcc -= 1;
+        const nx = state.x - Math.sin(rad) * 9;
+        const ny = state.y + Math.cos(rad) * 9;
+        const sp = rand(45, 95);
+        spawnParticle({
+          type: 'smoke', x: nx + rand(-2, 2), y: ny + rand(-1, 1),
+          vx: -Math.sin(rad) * sp + rand(-12, 12) + state.wind * 1.2,
+          vy: Math.cos(rad) * sp + rand(-8, 8),
+          life: rand(0.35, 0.7), max: 0.7, size: rand(2.4, 4.6), grow: 14, alpha: 0.36, color: '210,225,255', drag: 2.2
+        });
+        if (Math.random() < 0.4) {
+          spawnParticle({
+            type: 'spark', x: nx, y: ny,
+            vx: -Math.sin(rad) * rand(60, 135) + rand(-26, 26),
+            vy: Math.cos(rad) * rand(60, 135) + rand(-26, 26),
+            life: rand(0.15, 0.36), max: 0.36, size: rand(1, 2.1),
+            color: Math.random() < 0.5 ? '120,230,255' : '255,190,90', drag: 1.5
+          });
+        }
+      }
+    } else {
+      state.emitAcc = 0;
+    }
+
+    // touchdown test with the two feet
+    const feetY = state.y + 11;
+    const lx = state.x - 9, rx = state.x + 9;
+    const gyL = state.terrain.groundY(lx);
+    const gyR = state.terrain.groundY(rx);
+    if (feetY >= gyL || feetY >= gyR) {
+      let hitPad = null;
+      for (let i = 0; i < state.pads.length; i++) {
+        const p = state.pads[i];
+        if (lx >= p.x0 - 1 && rx <= p.x1 + 1) { hitPad = p; break; }
+      }
+      const okVY = Math.abs(state.vy) <= cfg.maxSafeVY;
+      const okVX = Math.abs(state.vx) <= cfg.maxSafeVX;
+      const okAng = Math.abs(state.angle) <= cfg.maxSafeAngle;
+      if (hitPad && okVY && okVX && okAng) {
+        landSuccess(hitPad);
+      } else {
+        crash();
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     HUD
+  ══════════════════════════════════════════════════════════════ */
+  function setText(el, v) { if (el && el._t !== v) { el._t = v; el.textContent = v; } }
+  function speedClass(v, lim) {
+    const a = Math.abs(v);
+    if (a <= lim) return 'ok';
+    if (a <= lim * 1.6) return 'warn';
+    return 'bad';
+  }
+  function setCardClass(el, cls) {
+    if (!el) return;
+    const base = el.className.replace(/\b(ok|warn|bad|low)\b/g, '').replace(/\s+/g, ' ').trim();
+    const next = base + (cls ? ' ' + cls : '');
+    if (el._c !== next) { el._c = next; el.className = next; }
+  }
+
+  function updateHud() {
+    const cfg = state.cfg;
+    setText(scoreVal, fmt(state.score));
+    const g = readGlobalBest();
+    setText(globalBestVal, g === null ? '—' : fmt(g) + '점');
+    setText(stageVal, String(state.stage));
+    setText(livesVal, '❤️'.repeat(Math.max(0, state.lives)) + '🤍'.repeat(Math.max(0, START_LIVES - state.lives)));
+    const fuelPct = state.fuelMax > 0 ? clamp(state.fuel / state.fuelMax, 0, 1) : 0;
+    setText(fuelVal, String(Math.round(fuelPct * 100)));
+    if (fuelFill) { const w = (fuelPct * 100).toFixed(1) + '%'; if (fuelFill._w !== w) { fuelFill._w = w; fuelFill.style.width = w; } }
+    setCardClass(fuelCard, fuelPct <= 0.22 ? 'low' : '');
+    if (cfg) {
+      setText(vyVal, String(Math.round(state.vy)));
+      setText(vxVal, String(Math.round(state.vx)));
+      setText(angVal, Math.round(state.angle) + '°');
+      setCardClass(vyCard, speedClass(state.vy, cfg.maxSafeVY));
+      setCardClass(vxCard, speedClass(state.vx, cfg.maxSafeVX));
+      setCardClass(angCard, speedClass(state.angle, cfg.maxSafeAngle));
+    }
+    const pct = clamp(50 + (state.angle / MAX_TILT) * 50, 0, 100);
+    if (attNeedle) { const l = pct.toFixed(1) + '%'; if (attNeedle._l !== l) { attNeedle._l = l; attNeedle.style.left = l; } }
+    setText(attVal, Math.round(state.angle) + '°');
+    if (attTrack) attTrack.setAttribute('aria-valuenow', String(Math.round(state.angle)));
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Drawing
+  ══════════════════════════════════════════════════════════════ */
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#02030a');
+    g.addColorStop(0.42, '#06112a');
+    g.addColorStop(0.78, '#0b1d40');
+    g.addColorStop(1, '#132a55');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // nebula hints
+    let rg = ctx.createRadialGradient(W * 0.18, H * 0.14, 0, W * 0.18, H * 0.14, 150);
+    rg.addColorStop(0, 'rgba(70,140,255,0.13)');
+    rg.addColorStop(1, 'rgba(70,140,255,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    rg = ctx.createRadialGradient(W * 0.86, H * 0.5, 0, W * 0.86, H * 0.5, 140);
+    rg.addColorStop(0, 'rgba(150,90,255,0.10)');
+    rg.addColorStop(1, 'rgba(150,90,255,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawStars(now) {
+    const par = (state.x - W / 2);
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const off = par * (s.layer ? 0.05 : 0.025);
+      let x = (s.rx * W + off) % W;
+      if (x < 0) x += W;
+      const y = s.ry * H * 0.82;
+      const a = 0.32 + 0.62 * (0.5 + 0.5 * Math.sin(now * 0.0016 * s.sp + s.ph));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.layer ? '#e6f3ff' : '#9fc0ea';
+      ctx.beginPath();
+      ctx.arc(x, y, s.r * (s.layer ? 1 : 0.8), 0, 6.283);
+      ctx.fill();
+      if (s.r > 1.45) {
+        ctx.globalAlpha = a * 0.6;
+        ctx.fillRect(x - s.r * 3, y - 0.4, s.r * 6, 0.8);
+        ctx.fillRect(x - 0.4, y - s.r * 3, 0.8, s.r * 6);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawEarth(now) {
+    const ex = W * 0.8 - (state.x - W / 2) * 0.018;
+    const ey = Math.min(104, H * 0.17) + Math.sin(now * 0.0004) * 2.5;
+    const er = 25;
+    // glow
+    let gg = ctx.createRadialGradient(ex, ey, er * 0.7, ex, ey, er * 2.0);
+    gg.addColorStop(0, 'rgba(90,190,255,0.34)');
+    gg.addColorStop(1, 'rgba(90,190,255,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(ex, ey, er * 2.0, 0, 6.283); ctx.fill();
+    // planet body
+    const pg = ctx.createRadialGradient(ex - er * 0.38, ey - er * 0.4, er * 0.1, ex, ey, er);
+    pg.addColorStop(0, '#b5efff');
+    pg.addColorStop(0.4, '#45b0ee');
+    pg.addColorStop(0.78, '#1a5fae');
+    pg.addColorStop(1, '#0a2b61');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.283); ctx.fill();
+    // continents + clouds clipped to the globe
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.283); ctx.clip();
+    ctx.fillStyle = 'rgba(84,205,140,0.55)';
+    ctx.beginPath(); ctx.ellipse(ex - 9, ey - 7, 10, 5.5, 0.4, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + 8, ey + 6, 9, 4.5, -0.3, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex - 2, ey + 10, 6, 3, 0.1, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.36)';
+    ctx.beginPath(); ctx.ellipse(ex - 4, ey - 13, 14, 3.2, 0.15, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + 6, ey + 2, 11, 2.6, -0.2, 0, 6.283); ctx.fill();
+    // night side shade
+    const sg = ctx.createLinearGradient(ex - er, ey - er, ex + er, ey + er);
+    sg.addColorStop(0, 'rgba(0,0,20,0)');
+    sg.addColorStop(0.62, 'rgba(0,0,20,0.05)');
+    sg.addColorStop(1, 'rgba(0,0,20,0.72)');
+    ctx.fillStyle = sg; ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+    ctx.restore();
+    // atmosphere ring
+    ctx.strokeStyle = 'rgba(140,220,255,0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(ex, ey, er + 0.6, 0, 6.283); ctx.stroke();
+  }
+
+  function drawFarRidge() {
+    // softer, farther ridge line for depth
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    const base = H - 58;
+    for (let x = 0; x <= W; x += 6) {
+      const y = base - 10 * Math.sin(x * 0.017 + 1.3) - 6 * Math.sin(x * 0.043 + 0.5);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(16,34,72,0.72)';
+    ctx.fill();
+  }
+
+  function drawTerrain() {
+    const T = state.terrain;
+    if (!T) return;
+    // main moon ground
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 3) ctx.lineTo(x, T.groundY(x));
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, H * 0.62, 0, H);
+    g.addColorStop(0, '#2a3c63');
+    g.addColorStop(0.32, '#182544');
+    g.addColorStop(1, '#060a18');
+    ctx.fillStyle = g;
+    ctx.fill();
+    // craters
+    for (let i = 0; i < T.craters.length; i++) {
+      const c = T.craters[i];
+      const cy = T.groundY(c.x) + c.ry + 2;
+      ctx.beginPath();
+      ctx.ellipse(c.x, cy, c.rx, c.ry, 0, 0, 6.283);
+      ctx.fillStyle = 'rgba(4,7,18,0.62)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(c.x, cy - 0.5, c.rx, c.ry, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.strokeStyle = 'rgba(150,190,255,0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    // rim light
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 3) {
+      if (x === 0) ctx.moveTo(x, T.groundY(x)); else ctx.lineTo(x, T.groundY(x));
+    }
+    ctx.strokeStyle = 'rgba(150,196,255,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function drawPad(pad, now) {
+    const neon = pad.mult === 5 ? '#d7fff6' : (pad.mult === 3 ? '#a8f2ff' : '#4fdcff');
+    // glow strip
+    ctx.save();
+    ctx.shadowColor = neon;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = neon;
+    ctx.fillRect(pad.x0, pad.y - 2, pad.x1 - pad.x0, 4);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(pad.x0 + 3, pad.y - 1.2, pad.x1 - pad.x0 - 6, 1.4);
+    // beacon posts at both ends
+    const blink = 0.45 + 0.55 * Math.abs(Math.sin(now * 0.003 + pad.cx));
+    ctx.strokeStyle = 'rgba(190,235,255,0.65)';
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 2; k++) {
+      const bx = k ? pad.x1 - 1.5 : pad.x0 + 1.5;
+      ctx.beginPath(); ctx.moveTo(bx, pad.y); ctx.lineTo(bx, pad.y - 9); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.65 * blink).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(bx, pad.y - 10, 1.7, 0, 6.283); ctx.fill();
+    }
+    // multiplier label on the ground just below the pad line
+    const label = '×' + pad.mult;
+    ctx.font = "800 13px 'Barlow Condensed','Jua','Pretendard',sans-serif";
+    const tw = ctx.measureText(label).width;
+    const lx = pad.cx, ly = pad.y + 15;
+    roundRectPath(ctx, lx - tw / 2 - 7, ly - 9, tw + 14, 17, 8.5);
+    ctx.fillStyle = 'rgba(3,12,26,0.78)';
+    ctx.fill();
+    ctx.strokeStyle = neon;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = neon;
+    ctx.fillText(label, lx, ly - 0.5);
+    ctx.restore();
+  }
+
+  function drawLander(x, y, angleDeg, showFlame, thrustLvl, now) {
+    const rad = angleDeg * Math.PI / 180;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rad);
+
+    if (showFlame) {
+      const flick = 0.82 + Math.random() * 0.36;
+      const fl = (17 + 13 * thrustLvl) * flick;
+      // soft glow halo behind the plume
+      const hg = ctx.createRadialGradient(0, 12, 1, 0, 12, 30);
+      hg.addColorStop(0, 'rgba(255,180,90,0.55)');
+      hg.addColorStop(0.5, 'rgba(120,220,255,0.28)');
+      hg.addColorStop(1, 'rgba(120,220,255,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(0, 13, 30, 0, 6.283); ctx.fill();
+      // outer orange plume
+      const g1 = ctx.createLinearGradient(0, 8, 0, 8 + fl * 1.2);
+      g1.addColorStop(0, 'rgba(255,214,120,0.95)');
+      g1.addColorStop(0.42, 'rgba(255,140,60,0.72)');
+      g1.addColorStop(1, 'rgba(255,110,50,0)');
+      ctx.fillStyle = g1;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, 8); ctx.lineTo(6.2, 8);
+      ctx.quadraticCurveTo(3.2, 8 + fl * 0.55, 0, 8 + fl * 1.2);
+      ctx.quadraticCurveTo(-3.2, 8 + fl * 0.55, -6.2, 8);
+      ctx.closePath(); ctx.fill();
+      // inner cyan-white core
+      const g2 = ctx.createLinearGradient(0, 8, 0, 8 + fl * 0.9);
+      g2.addColorStop(0, 'rgba(255,255,255,1)');
+      g2.addColorStop(0.42, 'rgba(170,245,255,0.98)');
+      g2.addColorStop(1, 'rgba(90,170,255,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.moveTo(-3.2, 8); ctx.lineTo(3.2, 8);
+      ctx.quadraticCurveTo(1.6, 8 + fl * 0.45, 0, 8 + fl * 0.9);
+      ctx.quadraticCurveTo(-1.6, 8 + fl * 0.45, -3.2, 8);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // landing legs
+    ctx.strokeStyle = '#b9c8e6';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-5.5, 5); ctx.lineTo(-9, 11);
+    ctx.moveTo(5.5, 5); ctx.lineTo(9, 11);
+    ctx.stroke();
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-11.5, 11.5); ctx.lineTo(-7, 11.5);
+    ctx.moveTo(7, 11.5); ctx.lineTo(11.5, 11.5);
+    ctx.stroke();
+
+    // nozzle
+    ctx.fillStyle = '#526485';
+    ctx.beginPath();
+    ctx.moveTo(-4, 5.5); ctx.lineTo(4, 5.5); ctx.lineTo(2.6, 8.6); ctx.lineTo(-2.6, 8.6);
+    ctx.closePath(); ctx.fill();
+
+    // antenna
+    ctx.strokeStyle = '#a9bde0'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -12.5); ctx.stroke();
+    ctx.fillStyle = (Math.floor(now / 420) % 2 === 0) ? '#ff6b81' : '#5b2230';
+    ctx.beginPath(); ctx.arc(0, -13.2, 1.5, 0, 6.283); ctx.fill();
+
+    // body capsule
+    const bg = ctx.createLinearGradient(-8, -9, 8, 8);
+    bg.addColorStop(0, '#f6faff');
+    bg.addColorStop(0.5, '#cbd8ef');
+    bg.addColorStop(1, '#8ea3c7');
+    ctx.fillStyle = bg;
+    roundRectPath(ctx, -7.2, -8, 14.4, 14.6, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // porthole
+    ctx.fillStyle = '#0b2a40';
+    ctx.beginPath(); ctx.arc(0, -2.6, 3, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#5ce1ff';
+    ctx.beginPath(); ctx.arc(-0.8, -3.3, 1.2, 0, 6.283); ctx.fill();
+    // body stripe
+    ctx.fillStyle = 'rgba(79,230,255,0.55)';
+    ctx.fillRect(-7, 2.2, 14, 1.2);
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const k = clamp(p.life / p.max, 0, 1);
+      if (p.type === 'smoke' || p.type === 'dust') {
+        ctx.globalAlpha = (p.alpha || 0.4) * k;
+        ctx.fillStyle = 'rgb(' + p.color + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.5, p.size), 0, 6.283); ctx.fill();
+      } else if (p.type === 'spark') {
+        ctx.globalAlpha = k;
+        ctx.fillStyle = 'rgb(' + p.color + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.4, p.size), 0, 6.283); ctx.fill();
+      } else if (p.type === 'debris') {
+        ctx.globalAlpha = Math.min(1, k * 1.4);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        ctx.fillStyle = 'rgb(' + p.color + ')';
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.75);
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPopups() {
+    for (let i = 0; i < popups.length; i++) {
+      const q = popups[i];
+      const k = clamp(q.life / q.max, 0, 1);
+      ctx.globalAlpha = Math.min(1, k * 1.7);
+      ctx.font = '400 ' + q.size + 'px ' + q.font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(2,8,18,0.7)';
+      ctx.strokeText(q.text, q.x, q.y);
+      ctx.fillStyle = q.color;
+      ctx.fillText(q.text, q.x, q.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawWindIndicator() {
+    const cfg = state.cfg;
+    if (!cfg || cfg.windMax <= 0) return;
+    const w = state.wind;
+    const label = '태양풍 ' + Math.abs(w).toFixed(1);
+    ctx.save();
+    ctx.font = "800 11px 'Pretendard','Jua',sans-serif";
+    const tw = ctx.measureText(label).width;
+    const cx = 8, cy = 8, hh = 21, ww = tw + 44;
+    roundRectPath(ctx, cx, cy, ww, hh, 10.5);
+    ctx.fillStyle = 'rgba(4,14,30,0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125,211,252,0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // arrow head + shaft (left 10..26)
+    const ay = cy + hh / 2;
+    const L = cx + 11, R = cx + 26;
+    const dir = w < 0 ? -1 : 1;
+    ctx.strokeStyle = '#8fd8ff';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dir > 0 ? L : R, ay);
+    ctx.lineTo(dir > 0 ? R : L, ay);
+    ctx.stroke();
+    ctx.beginPath();
+    if (dir > 0) {
+      ctx.moveTo(R, ay); ctx.lineTo(R - 5, ay - 4); ctx.lineTo(R - 5, ay + 4);
+    } else {
+      ctx.moveTo(L, ay); ctx.lineTo(L + 5, ay - 4); ctx.lineTo(L + 5, ay + 4);
+    }
+    ctx.closePath(); ctx.fillStyle = '#8fd8ff'; ctx.fill();
+    ctx.fillStyle = '#c4ecff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx + 32, ay + 0.5);
+    ctx.restore();
+  }
+
+  function draw(now) {
+    const sx = canvas.width / W;
+    ctx.setTransform(sx, 0, 0, sx, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    drawSky();
+    drawStars(now);
+    drawEarth(now);
+    drawFarRidge();
+    drawTerrain();
+
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate(rand(-1, 1) * state.shake * 5, rand(-1, 1) * state.shake * 5);
+    }
+    // pads
+    for (let i = 0; i < state.pads.length; i++) drawPad(state.pads[i], now);
+
+    // particles behind the lander (smoke rises behind)
+    drawParticles();
+
+    // lander
+    if (state.phase === 'title') {
+      const bx = state.pads.length ? state.pads[0].cx : W / 2;
+      const by = Math.min(H * 0.36, 92) + Math.sin(now / 640) * 5;
+      const ba = Math.sin(now / 940) * 9;
+      drawLander(bx, by, ba, false, 0, now);
+    } else if (state.phase === 'playing' || state.phase === 'landed') {
+      const showFlame = state.phase === 'playing' && state.thrusting && state.fuel > 0;
+      const lvl = state.thrusting ? 1 : 0;
+      drawLander(state.x, state.y, state.angle, showFlame, lvl, now);
+    }
+
+    drawPopups();
+    ctx.restore();
+
+    drawWindIndicator();
+
+    // dark vignette edges
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,10,0)');
+    vg.addColorStop(1, 'rgba(0,0,10,0.42)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Share (Web Share → execCommand copy → manual textarea modal)
+  ══════════════════════════════════════════════════════════════ */
+  function buildShareText() {
+    const g = readGlobalBest();
+    const lines = ['🌙 파비 루나 랜더'];
+    if (state.phase === 'title') {
+      lines.push('🏆 내 최고: ' + fmt(state.best) + '점' + (g !== null ? ' · 🌍 전체 최고: ' + fmt(g) + '점' : ''));
+      lines.push('드래그로 기울이고 눌러서 분사! 달 착륙대(×2·×3·×5)에 부드럽게 내려 앉혀 보세요!');
+    } else {
+      lines.push('🚀 점수: ' + fmt(state.score) + '점 · 스테이지 ' + state.stage + ' 달성');
+      lines.push('🛬 착륙 성공 ' + state.stats.landed + '회 · PERFECT ' + state.stats.perfect + '회');
+      lines.push('🏆 내 최고: ' + fmt(state.best) + '점' + (g !== null ? ' · 🌍 전체 최고: ' + fmt(g) + '점' : ''));
+      if (state.newBest) lines.push('✨ 신기록 달성!');
+      lines.push('달 착륙선을 부드럽게 착륙시켜라! 🌙');
+    }
+    return lines.join('\n');
+  }
+
+  function openShareModal(text) {
+    shareTextArea.value = text;
+    shareModal.classList.remove('hidden');
+    try { shareTextArea.focus(); shareTextArea.select(); } catch (e) {}
+  }
+
+  function tryExecCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  async function shareRecord() {
+    const text = buildShareText();
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: '파비 루나 랜더', text: text });
+        return 'share';
+      } catch (e) {
+        if (e && e.name === 'AbortError') return 'cancelled';
+      }
+    }
+    if (tryExecCopy(text)) {
+      toast('📋 기록이 복사됐어요! 카톡에 붙여넣어 보세요', 1900);
+      return 'clipboard';
+    }
+    openShareModal(text);
+    toast('📋 아래 기록을 길게 눌러 복사해 주세요', 1900);
+    return 'manual';
+  }
+
+  function copyFromTextarea() {
+    const ta = shareTextArea;
+    let ok = false;
+    try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok) ok = tryExecCopy(ta.value);
+    if (ok) { toast('📋 기록이 복사됐어요!', 1600); return; }
+    toast('길게 눌러 직접 복사해 주세요', 1800);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Input — canvas: hold = thrust, drag left/right = tilt
+  ══════════════════════════════════════════════════════════════ */
+  function canvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * W,
+      y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * H
+    };
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    unlockAudio();
+    if (state.phase !== 'playing') return;
+    if (pointerState.active) return;
+    const p = canvasPos(e);
+    pointerState.active = true;
+    pointerState.id = e.pointerId;
+    pointerState.originX = p.x;
+    pointerState.startAngle = state.angle;
+    state.targetAngle = state.angle;
+    syncThrust();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!pointerState.active || e.pointerId !== pointerState.id) return;
+    e.preventDefault();
+    if (state.phase !== 'playing') return;
+    const p = canvasPos(e);
+    const dx = p.x - pointerState.originX;
+    state.targetAngle = clamp(pointerState.startAngle + dx * DRAG_DEG_PER_PX, -MAX_TILT, MAX_TILT);
+  }, { passive: false });
+
+  function endCanvasPointer(e) {
+    if (!pointerState.active) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== pointerState.id) return;
+    pointerState.active = false;
+    pointerState.id = null;
+    state.targetAngle = state.angle;
+    syncThrust();
+  }
+  canvas.addEventListener('pointerup', endCanvasPointer);
+  canvas.addEventListener('pointercancel', endCanvasPointer);
+  canvas.addEventListener('lostpointercapture', endCanvasPointer);
+
+  // keyboard
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      e.preventDefault();
+      if (state.phase === 'playing') keys.left = true;
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      e.preventDefault();
+      if (state.phase === 'playing') keys.right = true;
+    } else if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+      e.preventDefault();
+      if (state.phase === 'playing') { keys.thrust = true; unlockAudio(); syncThrust(); }
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      if (keys.left) { keys.left = false; state.targetAngle = state.angle; }
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      if (keys.right) { keys.right = false; state.targetAngle = state.angle; }
+    } else if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+      if (keys.thrust) { keys.thrust = false; syncThrust(); }
+    }
+  });
+
+  // fine tilt lever (attitude gauge) — sets target angle directly, no fuel burn
+  let attDrag = false;
+  function attSetFromEvent(e) {
+    const rect = attTrack.getBoundingClientRect();
+    const t = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    state.targetAngle = Math.round((t * 2 - 1) * MAX_TILT * 10) / 10;
+  }
+  attTrack.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    unlockAudio();
+    if (state.phase !== 'playing') return;
+    attDrag = true;
+    try { attTrack.setPointerCapture(e.pointerId); } catch (err) {}
+    attSetFromEvent(e);
+  }, { passive: false });
+  attTrack.addEventListener('pointermove', function (e) {
+    if (!attDrag) return;
+    e.preventDefault();
+    if (state.phase !== 'playing') return;
+    attSetFromEvent(e);
+  }, { passive: false });
+  function endAttPointer() { attDrag = false; }
+  attTrack.addEventListener('pointerup', endAttPointer);
+  attTrack.addEventListener('pointercancel', endAttPointer);
+  attTrack.addEventListener('lostpointercapture', endAttPointer);
+
+  /* ══════════════════════════════════════════════════════════════
+     Main loop
+  ══════════════════════════════════════════════════════════════ */
+  let loopLast = 0;
+  function frame(now) {
+    if (!loopLast) loopLast = now;
+    let dt = (now - loopLast) / 1000;
+    loopLast = now;
+    if (!(dt > 0)) dt = 0.016;
+    dt = Math.min(0.05, dt);
+    if (state.paused) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    updateFx(dt);
+    if (state.phase === 'playing') updateWorld(dt, now);
+    updateRocketSound(dt);
+    updateHud();
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Event wiring
+  ══════════════════════════════════════════════════════════════ */
+  startBtn.addEventListener('click', function () { this.blur(); startGame(); });
+  againBtn.addEventListener('click', function () { this.blur(); startGame(); });
+  homeBtn.addEventListener('click', function () { this.blur(); showTitle(); });
+  muteBtn.addEventListener('click', function () { this.blur(); toggleMute(); });
+  titleShareBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  resultShareBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  shareTopBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  nextStageBtn.addEventListener('click', function () { this.blur(); nextStage(); });
+  retryBtn.addEventListener('click', function () { this.blur(); retryStage(); });
+  giveUpBtn.addEventListener('click', function () {
+    this.blur();
+    if (state.phase !== 'crashed') return;
+    state.lives = 0;
+    state.gameOverPending = true;
+    hideOverlays();
+    gameOver();
+  });
+  shareCopyBtn.addEventListener('click', copyFromTextarea);
+  shareCloseBtn.addEventListener('click', function () { shareModal.classList.add('hidden'); });
+  shareModal.addEventListener('click', function (e) { if (e.target === shareModal) shareModal.classList.add('hidden'); });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      state.paused = true;
+      state.thrusting = false; pointerState.active = false; pointerState.id = null; attDrag = false;
+      keys.thrust = false; keys.left = false; keys.right = false;
+      if (audioCtx && audioCtx.state === 'running') { try { audioCtx.suspend(); } catch (e) {} }
+    } else {
+      state.paused = false;
+      loopLast = 0;
+      if (audioCtx && !state.muted && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+    }
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     Test hooks
+  ══════════════════════════════════════════════════════════════ */
+  window.__LL = {
+    MAX_TILT: MAX_TILT, DRAG_DEG_PER_PX: DRAG_DEG_PER_PX, ROT_RATE: ROT_RATE,
+    THRUST: THRUST, FUEL_BURN: FUEL_BURN, START_LIVES: START_LIVES,
+    W: function () { return W; },
+    H: function () { return H; },
+    state: function () {
+      const cfg = state.cfg;
+      return {
+        phase: state.phase, stage: state.stage, score: state.score, best: state.best,
+        globalBest: readGlobalBest(), newBest: state.newBest,
+        lives: state.lives, fuel: state.fuel, fuelMax: state.fuelMax,
+        x: state.x, y: state.y, vx: state.vx, vy: state.vy,
+        angle: state.angle, targetAngle: state.targetAngle,
+        thrusting: state.thrusting, muted: state.muted, paused: state.paused,
+        wind: state.wind, windMax: cfg ? cfg.windMax : 0,
+        gravity: cfg ? cfg.gravity : 0,
+        maxSafeVY: cfg ? cfg.maxSafeVY : 0, maxSafeVX: cfg ? cfg.maxSafeVX : 0,
+        maxSafeAngle: cfg ? cfg.maxSafeAngle : 0,
+        pads: state.pads.map(function (p) { return { mult: p.mult, x0: p.x0, x1: p.x1, cx: p.cx, w: p.w, y: p.y }; }),
+        stats: Object.assign({}, state.stats),
+        particles: particles.length, popups: popups.map(function (q) { return q.text; }),
+        lastLanding: state.lastLanding ? Object.assign({}, state.lastLanding) : null,
+        crashReasonText: state.crashReasonText || '',
+        overlay: {
+          title: !titleOverlay.classList.contains('hidden'),
+          stage: !stageOverlay.classList.contains('hidden'),
+          crash: !crashOverlay.classList.contains('hidden'),
+          result: !resultOverlay.classList.contains('hidden'),
+          share: !shareModal.classList.contains('hidden')
+        }
+      };
+    },
+    hud: function () {
+      return {
+        score: scoreVal.textContent, globalBest: globalBestVal.textContent,
+        stage: stageVal.textContent, lives: livesVal.textContent,
+        fuel: fuelVal.textContent, vy: vyVal.textContent, vx: vxVal.textContent, angle: angVal.textContent,
+        vyCls: vyCard.className, vxCls: vxCard.className, angCls: angCard.className, fuelCls: fuelCard.className,
+        att: attVal.textContent, attNeedle: attNeedle.style.left,
+        attZoneW: attZone.style.width, attZoneL: attZone.style.left
+      };
+    },
+    canvasPoint: function (lx, ly) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: rect.left + (lx / W) * rect.width, y: rect.top + (ly / H) * rect.height };
+    },
+    padApproachPoint: function (i, above) {
+      const p = state.pads[i];
+      return this.canvasPoint(p.cx, p.y - (above === undefined ? 60 : above));
+    },
+    groundYAt: function (x) { return state.terrain ? state.terrain.groundY(x) : 0; },
+    setLander: function (o) {
+      if (o.x !== undefined) state.x = o.x;
+      if (o.y !== undefined) state.y = o.y;
+      if (o.vx !== undefined) state.vx = o.vx;
+      if (o.vy !== undefined) state.vy = o.vy;
+      if (o.angle !== undefined) { state.angle = o.angle; state.targetAngle = o.angle; }
+      return true;
+    },
+    setFuel: function (v) { state.fuel = v; return true; },
+    setLives: function (v) { state.lives = v; return true; },
+    setScore: function (v) { state.score = v; return true; },
+    setWind: function (v) { state.wind = v; return true; },
+    forceCrash: function () { if (state.phase !== 'playing') return false; crash(); return true; },
+    forceGameOver: function () { state.lives = 0; if (state.phase === 'playing') { crash(); } return true; },
+    start: function () { startGame(); return true; },
+    home: function () { showTitle(); return true; },
+    next: function () { nextStage(); return true; },
+    retry: function () { retryStage(); return true; },
+    toggleMute: function () { toggleMute(); return state.muted; },
+    getShareText: function () { return buildShareText(); },
+    shareRecord: function () { return shareRecord(); }
+  };
+
+  /* ══════════════════════════════════════════════════════════════
+     Init
+  ══════════════════════════════════════════════════════════════ */
+  resize();
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { resize(); }).observe(stageWrap);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+  showTitle();
+  setInterval(syncGlobalBest, 500);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'lunar-lander';
+  const BEST_KEY = 'torutucal_arcade_lunar-lander_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiSet(score) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: CountAPI get → 더 좋은 기록이면 set (낮을수록 좋은 기록은 더 작을 때만) */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function mergePending(score) {
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (syncedBest === null) { syncedBest = value; return; }
+    if (MODE === 'high') syncedBest = Math.max(syncedBest, value);
+    else if (value > 0 && (syncedBest === 0 || value < syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (MODE === 'high') {
+      if (state.best === null || value > state.best) {
+        state.best = value;
+        writeCache(BEST_CACHE, value);
+        paint();
+      }
+    } else if (value > 0 && (state.best === null || !(state.best > 0) || value < state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;
+    syncedBest = latest;
+    state.best = latest;
+    writeCache(BEST_CACHE, latest);
+    paint();
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) {
+          mergePending(score);
+          break;
+        }
+        mergeSynced(latest);
+
+        if (latest > 0 && !isBetter(score, latest)) {
+          // 그 사이 다른 사람이 더 좋은 기록을 세움 → 서버 값이 전체 최고
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장
+        const saved = await callCountApiSet(score);
+        if (saved === null) {
+          state.best = latest;
+          writeCache(BEST_CACHE, latest);
+          paint();
+          mergePending(score);
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        if (syncedBest === null) syncedBest = confirmed;
+        else syncedBest = MODE === 'high' ? Math.max(syncedBest, confirmed) : Math.min(syncedBest, confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best) && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (state.best === null) {
+      queueBest(score);
+    } else if (state.best === 0 && isBetter(score, state.best)) {
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else if (recheck && (syncedBest === null || isBetter(score, syncedBest))) {
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest }),
+    _normalize: normalize,
+    _formatBest: formatBest
+  };
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+})();
+</script>
+</body>
+</html>
