@@ -386,6 +386,7 @@
   const PLAYS_CACHE = 'chopper_plays_cache_v1';
   const RESCUED_CACHE = 'chopper_rescued_cache_v1';
   const GLOBAL_BEST_CACHE = 'chopper_global_best_cache_v1';
+  const PENDING_KEY = 'chopper_pending_best_v1';
   const RESCUED_GAP_MS = 120;
 
   const host = location.hostname;
@@ -476,8 +477,18 @@
     }
   }
 
-  async function callCountApiSet(score) {
+  /* 🛡️ /set 최후 방어 — 서버 latest · 화면 state.globalBest · 영속 GLOBAL_BEST_CACHE · 재전송 큐 중
+     어느 하나라도 score보다 좋은 기록을 보유하면 /set을 보내지 않는다. */
+  async function callCountApiSet(score, latest) {
     if (!apiEnabled) return null;
+    score = Math.floor(Number(score));
+    if (!(score > 0)) return BLOCKED;
+    const cached = readCache(GLOBAL_BEST_CACHE);
+    const pending = readPending();
+    if (hasBest(latest) && latest > score) return BLOCKED;
+    if (hasBest(state.globalBest) && state.globalBest > score) return BLOCKED;
+    if (hasBest(cached) && cached > score) return BLOCKED;
+    if (hasBest(pending) && pending > score) return BLOCKED;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
@@ -581,15 +592,30 @@
     }
   }
 
-  /* ── 🏆 전체 최고: CountAPI get → 더 높으면 set ── */
+  /* ── 🏆 전체 최고: CountAPI get → 더 높으면 set (하향 덮어쓰기 금지 + 실패 기록 재전송 큐) ── */
   let syncedBest = null;      // 서버에서 확인된 전체 최고
-  let pendingBest = 0;        // 확인 요청 대기 중인 내 최고 점수
+  let pendingBest = 0;        // 확인 요청 대기 중인 내 최고 점수 (localStorage 재전송 큐)
   let activeBest = 0;         // 지금 확인 중인 점수
   let bestBusy = false;
   let sessionBrokeGlobal = false;
+  const BLOCKED = { blocked: true };
 
+  function hasBest(v) { return v !== null && v !== undefined && v > 0; }
+  function readPending() { const v = readCache(PENDING_KEY); return (v !== null && v > 0) ? Math.floor(v) : 0; }
+  function writePending(v) { if (v > 0) writeCache(PENDING_KEY, v); else { try { localStorage.removeItem(PENDING_KEY); } catch {} } }
+  function mergePending(score) {
+    if (!(score > 0)) return;
+    pendingBest = pendingBest === 0 ? score : Math.max(pendingBest, score);
+    writePending(pendingBest);
+  }
+  function adoptPersistedPending() {
+    const p = readPending();
+    if (p > 0 && (pendingBest === 0 || p > pendingBest)) mergePending(p);
+    return pendingBest;
+  }
   function displayGlobalBest(value) {
-    if (state.globalBest === null || value > state.globalBest) {
+    if (!hasBest(value)) return;
+    if (!hasBest(state.globalBest) || value > state.globalBest) {
       state.globalBest = value;
       writeCache(GLOBAL_BEST_CACHE, value);
       paint();
@@ -599,17 +625,18 @@
   async function refreshGlobalBest() {
     const latest = await callCountApiGet();
     if (latest === null) return; // 실패 시 캐시 값(또는 —) 유지
-    syncedBest = latest;
-    state.globalBest = latest; // 서버가 전체 최고의 기준
-    writeCache(GLOBAL_BEST_CACHE, latest);
-    paint();
+    if (latest > 0 && (syncedBest === null || !hasBest(syncedBest) || latest > syncedBest)) syncedBest = latest;
+    else if (syncedBest === null) syncedBest = 0;
+    displayGlobalBest(latest); // 서버가 더 좋을 때만 올림 — 하향 덮어쓰기 금지
+    if (adoptPersistedPending() > 0) flushBest();
   }
 
   function queueBest(score) {
     if (!apiEnabled || !(score > 0)) return;
-    if (syncedBest !== null && score <= syncedBest) return;
-    if (score <= activeBest) return;
-    if (score > pendingBest) pendingBest = score;
+    if (hasBest(state.globalBest) && state.globalBest > score) return; // 캐시된 더 좋은 기록 보호
+    if (hasBest(syncedBest) && score <= syncedBest) return;            // 서버가 이미 같거나 더 좋음
+    if (activeBest > 0 && score <= activeBest) return;
+    mergePending(score);
     flushBest();
   }
 
@@ -617,6 +644,7 @@
     if (!apiEnabled || bestBusy) return;
     bestBusy = true;
     try {
+      adoptPersistedPending();
       while (pendingBest > 0) {
         const score = pendingBest;
         pendingBest = 0;
@@ -625,39 +653,45 @@
         // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
         const latest = await callCountApiGet();
         if (latest === null) {
-          // 읽기 실패: 무턱대고 덮어쓰지 않고 남겨 두었다가 라운드 종료 때 재시도
-          if (score > pendingBest) pendingBest = score;
+          // 읽기 실패: 무턱대고 덮어쓰지 않고 재전송 큐에 남겨 두었다가 다음 기회에
+          mergePending(score);
           break;
         }
-        syncedBest = syncedBest === null ? latest : Math.max(syncedBest, latest);
+        if (latest > 0 && (syncedBest === null || !hasBest(syncedBest) || latest > syncedBest)) syncedBest = latest;
 
-        if (latest > score) {
-          // 그 사이 다른 사람이 더 높은 기록을 세움 → 서버 값이 전체 최고
+        if (hasBest(latest) && score <= latest) {
+          // 그 사이 서버가 같거나 더 좋은 기록 보유 → /set 없이 서버 값으로 승격
           sessionBrokeGlobal = false;
           displayGlobalBest(latest);
+          writePending(pendingBest); // 도중에 더 좋은 기록이 쌓였으면 유지
           activeBest = 0;
           continue;
         }
-        if (latest === score) {
-          displayGlobalBest(latest);
+        if (pendingBest > 0 && pendingBest > score) {
+          mergePending(score);
           activeBest = 0;
           continue;
         }
 
-        // 2) score > latest → 서버에 새 전체 최고 저장
-        const saved = await callCountApiSet(score);
+        // 2) score > latest → 서버에 새 전체 최고 저장 (가드 통과 시에만)
+        const saved = await callCountApiSet(score, latest);
+        if (saved === BLOCKED) {
+          writePending(pendingBest);
+          activeBest = 0;
+          if (pendingBest > 0) continue;
+          break;
+        }
         if (saved === null) {
-          // 저장 실패: 표시는 서버 값으로 되돌리고 라운드 종료 때 재시도
-          state.globalBest = latest;
-          writeCache(GLOBAL_BEST_CACHE, latest);
-          paint();
-          if (score > pendingBest) pendingBest = score;
+          // 저장 실패: 표시·캐시는 그대로(하향 롤백 금지), 재전송 큐에 보관
+          mergePending(score);
+          activeBest = 0;
           break;
         }
         const confirmed = Math.max(saved, score);
-        syncedBest = Math.max(syncedBest, confirmed);
+        if (syncedBest === null || !hasBest(syncedBest) || confirmed > syncedBest) syncedBest = confirmed;
         sessionBrokeGlobal = true;
         displayGlobalBest(confirmed);
+        writePending(pendingBest);
         activeBest = 0;
       }
     } catch {
@@ -672,17 +706,26 @@
     score = Math.floor(Number(score));
     if (!Number.isFinite(score) || score <= 0) return sessionBrokeGlobal;
 
-    if (state.globalBest !== null && score > state.globalBest) {
+    if (!hasBest(state.globalBest)) {
+      if (syncedBest === 0) {
+        // 서버가 비어 있음(404)을 확인 → 내 기록을 표시하고 서버에 저장
+        sessionBrokeGlobal = true;
+        state.globalBest = score;
+        writeCache(GLOBAL_BEST_CACHE, score);
+        paint();
+        queueBest(score);
+      } else {
+        // 전체 최고 미확인(GET 실패 등) → 서버에서 확인된 뒤에만 표시
+        queueBest(score);
+      }
+    } else if (score > state.globalBest) {
       // 알려진 전체 최고를 넘음 → 즉시 표시·캐시 후 서버에 확인
       sessionBrokeGlobal = true;
       state.globalBest = score;
       writeCache(GLOBAL_BEST_CACHE, score);
       paint();
       queueBest(score);
-    } else if (state.globalBest === null) {
-      // 전체 최고를 아직 모름 → 서버에서 읽어 보고 더 높으면 저장
-      queueBest(score);
-    } else if (recheck && (syncedBest === null || score > syncedBest)) {
+    } else if (recheck && state.globalBest <= score && (syncedBest === null || score > syncedBest)) {
       // 라운드 종료: 아직 서버에 확인되지 않은 기록이 있으면 다시 시도
       queueBest(score);
     }
@@ -693,14 +736,24 @@
     countPlay,
     addRescued,
     recordScore,
-    isNewGlobalRecord: () => sessionBrokeGlobal
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ globalBest: state.globalBest, syncedBest, pendingBest, pendingStored: readPending() }),
+    _flushBest: flushBest,
+    _callCountApiSet: callCountApiSet
   };
+
+  // 네트워크 복구·탭 복귀 시 실패했던 기록 재전송
+  window.addEventListener('online', () => { if (adoptPersistedPending() > 0) flushBest(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && adoptPersistedPending() > 0) flushBest();
+  });
 
   paint(); // 캐시된 마지막 숫자 즉시 표시
   refreshVisits();
   refreshPlays();
   refreshRescued();
   refreshGlobalBest();
+  if (adoptPersistedPending() > 0) flushBest();
 })();
 </script>
 
