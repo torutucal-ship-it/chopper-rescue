@@ -512,14 +512,307 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ── 🟢 실시간 입장 알림 · 최근 입장 로그 ── */
+  .join-bar {
+    position: relative;
+    margin-top: 10px;
+    background: rgba(6, 17, 31, 0.66);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 9px;
+  }
+  .join-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .join-toggle {
+    flex: 1 1 150px;
+    min-width: 0;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    background: rgba(6, 44, 32, 0.42);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: left;
+  }
+  .join-toggle:active { transform: scale(0.98); }
+  .join-dot { flex: 0 0 auto; font-size: 11px; line-height: 1; }
+  .join-latest {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d7fbe8;
+  }
+  .join-more {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .join-me {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .join-nick {
+    display: inline-flex;
+    align-items: center;
+    max-width: 118px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 198, 244, 0.45);
+    background: rgba(56, 198, 244, 0.12);
+    color: #cfeaff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .join-edit {
+    min-height: 30px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .join-log {
+    margin-top: 8px;
+    border-top: 1px dashed rgba(36, 69, 107, 0.9);
+    padding-top: 8px;
+  }
+  .join-log[hidden] { display: none; }
+  .join-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .join-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 9px;
+    background: rgba(15, 37, 64, 0.72);
+    border: 1px solid rgba(36, 69, 107, 0.75);
+    font-size: 12px;
+    min-width: 0;
+  }
+  .join-item.me { border-color: rgba(56, 198, 244, 0.55); }
+  .join-item-nick {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .join-item-time {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .join-empty {
+    margin: 0;
+    padding: 4px 2px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .join-empty[hidden] { display: none; }
+  .join-note {
+    margin: 7px 2px 0;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* 상단 플로팅 입장 토스트 배너 */
+  .join-toast {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translate(-50%, -18px);
+    z-index: 9995;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    padding: 10px 10px 10px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(6, 44, 32, 0.98), rgba(8, 17, 32, 0.98));
+    border: 1px solid rgba(52, 211, 153, 0.75);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(52, 211, 153, 0.22);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .join-toast[hidden] { display: none; }
+  .join-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .join-toast-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .join-toast-close {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(157, 182, 211, 0.45);
+    background: rgba(6, 17, 31, 0.72);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* 닉네임 입장 팝업 */
+  .nick-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9996;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(3, 9, 18, 0.68);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .nick-modal[hidden] { display: none; }
+  .nick-card {
+    width: 100%;
+    max-width: 340px;
+    background: linear-gradient(165deg, rgba(20, 49, 84, 0.99), rgba(8, 20, 36, 0.99));
+    border: 1px solid rgba(56, 198, 244, 0.5);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  }
+  .nick-card h2 {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', system-ui, sans-serif;
+    font-size: 19px;
+    letter-spacing: -0.3px;
+    color: #ffffff;
+  }
+  .nick-desc {
+    margin: 7px 0 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .nick-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(6, 17, 31, 0.85);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    outline: none;
+  }
+  .nick-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 198, 244, 0.25); }
+  .nick-hint {
+    margin: 6px 2px 0;
+    min-height: 14px;
+    font-size: 11px;
+    color: var(--gold);
+  }
+  .nick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .nick-btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .nick-btn:active { transform: scale(0.98); }
+  .nick-go {
+    color: #04131f;
+    background: linear-gradient(135deg, var(--accent) 0%, #7dd3fc 55%, #fbbf24 140%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 4px 0 rgba(9, 46, 70, 0.9), 0 6px 14px rgba(56, 198, 244, 0.2);
+  }
+  .nick-anon {
+    flex: 1 1 auto;
+    color: #cfeaff;
+    background: rgba(56, 198, 244, 0.12);
+    border: 1px solid rgba(56, 198, 244, 0.45);
+  }
+  .nick-skip {
+    flex: 1 1 auto;
+    color: var(--muted);
+    background: rgba(15, 37, 64, 0.8);
+    border: 1px solid var(--border);
+  }
+  .join-toggle:focus-visible,
+  .join-edit:focus-visible,
+  .join-toast-close:focus-visible,
+  .nick-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   @media (max-width: 380px) {
     .sum-label { font-size: 10px; }
     .sum-pill strong { font-size: 15px; }
     .card-title { font-size: 13.5px; }
     .badge { font-size: 9.5px; padding: 2px 5px; }
+    .join-nick { max-width: 96px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card, .play-btn, .toast, .refresh-btn .ico { transition: none !important; animation: none !important; }
+    .card, .play-btn, .toast, .refresh-btn .ico, .join-toast, .join-toggle, .join-edit, .nick-btn { transition: none !important; animation: none !important; }
   }
 </style>
 </head>
@@ -552,6 +845,24 @@
         <strong id="gameCount">26</strong>
       </div>
     </div>
+    <div class="join-bar" id="joinBar" aria-label="실시간 입장 현황">
+      <div class="join-head">
+        <button class="join-toggle" id="joinLogToggle" type="button" aria-expanded="false" aria-controls="joinLogList">
+          <span class="join-dot" aria-hidden="true">🟢</span>
+          <span class="join-latest" id="joinLatest">아직 입장 기록이 없어요</span>
+          <span class="join-more" id="joinLogCount">로그 보기 (0)</span>
+        </button>
+        <div class="join-me">
+          <span class="join-nick" id="nickChip">👤 닉네임 없음</span>
+          <button class="join-edit" id="nickEditBtn" type="button">닉네임 변경</button>
+        </div>
+      </div>
+      <div class="join-log" id="joinLogList" hidden>
+        <ul class="join-items" id="joinItems" aria-label="최근 입장 10명"></ul>
+        <p class="join-empty" id="joinEmpty">최근 12시간 동안 입장 기록이 없어요.</p>
+        <p class="join-note">최근 12시간 · ntfy 무료 중계 · 입장 시 직접 입력한 닉네임만 표시돼요</p>
+      </div>
+    </div>
     <div class="updated" id="updatedAt" aria-live="polite"></div>
   </header>
 
@@ -572,6 +883,25 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="join-toast" id="joinToast" role="status" aria-live="polite" hidden>
+  <span class="join-toast-text" id="joinToastText"></span>
+  <button class="join-toast-close" id="joinToastClose" type="button" aria-label="입장 알림 닫기">×</button>
+</div>
+
+<div class="nick-modal" id="nickModal" role="dialog" aria-modal="true" aria-labelledby="nickModalTitle" hidden>
+  <div class="nick-card">
+    <h2 id="nickModalTitle">🎮 오락실 로비 입장</h2>
+    <p class="nick-desc">닉네임을 적으면 로비에 ‘OOO 님 입장!’으로 표시돼요 (선택)</p>
+    <input class="nick-input" id="nickInput" type="text" maxlength="12" placeholder="닉네임 (최대 12자)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <p class="nick-hint" id="nickHint" aria-live="polite"></p>
+    <div class="nick-actions">
+      <button class="nick-btn nick-go" id="nickJoinBtn" type="button">입장하기</button>
+      <button class="nick-btn nick-anon" id="nickAnonBtn" type="button">익명으로 입장</button>
+      <button class="nick-btn nick-skip" id="nickCloseBtn" type="button">닫기</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -1174,18 +1504,514 @@
     if (!document.hidden) refreshAll({ hitVisit: false });
   });
 
+  /* ─────────────────────────────────────────────────────────────────────
+     🟢 실시간 입장 알림 + 최근 입장 10명 로그 (ntfy.sh 무료 중계 · 0원)
+     · 렌더링은 전부 textContent/createElement 만 사용 (HTML 문자열 주입 금지 → XSS 차단)
+     · ntfy.sh 가 막히거나 끊겨도 게임·방문수·랭킹에는 영향 0% (조용한 실패)
+     · JSON 페이로드 {"type":"join","nick","ts","cid"} 이고 type==='join' 인 것만 채택
+     ───────────────────────────────────────────────────────────────────── */
+  const NTFY_BASE = 'https://ntfy.sh';
+  const NTFY_TOPIC = 'fabi-arcade-lobby-join-v1-7c9e2a4b8f103d5e';
+  const NICK_KEY = 'arcade_lobby_nickname_v1';
+  const JOIN_SENT_KEY = 'arcade_lobby_join_sent_v1';
+  const NICK_SKIPPED_KEY = 'arcade_lobby_nick_skipped_v1';
+  const CID_KEY = 'arcade_lobby_cid_v1';
+  const JOIN_THROTTLE_MS = 15000;
+  const JOIN_MAX = 10;
+  const JOIN_SINCE = '12h';
+  const JOIN_TOAST_MS = 4500;
+  const JOIN_POLL_MS = 30000;
+  const JOIN_TIMEOUT_MS = 6000;
+
+  const clientId = (() => {
+    let fallback = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try {
+      let cid = sessionStorage.getItem(CID_KEY);
+      if (!cid) {
+        cid = fallback;
+        sessionStorage.setItem(CID_KEY, cid);
+      }
+      return cid;
+    } catch (e) { return fallback; }
+  })();
+
+  const joinState = {
+    nickname: '',
+    log: [],
+    seen: {},
+    seq: 0,
+    open: false,
+    modalOpen: false,
+    modalMode: 'first',
+    toastQueue: [],
+    toastBusy: false,
+    toastTimer: null,
+    toastFadeTimer: null,
+    sse: null,
+    pollTimer: null,
+    sseTried: false
+  };
+
+  function sanitizeNick(raw) {
+    if (raw === null || raw === undefined) return '';
+    let s = String(raw);
+    s = s.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');   // 제어문자·줄바꿈 제거
+    s = s.replace(/https?:\/\/\S+/gi, ' ');               // URL 제거
+    s = s.replace(/www\.\S+/gi, ' ');
+    s = s.replace(/[<>&"']/g, '');                        // HTML 특수문자 제거
+    s = s.replace(/\s+/g, ' ').trim();
+    const chars = Array.from(s);
+    if (chars.length > 12) s = chars.slice(0, 12).join('').trim();
+    return s;
+  }
+
+  function makeAnonNick() {
+    return '손님#' + String(100 + Math.floor(Math.random() * 900));
+  }
+
+  function readStoredNick() {
+    try { return sanitizeNick(localStorage.getItem(NICK_KEY)); } catch (e) { return ''; }
+  }
+  function storeNick(nick) {
+    try { localStorage.setItem(NICK_KEY, nick); } catch (e) {}
+  }
+  function readJoinSent() {
+    try {
+      const raw = sessionStorage.getItem(JOIN_SENT_KEY);
+      if (!raw) return null;
+      const v = JSON.parse(raw);
+      if (!v || typeof v.ts !== 'number' || typeof v.nick !== 'string') return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  function writeJoinSent(nick, ts) {
+    try { sessionStorage.setItem(JOIN_SENT_KEY, JSON.stringify({ nick: nick, ts: ts })); } catch (e) {}
+  }
+
+  /* ntfy NDJSON/SSE 이벤트 1건 → {id, nick, ts, cid} (유효한 join 만 통과) */
+  function parseJoinMessage(evt) {
+    if (!evt || typeof evt !== 'object') return null;
+    if (evt.event !== 'message') return null;
+    if (typeof evt.message !== 'string') return null;
+    let data;
+    try { data = JSON.parse(evt.message); } catch (e) { return null; }
+    if (!data || typeof data !== 'object' || data.type !== 'join') return null;
+    const nick = sanitizeNick(data.nick);
+    if (!nick) return null;
+    let ts = Number(data.ts);
+    if (!Number.isFinite(ts) || ts <= 0) {
+      const sec = Number(evt.time);
+      ts = Number.isFinite(sec) && sec > 0 ? sec * 1000 : Date.now();
+    }
+    const now = Date.now();
+    if (ts > now + 60000) ts = now;                      // 미래 시각(시계 오차) 제한
+    const cidRaw = data.cid;
+    const cid = (typeof cidRaw === 'string' || typeof cidRaw === 'number') ? String(cidRaw).slice(0, 48) : '';
+    return { id: typeof evt.id === 'string' ? evt.id.slice(0, 64) : '', nick: nick, ts: ts, cid: cid };
+  }
+
+  /* 중복 id 방지 + 최신 10명 유지 */
+  function ingestJoin(ev) {
+    if (!ev || !ev.nick) return false;
+    const key = ev.id ? 'id:' + ev.id : ('k:' + (ev.cid || '') + '|' + ev.ts + '|' + ev.nick);
+    if (joinState.seen[key]) return false;
+    if (ev.cid && ev.cid === clientId) {
+      for (let i = 0; i < joinState.log.length; i++) {
+        const e = joinState.log[i];
+        if (e.local && e.cid === clientId && e.nick === ev.nick && Math.abs(e.ts - ev.ts) <= 5000) {
+          joinState.seen[key] = true;
+          if (ev.id) { e.id = ev.id; joinState.seen['id:' + ev.id] = true; }
+          e.local = false;
+          return false;
+        }
+      }
+    }
+    joinState.seen[key] = true;
+    joinState.seq += 1;
+    joinState.log.push({ id: ev.id || '', nick: ev.nick, ts: ev.ts, cid: ev.cid || '', local: !!ev.local, seq: joinState.seq });
+    joinState.log.sort((a, b) => (a.ts - b.ts) || (a.seq - b.seq));
+    while (joinState.log.length > JOIN_MAX) joinState.log.shift();
+    return true;
+  }
+
+  function joinTimeLabel(ts) {
+    const diff = Date.now() - ts;
+    if (diff >= 0 && diff < 60000) return '방금 전';
+    if (diff >= 60000 && diff < 3600000) return Math.floor(diff / 60000) + '분 전';
+    if (diff >= 3600000 && diff < 12 * 3600000) return Math.floor(diff / 3600000) + '시간 전';
+    const d = new Date(ts);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function clearChildren(el) {
+    if (!el) return;
+    if (typeof el.removeChild === 'function') {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    } else if (el.children) {
+      el.children.length = 0;
+    }
+  }
+
+  function renderJoinLog() {
+    const log = joinState.log;
+    const latestEl = document.getElementById('joinLatest');
+    const countEl = document.getElementById('joinLogCount');
+    const listEl = document.getElementById('joinLogList');
+    const itemsEl = document.getElementById('joinItems');
+    const emptyEl = document.getElementById('joinEmpty');
+    const toggleEl = document.getElementById('joinLogToggle');
+    const latest = log.length ? log[log.length - 1] : null;
+    if (latestEl) {
+      latestEl.textContent = latest
+        ? ('최근: ' + latest.nick + ' 님 · ' + joinTimeLabel(latest.ts))
+        : '아직 입장 기록이 없어요';
+    }
+    if (countEl) countEl.textContent = (joinState.open ? '접기' : '로그 보기') + ' (' + log.length + ')';
+    if (listEl) listEl.hidden = !joinState.open;
+    if (toggleEl) toggleEl.setAttribute('aria-expanded', joinState.open ? 'true' : 'false');
+    if (itemsEl) {
+      clearChildren(itemsEl);
+      for (let i = log.length - 1; i >= 0; i--) {
+        const e = log[i];
+        const li = document.createElement('li');
+        li.className = 'join-item' + (e.cid && e.cid === clientId ? ' me' : '');
+        const nickEl = document.createElement('span');
+        nickEl.className = 'join-item-nick';
+        nickEl.textContent = e.nick + ' 님';
+        const timeEl = document.createElement('span');
+        timeEl.className = 'join-item-time';
+        timeEl.textContent = joinTimeLabel(e.ts);
+        li.appendChild(nickEl);
+        li.appendChild(timeEl);
+        itemsEl.appendChild(li);
+      }
+    }
+    if (emptyEl) emptyEl.hidden = log.length > 0;
+  }
+
+  function queueJoinToast(nick, immediate) {
+    const msg = '🎉 ' + nick + ' 님이 들어왔습니다!';
+    if (immediate) {
+      // 본인 입장은 이전 토스트를 밀어내고 바로 표시
+      joinState.toastQueue.unshift(msg);
+      clearTimeout(joinState.toastTimer);
+      clearTimeout(joinState.toastFadeTimer);
+      joinState.toastBusy = false;
+      showNextJoinToast();
+      return;
+    }
+    joinState.toastQueue.push(msg);
+    if (joinState.toastQueue.length > 5) joinState.toastQueue.shift();
+    if (!joinState.toastBusy) showNextJoinToast();
+  }
+
+  function showNextJoinToast() {
+    const toast = document.getElementById('joinToast');
+    const textEl = document.getElementById('joinToastText');
+    if (!toast || !textEl || !joinState.toastQueue.length) { joinState.toastBusy = false; return; }
+    const msg = joinState.toastQueue.shift();
+    joinState.toastBusy = true;
+    textEl.textContent = msg;
+    toast.hidden = false;
+    toast.classList.add('show');
+    clearTimeout(joinState.toastTimer);
+    clearTimeout(joinState.toastFadeTimer);
+    joinState.toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      joinState.toastFadeTimer = setTimeout(() => {
+        if (!toast.classList.contains('show')) toast.hidden = true;
+        joinState.toastBusy = false;
+        showNextJoinToast();
+      }, 320);
+    }, JOIN_TOAST_MS);
+  }
+
+  function dismissJoinToast() {
+    const toast = document.getElementById('joinToast');
+    clearTimeout(joinState.toastTimer);
+    clearTimeout(joinState.toastFadeTimer);
+    joinState.toastQueue.length = 0;
+    if (toast) { toast.classList.remove('show'); toast.hidden = true; }
+    joinState.toastBusy = false;
+  }
+
+  function handleIncomingEvent(evt, opts) {
+    const ev = parseJoinMessage(evt);
+    if (!ev) return false;
+    if (!ingestJoin(ev)) return false;
+    renderJoinLog();
+    if (!opts || !opts.silent) queueJoinToast(ev.nick);
+    return true;
+  }
+
+  function handleIncomingLine(text, opts) {
+    if (typeof text !== 'string') return false;
+    const t = text.trim();
+    if (!t) return false;
+    let obj;
+    try { obj = JSON.parse(t); } catch (e) { return false; }
+    return handleIncomingEvent(obj, opts);
+  }
+
+  let joinPolling = false;
+  async function pollJoins(opts) {
+    if (!apiEnabled || joinPolling) return false;
+    joinPolling = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), JOIN_TIMEOUT_MS);
+    try {
+      const res = await fetch(NTFY_BASE + '/' + NTFY_TOPIC + '/json?poll=1&since=' + JOIN_SINCE, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res || !res.ok) return false;
+      const text = typeof res.text === 'function' ? await res.text() : '';
+      const lines = String(text || '').split(/\r?\n/);
+      let added = false;
+      for (let i = 0; i < lines.length; i++) {
+        if (handleIncomingLine(lines[i], { silent: true })) added = true;
+      }
+      return added;
+    } catch (e) {
+      return false;             // ntfy 장애·차단: 조용히 무시
+    } finally {
+      clearTimeout(timer);
+      joinPolling = false;
+    }
+  }
+
+  function startJoinPollingFallback() {
+    if (joinState.pollTimer || typeof setInterval !== 'function') return;
+    joinState.pollTimer = setInterval(() => { pollJoins({ silent: true }); }, JOIN_POLL_MS);
+  }
+
+  function startJoinLive() {
+    if (!apiEnabled || joinState.sseTried) return;
+    joinState.sseTried = true;
+    if (typeof EventSource === 'function') {
+      try {
+        const es = new EventSource(NTFY_BASE + '/' + NTFY_TOPIC + '/sse');
+        joinState.sse = es;
+        es.onmessage = (e) => {
+          if (e && typeof e.data === 'string') handleIncomingLine(e.data, { silent: false });
+        };
+        es.onerror = () => {
+          try { es.close(); } catch (err) {}
+          if (joinState.sse === es) joinState.sse = null;
+          startJoinPollingFallback();
+        };
+        return;
+      } catch (e) { /* 아래 폴링 폴백으로 */ }
+    }
+    startJoinPollingFallback();
+  }
+
+  function paintNickChip() {
+    const chip = document.getElementById('nickChip');
+    if (chip) chip.textContent = joinState.nickname ? ('👤 ' + joinState.nickname) : '👤 닉네임 없음';
+  }
+
+  /* 입장 이벤트 1회 전송 (+ 내 화면 즉시 반영, id 기준 중복 방지) */
+  function sendJoin(rawNick, opts) {
+    opts = opts || {};
+    let nick = sanitizeNick(rawNick);
+    if (!nick) nick = makeAnonNick();
+    const now = Date.now();
+    const last = readJoinSent();
+    if (opts.auto) {
+      if (last) return { sent: false, nick: nick, reason: 'already' };
+    } else if (last && last.nick === nick && now - last.ts >= 0 && now - last.ts < JOIN_THROTTLE_MS) {
+      return { sent: false, nick: nick, reason: 'throttle' };
+    }
+    writeJoinSent(nick, now);
+    joinState.nickname = nick;
+    storeNick(nick);
+    paintNickChip();
+
+    ingestJoin({ id: '', nick: nick, ts: now, cid: clientId, local: true });
+    renderJoinLog();
+    queueJoinToast(nick, true);
+
+    if (!apiEnabled) {
+      for (let i = 0; i < joinState.log.length; i++) {
+        const e = joinState.log[i];
+        if (e.local && e.cid === clientId && e.ts === now) e.local = false;
+      }
+      return { sent: true, nick: nick, localOnly: true };
+    }
+
+    const payload = { type: 'join', nick: nick, ts: now, cid: clientId };
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), JOIN_TIMEOUT_MS);
+    (async () => {
+      try {
+        const res = await fetch(NTFY_BASE + '/' + NTFY_TOPIC, {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: JSON.stringify(payload), signal: ctrl.signal
+        });
+        if (!res || !res.ok) return;
+        const data = typeof res.json === 'function' ? await res.json() : null;
+        const id = data && data.id ? String(data.id).slice(0, 64) : '';
+        if (id) {
+          for (let i = 0; i < joinState.log.length; i++) {
+            const e = joinState.log[i];
+            if (e.local && e.cid === clientId && e.ts === now) {
+              if (!e.id) { e.id = id; joinState.seen['id:' + id] = true; }
+              e.local = false;
+              break;
+            }
+          }
+        }
+      } catch (e) {
+        /* 오프라인·차단: 조용히 무시 (로컬 표시는 유지) */
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    return { sent: true, nick: nick };
+  }
+
+  function openNickModal(mode) {
+    const modal = document.getElementById('nickModal');
+    const input = document.getElementById('nickInput');
+    const title = document.getElementById('nickModalTitle');
+    const hint = document.getElementById('nickHint');
+    if (!modal) return;
+    joinState.modalMode = mode === 'change' || joinState.nickname ? 'change' : 'first';
+    if (title) title.textContent = joinState.modalMode === 'change' ? '✏️ 닉네임 변경' : '🎮 오락실 로비 입장';
+    if (input) {
+      input.value = joinState.nickname || '';
+      // 첫 방문 팝업은 모바일 키보드가 저절로 올라오지 않게 포커스하지 않음 (닉네임 변경 때만 포커스)
+      if (joinState.modalMode === 'change' && typeof input.focus === 'function') { try { input.focus(); } catch (e) {} }
+    }
+    if (hint) hint.textContent = '';
+    modal.hidden = false;
+    joinState.modalOpen = true;
+  }
+
+  function closeNickModal(skipped) {
+    const modal = document.getElementById('nickModal');
+    if (modal) modal.hidden = true;
+    joinState.modalOpen = false;
+    if (skipped && !joinState.nickname) {
+      try { sessionStorage.setItem(NICK_SKIPPED_KEY, '1'); } catch (e) {}
+    }
+  }
+
+  function submitNick(anon) {
+    const hint = document.getElementById('nickHint');
+    const input = document.getElementById('nickInput');
+    let raw = input ? input.value : '';
+    if (anon) {
+      raw = makeAnonNick();
+      if (input) input.value = raw;
+    }
+    const clean = sanitizeNick(raw);
+    if (!clean) {
+      if (hint) hint.textContent = '닉네임을 적어 주세요 (또는 익명으로 입장)';
+      if (input && typeof input.focus === 'function') { try { input.focus(); } catch (e) {} }
+      return { sent: false, nick: '', reason: 'empty' };
+    }
+    const res = sendJoin(clean, {});
+    closeNickModal(false);
+    if (!res.sent && res.reason === 'throttle') showToast('이미 입장 알림을 보냈어요');
+    return res;
+  }
+
+  function bindJoinUi() {
+    const toggle = document.getElementById('joinLogToggle');
+    if (toggle) toggle.addEventListener('click', () => {
+      joinState.open = !joinState.open;
+      renderJoinLog();
+    });
+    const edit = document.getElementById('nickEditBtn');
+    if (edit) edit.addEventListener('click', () => openNickModal('change'));
+    const joinBtn = document.getElementById('nickJoinBtn');
+    if (joinBtn) joinBtn.addEventListener('click', () => submitNick(false));
+    const anonBtn = document.getElementById('nickAnonBtn');
+    if (anonBtn) anonBtn.addEventListener('click', () => submitNick(true));
+    const closeBtn = document.getElementById('nickCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', () => closeNickModal(true));
+    const toastClose = document.getElementById('joinToastClose');
+    if (toastClose) toastClose.addEventListener('click', () => dismissJoinToast());
+    const modal = document.getElementById('nickModal');
+    if (modal) modal.addEventListener('click', (e) => { if (e && e.target === modal) closeNickModal(true); });
+    const input = document.getElementById('nickInput');
+    if (input && typeof input.addEventListener === 'function') input.addEventListener('keydown', (e) => {
+      if (e && (e.key === 'Enter' || e.keyCode === 13)) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        submitNick(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e && e.key === 'Escape' && joinState.modalOpen) closeNickModal(true);
+    });
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', () => {
+        try { if (joinState.sse) joinState.sse.close(); } catch (e) {}
+      });
+    }
+  }
+
+  function initJoins() {
+    bindJoinUi();
+    joinState.nickname = readStoredNick();
+    paintNickChip();
+    renderJoinLog();
+
+    let skipped = false;
+    try { skipped = sessionStorage.getItem(NICK_SKIPPED_KEY) === '1'; } catch (e) {}
+    if (!joinState.nickname) {
+      if (!skipped) openNickModal('first');
+    } else {
+      sendJoin(joinState.nickname, { auto: true });
+    }
+
+    pollJoins({ silent: true });
+    startJoinLive();
+  }
+
   window.ArcadeLobby = {
     GAMES,
     state,
     refreshAll,
     applyFilter,
     formatBest,
-    showToast
+    showToast,
+    join: {
+      sanitizeNick,
+      makeAnonNick,
+      parseJoinMessage,
+      ingestJoin,
+      handleIncomingLine,
+      handleIncomingEvent,
+      pollJoins,
+      sendJoin,
+      openNickModal,
+      closeNickModal,
+      submitNick,
+      renderJoinLog,
+      queueJoinToast,
+      getState: () => ({
+        nickname: joinState.nickname,
+        log: joinState.log.slice(),
+        open: joinState.open,
+        modalOpen: !!joinState.modalOpen,
+        sseOpen: !!joinState.sse,
+        pollTimer: !!joinState.pollTimer,
+        toastQueue: joinState.toastQueue.slice()
+      }),
+      topic: NTFY_TOPIC,
+      clientId,
+      keys: { NICK_KEY: NICK_KEY, JOIN_SENT_KEY: JOIN_SENT_KEY, NICK_SKIPPED_KEY: NICK_SKIPPED_KEY, CID_KEY: CID_KEY },
+      limits: { THROTTLE_MS: JOIN_THROTTLE_MS, MAX: JOIN_MAX, SINCE: JOIN_SINCE, TOAST_MS: JOIN_TOAST_MS, POLL_MS: JOIN_POLL_MS }
+    }
   };
 
   renderCards();
   paint();
   applyFilter('all');
+  initJoins();
 
   const firstVisit = !sessionHasFlag();
   if (firstVisit) setSessionFlag();
