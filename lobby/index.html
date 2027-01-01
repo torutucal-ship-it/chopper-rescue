@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🕹️ 파비 오락실 | 통합 로비</title>
-<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛 등 26개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛, 별빛 연대기 · 클래식 RPG(제작: 토루) 등 27개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
 <meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
-<meta property="og:description" content="추억의 아케이드 게임 26종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:description" content="추억의 아케이드 게임 27종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -336,6 +336,11 @@
     border-color: rgba(56, 198, 244, 0.6);
     color: #7dd3fc;
   }
+  .tag-rpg {
+    background: rgba(38, 24, 66, 0.88);
+    border-color: rgba(167, 139, 250, 0.65);
+    color: #c4b5fd;
+  }
   .card-bottom {
     display: flex;
     flex-direction: column;
@@ -383,6 +388,7 @@
   }
   .badge.best strong { color: var(--gold); }
   .badge.plays strong { color: var(--accent); }
+  .badge.save strong { color: #c4b5fd; }
   .card-body {
     display: flex;
     flex-direction: column;
@@ -824,7 +830,7 @@
         <div class="brand-icon" aria-hidden="true">🕹️</div>
         <div>
           <h1>파비 오락실</h1>
-          <p class="brand-sub">추억의 아케이드 26종을 한곳에서!</p>
+          <p class="brand-sub">추억의 아케이드 27종을 한곳에서!</p>
         </div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
@@ -842,7 +848,7 @@
       </div>
       <div class="sum-pill green">
         <span class="sum-label">🕹️ 수록 게임</span>
-        <strong id="gameCount">26</strong>
+        <strong id="gameCount">27</strong>
       </div>
     </div>
     <div class="join-bar" id="joinBar" aria-label="실시간 입장 현황">
@@ -868,7 +874,7 @@
 
   <main>
     <nav class="filter-row" aria-label="게임 분류">
-      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">26</span></button>
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">27</span></button>
       <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
       <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
     </nav>
@@ -1178,6 +1184,16 @@
       bestKey: 'torutucal_arcade_basketball-shoot_best_v1',
       format: 'score',
       playsCache: 'arcade_basketball-shoot_plays_cache_v1', bestCache: 'arcade_basketball-shoot_best_cache_v1'
+    },
+    {
+      slug: 'starlight-chronicles', icon: '✨', title: '별빛 연대기 · 클래식 RPG',
+      desc: '제작: 토루 · 1~10장 30개 맵 클래식 RPG! 별빛을 되찾아 떠나는 1인 모험, 1인 로컬 저장·이어하기 지원.',
+      tags: ['new', 'rpg'], popular: false, fresh: true,
+      href: '../starlight-chronicles/', accent: '#a78bfa',
+      playsNs: 'torutucal-ship-it-arcade-starlight-chronicles', playsKey: 'plays',
+      bestKey: null,
+      format: 'none',
+      playsCache: 'arcade_starlight-chronicles_plays_cache_v1', bestCache: 'arcade_starlight-chronicles_best_cache_v1'
     }
   ];
 
@@ -1315,26 +1331,42 @@
       const badges = document.createElement('div');
       badges.className = 'card-badges';
 
-      const bestBadge = document.createElement('span');
-      bestBadge.className = 'badge best';
-      bestBadge.textContent = '🏆 ';
-      bestBadge.setAttribute('aria-label', '전체 최고 기록');
-      const bestVal = document.createElement('strong');
-      bestVal.className = 'badge-value';
-      bestVal.textContent = '—';
-      bestBadge.appendChild(bestVal);
+      let bestVal = null;
+      if (g.bestKey) {
+        const bestBadge = document.createElement('span');
+        bestBadge.className = 'badge best';
+        bestBadge.textContent = '🏆 ';
+        bestBadge.setAttribute('aria-label', '전체 최고 기록');
+        bestVal = document.createElement('strong');
+        bestVal.className = 'badge-value';
+        bestVal.textContent = '—';
+        bestBadge.appendChild(bestVal);
+        badges.appendChild(bestBadge);
+      } else {
+        // 점수 게임이 아닌 1인 플레이 RPG(별빛 연대기): 최고 점수 배지 대신 저장 방식 배지
+        const saveBadge = document.createElement('span');
+        saveBadge.className = 'badge save';
+        saveBadge.textContent = '💾 ';
+        saveBadge.setAttribute('aria-label', '1인 로컬 저장');
+        const saveVal = document.createElement('strong');
+        saveVal.className = 'badge-value';
+        saveVal.textContent = '1인 로컬 저장';
+        saveBadge.appendChild(saveVal);
+        badges.appendChild(saveBadge);
+      }
 
-      const playsBadge = document.createElement('span');
-      playsBadge.className = 'badge plays';
-      playsBadge.textContent = '🎮 ';
-      playsBadge.setAttribute('aria-label', '플레이 수');
-      const playsVal = document.createElement('strong');
-      playsVal.className = 'badge-value';
-      playsVal.textContent = '—';
-      playsBadge.appendChild(playsVal);
-
-      badges.appendChild(bestBadge);
-      badges.appendChild(playsBadge);
+      let playsVal = null;
+      if (g.playsNs) {
+        const playsBadge = document.createElement('span');
+        playsBadge.className = 'badge plays';
+        playsBadge.textContent = '🎮 ';
+        playsBadge.setAttribute('aria-label', '플레이 수');
+        playsVal = document.createElement('strong');
+        playsVal.className = 'badge-value';
+        playsVal.textContent = '—';
+        playsBadge.appendChild(playsVal);
+        badges.appendChild(playsBadge);
+      }
 
       bottom.appendChild(h2);
       bottom.appendChild(badges);
@@ -1383,8 +1415,8 @@
       const ref = els[g.slug];
       if (s.plays !== null) { total += s.plays; known = true; }
       if (ref) {
-        ref.plays.textContent = s.plays === null ? '—' : s.plays.toLocaleString('ko-KR');
-        ref.best.textContent = formatBest(g, s.best);
+        if (ref.plays) ref.plays.textContent = s.plays === null ? '—' : s.plays.toLocaleString('ko-KR');
+        if (ref.best) ref.best.textContent = formatBest(g, s.best);
       }
     });
     const totalEl = document.getElementById('totalPlays');
@@ -1411,22 +1443,26 @@
     })());
 
     GAMES.forEach((g) => {
-      tasks.push((async () => {
-        const v = await callAbacus(g.playsNs, g.playsKey, { zeroOn404: true });
-        if (v !== null && (state.games[g.slug].plays === null || v >= state.games[g.slug].plays)) {
-          state.games[g.slug].plays = v;
-          writeCache(g.playsCache, v);
-          paint();
-        }
-      })());
-      tasks.push((async () => {
-        const v = await callCountApiGet(g.bestKey);
-        if (v !== null) {
-          state.games[g.slug].best = v;
-          writeCache(g.bestCache, v);
-          paint();
-        }
-      })());
+      if (g.playsNs) {
+        tasks.push((async () => {
+          const v = await callAbacus(g.playsNs, g.playsKey, { zeroOn404: true });
+          if (v !== null && (state.games[g.slug].plays === null || v >= state.games[g.slug].plays)) {
+            state.games[g.slug].plays = v;
+            writeCache(g.playsCache, v);
+            paint();
+          }
+        })());
+      }
+      if (g.bestKey) {
+        tasks.push((async () => {
+          const v = await callCountApiGet(g.bestKey);
+          if (v !== null) {
+            state.games[g.slug].best = v;
+            writeCache(g.bestCache, v);
+            paint();
+          }
+        })());
+      }
     });
 
     await Promise.all(tasks);

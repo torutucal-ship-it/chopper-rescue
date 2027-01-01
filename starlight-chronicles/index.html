@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07070f" />
+  <title>별빛 연대기 · 클래식 RPG</title>
+  <meta name="author" content="토루" />
+  <meta name="description" content="제작: 토루 · 1~10장 30개 맵 클래식 RPG — 파비 오락실 통합 로비 (1인 로컬 저장)" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="mode-title">
+<!-- 🕹️ 파비 오락실 통합 로비 — 상단 바 (← 오락실 로비 · 플레이 수 · 제작: 토루) -->
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-credit{color:#fbbf24;font-weight:700;}
+#app{height:calc(100vh - 38px);height:calc(100dvh - 38px);}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+</style>
+<div id="arcadeGlobalBar">
+  <a class="agb-back" href="../lobby/" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span class="agb-credit">제작: 토루</span>
+  </div>
+</div>
+<div id="app">
+
+  <header id="hud" aria-label="상태">
+    <div class="hud-block hud-who">
+      <span class="hud-lv">Lv <b id="hudLv">1</b></span>
+      <span class="hud-name">용사</span>
+    </div>
+    <div class="hud-block hud-vitals">
+      <span class="stat hp">HP <b id="hudHp">20/20</b></span>
+      <span class="stat mp">MP <b id="hudMp">8/8</b></span>
+      <span class="stat gold">G <b id="hudGold">30</b></span>
+    </div>
+    <div class="hud-block hud-tools">
+      <button id="btnOnline" class="hud-btn online-btn" type="button" aria-label="접속자 목록">● 1명</button>
+      <button id="btnMenu" class="hud-btn" type="button" aria-label="메뉴 (장비·도구·이동·저장)">메뉴</button>
+      <button id="btnSound" class="hud-btn sound-btn" type="button" aria-label="음향 설정">🔊</button>
+    </div>
+  </header>
+
+  <div id="chapterBar" class="chapter-bar" aria-live="polite">
+    <span class="chapter-now" id="hudChapter">1/10장 · 별빛 마을</span>
+    <span class="chapter-stars" id="hudChapterStars" aria-hidden="true">★ 0/10</span>
+  </div>
+
+  <main id="stage">
+    <canvas id="game" aria-label="게임 화면"></canvas>
+    <canvas id="minimap" class="minimap hidden" width="72" height="72" aria-hidden="true"></canvas>
+
+    <!-- 드퀘풍 메시지 창 -->
+    <div id="msgWin" class="dq-win hidden" role="status" aria-live="polite">
+      <div id="msgText"></div>
+      <div id="msgNext" class="msg-next">▼</div>
+    </div>
+
+    <!-- 타이틀 화면 -->
+    <section id="titleScreen" class="screen">
+      <div class="title-top">
+        <div class="title-sub">CLASSIC RPG</div>
+        <h1 class="title-logo">별빛 연대기</h1>
+        <div class="title-en">STARLIGHT CHRONICLE</div>
+        <div class="title-credit">제작: 토루</div>
+      </div>
+      <div class="title-menu">
+        <button id="btnNewGame" class="dq-btn title-btn selected" type="button">새 게임 시작</button>
+        <button id="btnContinue" class="dq-btn title-btn hidden" type="button">이어하기</button>
+      </div>
+      <div id="titleLoading" class="title-loading hidden" role="status" aria-live="polite">모험 기록을 불러오는 중…</div>
+      <div class="title-hint">방향키로 고르고 A(Enter)로 확인</div>
+    </section>
+
+    <!-- 엔딩 화면 -->
+    <section id="endingScreen" class="screen hidden">
+      <div class="ending-box dq-win">
+        <div class="ending-sub">★ ENDING ★</div>
+        <h2 class="ending-title">별빛이 돌아오다</h2>
+        <div id="endingText" class="ending-text"></div>
+        <div id="endingStats" class="ending-stats"></div>
+        <div class="ending-btns">
+          <button id="btnKeepPlaying" class="dq-btn" type="button">이어서 탐험</button>
+          <button id="btnEndingNew" class="dq-btn" type="button">새 게임</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 필드 메뉴 (장비/도구/저장) -->
+    <div id="menuOverlay" class="overlay hidden">
+      <div class="dq-win menu-win" role="dialog" aria-label="메뉴">
+        <div class="menu-tabs">
+          <button class="tab-btn active" data-tab="gear" type="button">장비</button>
+          <button class="tab-btn" data-tab="items" type="button">도구</button>
+          <button class="tab-btn" data-tab="travel" type="button">이동</button>
+          <button class="tab-btn" data-tab="save" type="button">저장</button>
+        </div>
+        <div id="menuBody" class="menu-body"></div>
+        <div class="win-foot">
+          <button id="btnCloseMenu" class="dq-btn small" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상점 -->
+    <div id="shopOverlay" class="overlay hidden">
+      <div class="dq-win shop-win" role="dialog" aria-label="상점">
+        <div class="shop-head">
+          <span id="shopTitle">상점</span>
+          <span class="shop-gold">소지금 <b id="shopGold">0</b>G</span>
+        </div>
+        <div id="shopNote" class="shop-note"></div>
+        <div id="shopList" class="shop-list"></div>
+        <div class="win-foot">
+          <button id="btnSmith" class="dq-btn small hidden" type="button">검 강화</button>
+          <button id="btnCloseShop" class="dq-btn small" type="button">나가기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 예/아니오 대화상자 -->
+    <div id="dialogOverlay" class="overlay hidden">
+      <div class="dq-win dialog-win" role="alertdialog" aria-label="확인">
+        <div id="dialogText"></div>
+        <div class="dialog-btns">
+          <button id="dlgYes" class="dq-btn small" type="button">예</button>
+          <button id="dlgNo" class="dq-btn small" type="button">아니오</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 음향 설정 -->
+    <div id="soundOverlay" class="overlay hidden">
+      <div class="dq-win sound-win" role="dialog" aria-label="음향 설정">
+        <div class="sound-head">음향 설정</div>
+        <div class="sound-row">
+          <span class="sound-label">배경음악</span>
+          <div class="sound-ctrl">
+            <button id="btnBgmDown" class="dq-btn small sound-step" type="button" aria-label="배경음악 줄이기">－</button>
+            <b id="bgmVal">50%</b>
+            <button id="btnBgmUp" class="dq-btn small sound-step" type="button" aria-label="배경음악 높이기">＋</button>
+          </div>
+        </div>
+        <div class="sound-row">
+          <span class="sound-label">효과음</span>
+          <div class="sound-ctrl">
+            <button id="btnSfxDown" class="dq-btn small sound-step" type="button" aria-label="효과음 줄이기">－</button>
+            <b id="sfxVal">60%</b>
+            <button id="btnSfxUp" class="dq-btn small sound-step" type="button" aria-label="효과음 높이기">＋</button>
+          </div>
+        </div>
+        <button id="btnMute" class="dq-btn small sound-mute" type="button">소리 끄기</button>
+        <div class="win-foot">
+          <button id="btnCloseSound" class="dq-btn small" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 접속자 목록 -->
+    <div id="onlineOverlay" class="overlay hidden">
+      <div class="dq-win online-win" role="dialog" aria-label="접속자 목록">
+        <div class="online-head">접속자 · 1인 플레이</div>
+        <div id="onlineStatus" class="online-status"></div>
+        <div id="onlineList" class="online-list"></div>
+        <div class="online-nick">
+          <input id="nickInput" class="nick-input" type="text" maxlength="60" placeholder="닉네임" aria-label="닉네임" autocomplete="off" />
+          <button id="btnNickSave" class="dq-btn small" type="button">저장</button>
+        </div>
+        <div class="win-foot">
+          <button id="btnOnlineClose" class="dq-btn small" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <div id="fade" class="fade"></div>
+  </main>
+
+  <footer id="footer">
+    <!-- 필드 조작부 -->
+    <div id="fieldControls" class="controls">
+      <div id="dpad" class="dpad" aria-label="방향키">
+        <span class="dpad-spacer"></span>
+        <button class="dbtn" data-dir="up" type="button" aria-label="위로">▲</button>
+        <span class="dpad-spacer"></span>
+        <button class="dbtn" data-dir="left" type="button" aria-label="왼쪽으로">◀</button>
+        <span class="dpad-center" aria-hidden="true">✦</span>
+        <button class="dbtn" data-dir="right" type="button" aria-label="오른쪽으로">▶</button>
+        <span class="dpad-spacer"></span>
+        <button class="dbtn" data-dir="down" type="button" aria-label="아래로">▼</button>
+        <span class="dpad-spacer"></span>
+      </div>
+      <div class="abpad">
+        <button id="btnB" class="ab-btn ab-b" type="button" aria-label="메뉴·취소">B<span>메뉴</span></button>
+        <button id="btnA" class="ab-btn ab-a" type="button" aria-label="확인·조사">A<span>확인</span></button>
+      </div>
+    </div>
+
+    <!-- 전투 조작부 -->
+    <div id="battleControls" class="controls hidden">
+      <div id="cmdWin" class="dq-win cmd-win hidden">
+        <button class="cmd-btn" data-cmd="attack" type="button"><i>▶</i>공격</button>
+        <button class="cmd-btn" data-cmd="spell" type="button"><i>▶</i>주문</button>
+        <button class="cmd-btn" data-cmd="item" type="button"><i>▶</i>도구</button>
+        <button class="cmd-btn" data-cmd="defend" type="button"><i>▶</i>방어</button>
+        <button class="cmd-btn cmd-wide" data-cmd="run" type="button"><i>▶</i>도망</button>
+      </div>
+      <div id="subWin" class="dq-win sub-win hidden">
+        <div class="sub-head"><span id="subTitle">주문</span><span id="subInfo"></span></div>
+        <div id="subList" class="sub-list"></div>
+        <div class="win-foot">
+          <button id="btnSubCancel" class="dq-btn small" type="button">취소</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script src="maps.js"></script>
+<script src="data.js"></script>
+<script src="sprites.js"></script>
+<script src="audio.js"></script>
+<script src="arcade-stats.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
