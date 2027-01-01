@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0f33" />
+  <title>캐년 런 · 협곡 교량·점프 타임어택</title>
+  <meta name="author" content="토루" />
+  <meta name="description" content="제작: 토루 · 캐년 런 · 협곡 교량·점프 타임어택 — 협곡 교량과 절벽 점프를 3랩 고스트와 달리는 의사 3D 레이싱, 파비 오락실 통합 로비 (1인 로컬 저장)" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!-- 🕹️ 파비 오락실 통합 로비 — 상단 바 (← 오락실 로비 · 플레이 수 · 제작: 토루) -->
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-credit{color:#fbbf24;font-weight:700;}
+#app{top:38px;height:auto;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+</style>
+<div id="arcadeGlobalBar">
+  <a class="agb-back" href="../lobby/" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span class="agb-credit">제작: 토루</span>
+  </div>
+</div>
+<div id="app">
+  <canvas id="game" aria-label="캐년 런 게임 화면"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="lap-card">
+        <div class="lap-row"><span>LAP</span><b id="hudLap">1/3</b></div>
+        <div class="time-main" id="hudLapTime">0:00.00</div>
+        <div class="time-best">BEST <b id="hudBest">-:--.--</b></div>
+      </div>
+      <div class="hud-top-right">
+        <button id="btnSaveHud" class="hud-icon-btn save-btn" type="button" aria-label="저장 관리 (1인 로컬 저장)" title="저장 관리">💾</button>
+        <button id="btnMute" class="hud-icon-btn" type="button" aria-label="음소거" title="음소거">🔊</button>
+        <button id="btnPause" class="hud-icon-btn" type="button" aria-label="일시정지" title="일시정지">⏸</button>
+      </div>
+      <div class="speed-card">
+        <div class="speed-num"><b id="hudSpeed">0</b><span>km/h</span></div>
+        <div class="rpm-track"><i id="hudRpm"></i></div>
+      </div>
+      <div class="hud-save-row"><span id="saveState" class="hud-save" role="status">💾 1인 로컬 저장</span></div>
+    </div>
+
+    <div class="hud-map">
+      <canvas id="minimap"></canvas>
+      <div class="ghost-label" id="hudGhostLabel">고스트: 목표 34.0초</div>
+    </div>
+
+    <div class="hud-badges">
+      <div id="badgeAir" class="badge air hidden">AIR <b id="badgeAirTime">0.00s</b></div>
+      <div id="badgeBoost" class="badge boost hidden">LANDING BOOST!</div>
+      <div id="badgeDrift" class="badge drift hidden">DRIFT</div>
+      <div id="badgeLap" class="badge lap hidden"></div>
+    </div>
+
+    <div class="nitro-zone">
+      <div class="nitro-head"><span>NITRO</span><b id="nitroPct">40%</b></div>
+      <div class="nitro-track"><i id="nitroFill"></i></div>
+    </div>
+
+    <div id="countdown" class="countdown hidden">3</div>
+
+    <div id="controls">
+      <div class="steer-group">
+        <button id="btnLeft" class="ctrl-btn steer" type="button" aria-label="왼쪽으로">◀</button>
+        <button id="btnRight" class="ctrl-btn steer" type="button" aria-label="오른쪽으로">▶</button>
+      </div>
+      <div class="pedal-group">
+        <button id="btnGas" class="ctrl-btn gas hidden" type="button" aria-label="가속">가속</button>
+        <button id="btnBoost" class="ctrl-btn boost" type="button" aria-label="부스트">BOOST</button>
+        <button id="btnDrift" class="ctrl-btn drift" type="button" aria-label="드리프트 브레이크">DRIFT<small>브레이크</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 타이틀 ================= -->
+  <section id="titleScreen" class="title-screen">
+    <div class="title-vignette"></div>
+    <div class="title-content">
+      <div class="title-top">
+        <div class="title-pill">협곡 교량 · 점프 타임어택</div>
+        <h1 class="title-logo">캐년 런</h1>
+        <div class="title-latin">CANYON RUN</div>
+        <div class="title-credit">제작: 토루</div>
+        <div id="titleSaveBadge" class="title-save-badge">💾 1인 로컬 저장 · 자동 기록</div>
+      </div>
+      <div class="title-bottom">
+        <div class="record-card" id="titleRecord">
+          <div class="rec-grid">
+            <div class="rec-item"><span>최고 랩</span><b id="recLap">-</b></div>
+            <div class="rec-item"><span>최고 총 타임</span><b id="recTotal">-</b></div>
+            <div class="rec-item"><span>최장 점프</span><b id="recJump">-</b></div>
+          </div>
+          <div class="rec-ghost" id="recGhost">고스트: 기본 목표차와 대결</div>
+        </div>
+        <button id="btnTitleSave" class="title-save-link" type="button">💾 저장 관리 · 기록 초기화</button>
+        <button id="btnStart" class="btn-start" type="button">🏁 타임어택 시작</button>
+        <div class="title-toggles">
+          <button id="btnAutoToggle" class="pill-btn on" type="button">자동 가속 <b id="autoState">ON</b></button>
+          <button id="btnTitleMute" class="pill-btn" type="button">소리 <b id="titleMuteState">ON</b></button>
+        </div>
+        <div class="title-hint">◀ ▶ 조종 · DRIFT 드리프트/브레이크 · BOOST 니트로</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 일시정지 ================= -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel pause-panel" role="dialog" aria-modal="true" aria-label="일시정지">
+      <h2>일시정지</h2>
+      <button id="btnResume" class="btn primary" type="button">계속하기</button>
+      <button id="btnRestart" class="btn ghost" type="button">처음부터 다시</button>
+      <button id="btnPauseAuto" class="btn ghost" type="button">자동 가속: ON</button>
+      <button id="btnQuitTitle" class="btn ghost" type="button">타이틀로</button>
+    </div>
+  </div>
+
+  <!-- ================= 결과 ================= -->
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="panel result-panel" role="dialog" aria-modal="true" aria-label="완주 결과">
+      <div class="result-tag">FINISH</div>
+      <h2 id="resultTitle">완주!</h2>
+      <div id="resultNew" class="result-new hidden">🏆 NEW RECORD!</div>
+      <div class="result-rows">
+        <div><span>총 타임</span><b id="resTotal">-</b><em id="resTotalDiff"></em></div>
+        <div><span>베스트 랩</span><b id="resLap">-</b><em id="resLapDiff"></em></div>
+        <div><span>최장 점프</span><b id="resJump">-</b><em id="resJumpDiff"></em></div>
+        <div><span>최고 속도</span><b id="resSpeed">-</b><em id="resSpeedDiff"></em></div>
+      </div>
+      <div id="resGhostNote" class="result-note">기록 저장 중…</div>
+      <div class="result-btns">
+        <button id="btnRetry" class="btn primary" type="button">다시 도전</button>
+        <button id="btnResultTitle" class="btn ghost" type="button">타이틀로</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ================= 저장 관리 (1인 로컬 저장 · 베스트 랩/총 타임 · 고스트 · 초기화) ================= -->
+  <div id="saveOverlay" class="hidden">
+    <div class="save-panel" role="dialog" aria-modal="true" aria-label="저장 관리">
+      <div class="save-head">
+        <h2>저장 관리</h2>
+        <button id="btnSaveClose" class="save-close" type="button">닫기 ✕</button>
+      </div>
+      <div id="saveInfo" class="save-info"></div>
+      <div id="saveConfirm" class="save-confirm hidden">
+        <p>이 브라우저에 저장된 베스트 랩·총 타임·고스트·설정을 모두 지웁니다.<br>되돌릴 수 없어요.</p>
+        <div class="save-confirm-btns">
+          <button id="btnResetYes" class="btn-ghost danger" type="button">초기화</button>
+          <button id="btnResetNo" class="btn-ghost" type="button">취소</button>
+        </div>
+      </div>
+      <div class="save-btns">
+        <button id="btnResetSave" class="btn-ghost danger" type="button">🗑 기록 초기화</button>
+        <button id="btnSaveClose2" class="btn-ghost" type="button">닫기</button>
+      </div>
+      <div class="save-note">💾 이 브라우저(기기)에만 저장되며 어디에도 전송되지 않아요. 3랩을 완주하면 베스트 랩·총 타임과 고스트가 자동으로 저장돼요.</div>
+    </div>
+  </div>
+  <div id="saveToast" class="save-toast hidden" role="status"></div>
+  <div id="bootMsg" class="boot-msg">1인 로컬 저장 불러오는 중…</div>
+</div>
+
+<script src="track.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="arcade-stats.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
