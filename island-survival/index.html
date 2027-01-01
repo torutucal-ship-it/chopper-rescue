@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1a2a" />
+  <title>표류기 · 무인도 생존</title>
+  <meta name="author" content="토루" />
+  <meta name="description" content="제작: 토루 · 표류기 · 무인도 생존 — 무인도 생존 RPG, 파비 오락실 통합 로비 (1인 로컬 저장)" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="mode-title">
+<!-- 🕹️ 파비 오락실 통합 로비 — 상단 바 (← 오락실 로비 · 플레이 수 · 제작: 토루) -->
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-credit{color:#fbbf24;font-weight:700;}
+#app{inset:38px 0 0 0;height:auto;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+</style>
+<div id="arcadeGlobalBar">
+  <a class="agb-back" href="../lobby/" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span class="agb-credit">제작: 토루</span>
+  </div>
+</div>
+<div id="app">
+
+  <!-- ================= 타이틀 화면 ================= -->
+  <section id="titleScreen" class="screen title-screen">
+    <canvas id="titleCanvas" aria-hidden="true"></canvas>
+    <div class="title-content">
+      <div class="title-logo-wrap">
+        <div class="title-kicker">무인도 생존 RPG</div>
+        <h1 class="title-logo">표류기</h1>
+        <div class="title-sub">무인도 생존</div>
+      </div>
+      <div class="title-credit">제작: 토루</div>
+      <div id="titleSaveBadge" class="title-save-badge">💾 1인 로컬 저장</div>
+      <div class="title-menu">
+        <button id="btnNewGame" class="btn primary title-btn" type="button">새 게임 시작</button>
+        <button id="btnContinue" class="btn title-btn hidden" type="button">이어하기</button>
+      </div>
+      <div id="titleLoading" class="title-loading hidden" role="status">표류 기록을 확인하는 중…</div>
+      <div id="titleStatus" class="title-status" role="status"></div>
+      <button id="btnTitleSave" class="title-save-link" type="button">💾 저장 관리 · JSON 백업/복원</button>
+      <div class="title-foot">
+        <button id="btnTitleSound" class="icon-btn" type="button" aria-label="음향 설정">🔊</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 게임 화면 ================= -->
+  <section id="gameScreen" class="screen game-screen hidden">
+    <header id="hud" aria-label="생존 상태">
+      <div class="hud-row hud-top">
+        <div class="hud-day">
+          <b id="hudDay">Day 1</b>
+          <span id="hudClock">07:00</span>
+          <span id="hudWeather" aria-label="날씨">☀️</span>
+        </div>
+        <div id="hudZone" class="hud-zone">표류 해변</div>
+        <div class="hud-actions">
+          <button id="btnOnline" class="hud-btn online-btn" type="button" aria-label="접속자 목록">● 1명</button>
+          <button id="btnSaveHud" class="hud-btn save-btn" type="button" aria-label="저장 관리 (1인 로컬 저장)">💾</button>
+          <button id="btnSound" class="hud-btn sound-btn" type="button" aria-label="음향 설정">🔊</button>
+        </div>
+      </div>
+      <div class="hud-stats">
+        <div class="stat" data-stat="hp">
+          <span class="stat-label">HP</span>
+          <div class="bar"><i id="barHp" class="fill hp"></i></div>
+          <span class="stat-num" id="numHp">100</span>
+        </div>
+        <div class="stat" data-stat="hunger">
+          <span class="stat-label">허기</span>
+          <div class="bar"><i id="barHunger" class="fill hunger"></i></div>
+          <span class="stat-num" id="numHunger">78</span>
+        </div>
+        <div class="stat" data-stat="thirst">
+          <span class="stat-label">갈증</span>
+          <div class="bar"><i id="barThirst" class="fill thirst"></i></div>
+          <span class="stat-num" id="numThirst">78</span>
+        </div>
+        <div class="stat" data-stat="warmth">
+          <span class="stat-label">체온</span>
+          <div class="bar"><i id="barWarmth" class="fill warmth"></i></div>
+          <span class="stat-num" id="numWarmth">100</span>
+        </div>
+      </div>
+      <div class="hud-save-row"><span id="saveState" class="hud-save" role="status">💾 1인 로컬 저장</span></div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game" aria-label="무인도 게임 화면"></canvas>
+      <canvas id="minimap" width="72" height="72" aria-label="미니맵"></canvas>
+      <div id="zoneBanner" class="zone-banner hidden">
+        <div id="zoneBannerName"></div>
+        <div id="zoneBannerSub"></div>
+      </div>
+      <div id="bossBar" class="boss-bar hidden">
+        <div class="boss-head"><span id="bossName"></span><span id="bossHpNum"></span></div>
+        <div class="boss-track"><i id="bossFill"></i></div>
+      </div>
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+    </main>
+
+    <footer id="controls">
+      <div id="dpad" class="dpad" aria-label="이동">
+        <button class="dpad-btn up" data-dir="up" type="button" aria-label="위로">▲</button>
+        <button class="dpad-btn left" data-dir="left" type="button" aria-label="왼쪽">◀</button>
+        <button class="dpad-btn mid" tabindex="-1" type="button" aria-hidden="true"></button>
+        <button class="dpad-btn right" data-dir="right" type="button" aria-label="오른쪽">▶</button>
+        <button class="dpad-btn down" data-dir="down" type="button" aria-label="아래로">▼</button>
+      </div>
+      <div class="action-cluster">
+        <button id="btnCraft" class="round-btn craft-btn" type="button">제작</button>
+        <button id="btnA" class="round-btn a-btn" type="button">
+          <span class="a-main">A</span>
+          <span id="aPrompt" class="a-prompt">상호작용</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ================= 제작 · 가방 시트 ================= -->
+  <div id="sheetOverlay" class="overlay hidden">
+    <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="제작과 가방">
+      <div class="sheet-head">
+        <div class="sheet-tabs" role="tablist">
+          <button class="sheet-tab active" data-tab="craft" type="button">제작</button>
+          <button class="sheet-tab" data-tab="bag" type="button">가방</button>
+        </div>
+        <button id="btnSheetClose" class="sheet-close" type="button">닫기 ✕</button>
+      </div>
+      <div id="sheetHint" class="sheet-hint"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= 확인 모달 ================= -->
+  <div id="modalOverlay" class="overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">확인</h2>
+      <div id="modalText" class="modal-text"></div>
+      <div class="modal-btns">
+        <button id="modalCancel" class="btn ghost" type="button">취소</button>
+        <button id="modalOk" class="btn primary" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 엔딩 화면 ================= -->
+  <section id="endingScreen" class="screen ending-screen hidden">
+    <canvas id="endingCanvas" aria-hidden="true"></canvas>
+    <div class="ending-content">
+      <div id="endingTag" class="ending-tag">ENDING A</div>
+      <h2 id="endingTitle">뗏목을 띄우다</h2>
+      <div class="ending-art-space" aria-hidden="true"></div>
+      <div id="endingText" class="ending-text"></div>
+      <div id="endingStats" class="ending-stats"></div>
+      <div class="ending-btns">
+        <button id="btnKeepPlaying" class="btn primary" type="button">계속 생존하기</button>
+        <button id="btnEndingNew" class="btn ghost" type="button">새 게임</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 음향 패널 ================= -->
+  <div id="soundOverlay" class="overlay hidden">
+    <div class="sound-panel" role="dialog" aria-modal="true" aria-label="음향 설정">
+      <div class="sound-head">
+        <h2>음향 설정</h2>
+        <button id="btnSoundClose" class="sheet-close" type="button">닫기 ✕</button>
+      </div>
+      <label class="sound-row">
+        <span>BGM</span>
+        <input id="volBgm" type="range" min="0" max="100" step="1" value="60" />
+        <b id="volBgmNum">60</b>
+      </label>
+      <label class="sound-row">
+        <span>효과음</span>
+        <input id="volSfx" type="range" min="0" max="100" step="1" value="70" />
+        <b id="volSfxNum">70</b>
+      </label>
+      <label class="sound-row mute-row">
+        <span>음소거</span>
+        <input id="chkMute" type="checkbox" />
+        <b id="muteState">꺼짐</b>
+      </label>
+      <div id="audioState" class="audio-state"></div>
+    </div>
+  </div>
+
+  <!-- ================= 접속자 목록 ================= -->
+  <div id="onlineOverlay" class="overlay hidden">
+    <div class="online-panel" role="dialog" aria-modal="true" aria-label="접속자 목록">
+      <div class="sound-head">
+        <h2>섬에 있는 사람들</h2>
+        <button id="btnOnlineClose" class="sheet-close" type="button">닫기 ✕</button>
+      </div>
+      <div id="onlineList" class="online-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= 저장 관리 (1인 로컬 저장 · JSON 백업/복원) ================= -->
+  <div id="saveOverlay" class="overlay hidden">
+    <div class="save-panel" role="dialog" aria-modal="true" aria-label="저장 관리">
+      <div class="sound-head">
+        <h2>저장 관리</h2>
+        <button id="btnSaveClose" class="sheet-close" type="button">닫기 ✕</button>
+      </div>
+      <div id="saveInfo" class="save-info"></div>
+      <div class="save-btns">
+        <button id="btnSaveNow" class="btn primary" type="button">💾 지금 저장</button>
+        <button id="btnExport" class="btn ghost" type="button">JSON 내보내기</button>
+        <button id="btnImport" class="btn ghost" type="button">JSON 불러오기</button>
+        <button id="btnRestoreBackup" class="btn ghost" type="button">백업에서 복구</button>
+        <button id="btnResetSave" class="btn ghost danger" type="button">저장 초기화</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+      <div class="save-note">💾 이 브라우저(기기)에만 저장되며 서버로 전송되지 않아요. 자동 저장은 3~12초마다, 탭을 닫거나 숨길 때도 저장돼요.</div>
+    </div>
+  </div>
+
+  <!-- 저장 차단 안내 -->
+  <div id="blockNotice" class="block-notice hidden" role="alert"></div>
+</div>
+
+<script src="maps.js"></script>
+<script src="data.js"></script>
+<script src="sprites.js"></script>
+<script src="audio.js"></script>
+<script src="arcade-stats.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
