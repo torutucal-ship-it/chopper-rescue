@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🕹️ 파비 오락실 | 통합 로비</title>
-<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛, 파비 네온 2048, 파비 네온 지뢰찾기, 파비 오목 (AI), 파비 네온 스도쿠, 파비 심야 낚시왕, 파비 라면집 타이쿤, 별빛 연대기 · 클래식 RPG(제작: 토루), 표류기 · 무인도 생존(제작: 토루) 등 34개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛, 파비 네온 2048, 파비 네온 지뢰찾기, 파비 오목 (AI), 파비 네온 스도쿠, 파비 심야 낚시왕, 파비 라면집 타이쿤, 별빛 연대기 · 클래식 RPG(제작: 토루), 표류기 · 무인도 생존(제작: 토루), 터보 하이웨이 · 야간 고가 질주(제작: 토루) 등 35개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
 <meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
-<meta property="og:description" content="추억의 아케이드 게임 34종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:description" content="추억의 아케이드 게임 35종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -340,6 +340,11 @@
     background: rgba(38, 24, 66, 0.88);
     border-color: rgba(167, 139, 250, 0.65);
     color: #c4b5fd;
+  }
+  .tag-racing {
+    background: rgba(50, 14, 26, 0.9);
+    border-color: rgba(255, 90, 130, 0.65);
+    color: #ffa3bd;
   }
   .tag-puzzle {
     background: rgba(6, 40, 54, 0.9);
@@ -845,7 +850,7 @@
         <div class="brand-icon" aria-hidden="true">🕹️</div>
         <div>
           <h1>파비 오락실</h1>
-          <p class="brand-sub">추억의 아케이드 34종을 한곳에서!</p>
+          <p class="brand-sub">추억의 아케이드 35종을 한곳에서!</p>
         </div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
@@ -863,7 +868,7 @@
       </div>
       <div class="sum-pill green">
         <span class="sum-label">🕹️ 수록 게임</span>
-        <strong id="gameCount">34</strong>
+        <strong id="gameCount">35</strong>
       </div>
     </div>
     <div class="join-bar" id="joinBar" aria-label="실시간 입장 현황">
@@ -889,7 +894,7 @@
 
   <main>
     <nav class="filter-row" aria-label="게임 분류">
-      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">34</span></button>
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">35</span></button>
       <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
       <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
     </nav>
@@ -1285,6 +1290,16 @@
       bestKey: null,
       format: 'none',
       playsCache: 'arcade_island-survival_plays_cache_v1', bestCache: 'arcade_island-survival_best_cache_v1'
+    },
+    {
+      slug: 'race-turbo-highway', icon: '🏎️', title: '터보 하이웨이 · 야간 고가 질주',
+      desc: '제작: 토루 · 야간 고가·터널을 320km/h로 질주하는 의사 3D 레이싱! 니트로·니어 미스 보너스로 최고 점수에 도전. 1인 로컬 저장 지원.',
+      tags: ['new', 'racing'], popular: false, fresh: true,
+      href: '../race-turbo-highway/', accent: '#3ee6ff',
+      playsNs: 'torutucal-ship-it-arcade-race-turbo-highway', playsKey: 'plays',
+      bestKey: null,
+      format: 'none',
+      playsCache: 'arcade_race-turbo-highway_plays_cache_v1', bestCache: 'arcade_race-turbo-highway_best_cache_v1'
     }
   ];
 
