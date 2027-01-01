@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#150c0d">
+<meta name="description" content="김 모락모락 심야 포장마차 라면집! 3구 양은냄비에 면을 삶고 토핑을 조합해 손님 주문을 맞혀 90초 최고 매출에 도전하는 타이쿤 게임.">
+<title>파비 라면집 타이쿤</title>
+<style>
+  :root {
+    --bg0: #0b0709;
+    --bg1: #1a0f0d;
+    --wood: #5a3419;
+    --wood-d: #3a2112;
+    --wood-l: #a36a34;
+    --gold: #ffd166;
+    --amber: #ffb347;
+    --orange: #ff7a3c;
+    --neon: #ff5d8f;
+    --cyan: #5ee7ff;
+    --muted: #d2b08e;
+    --line: #6b3d1f;
+    --text: #fff3e0;
+    --text-soft: #e3c3a2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg0); color: var(--text);
+    font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    overflow: hidden; overscroll-behavior: none;
+  }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button { font-family: inherit; }
+  .hidden { display: none !important; }
+
+  .app {
+    position: relative;
+    display: flex; flex-direction: column;
+    width: 100%; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto;
+    padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+    gap: 5px; overflow: hidden;
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgba(255, 130, 76, 0.22) 0%, rgba(255, 130, 76, 0) 60%),
+      linear-gradient(180deg, #2a1512 0%, #170d0c 55%, #0b0709 100%);
+  }
+
+  /* ── top ── */
+  .top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; }
+  .brand { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+  .logo {
+    width: 32px; height: 32px; flex: 0 0 32px; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; line-height: 1; border-radius: 11px;
+    background: linear-gradient(145deg, rgba(255, 209, 102, 0.3), rgba(255, 93, 143, 0.18));
+    border: 1px solid rgba(255, 190, 100, 0.55);
+    box-shadow: 0 0 12px rgba(255, 160, 80, 0.28);
+  }
+  .titles { flex: 1 1 auto; min-width: 0; }
+  .titles h1 {
+    margin: 0; font-size: 16.5px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.15;
+    color: #ffe9c4; text-shadow: 0 0 12px rgba(255, 140, 80, 0.55);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sub { margin: 1px 0 0; font-size: 10px; color: var(--muted); letter-spacing: -0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snd-btns { display: flex; gap: 4px; flex: 0 0 auto; }
+  .snd {
+    width: 32px; height: 32px; padding: 0; border-radius: 11px;
+    border: 1px solid var(--line); background: #2a1610; color: #ffe3c0;
+    font-size: 15px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: opacity 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .snd.on { border-color: rgba(255, 190, 100, 0.75); box-shadow: 0 0 10px rgba(255, 170, 80, 0.3); }
+  .snd.off { opacity: 0.48; }
+  .snd:active { transform: scale(0.94); }
+
+  /* ── HUD ── */
+  .hud { flex: 0 0 auto; display: grid; grid-template-columns: 1.18fr 0.9fr 0.95fr 0.98fr 1fr; gap: 4px; }
+  .hud-box {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    min-width: 0; min-height: 44px; padding: 3px 2px 4px; border-radius: 12px;
+    background: linear-gradient(180deg, #3a2016 0%, #24130e 100%);
+    border: 1px solid var(--line);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+  }
+  .hud-box .lbl { font-size: 9px; font-weight: 800; color: var(--muted); letter-spacing: -0.2px; white-space: nowrap; line-height: 1.2; }
+  .hud-box strong { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffe9c4; line-height: 1.15; white-space: nowrap; }
+  .hud-box.score strong { color: var(--amber); text-shadow: 0 0 10px rgba(255, 150, 70, 0.55); }
+  .hud-box.time strong { color: var(--cyan); }
+  .hud-box.time.warn { border-color: rgba(255, 110, 130, 0.8); animation: timePulse 0.45s ease-in-out infinite alternate; }
+  .hud-box.time.warn strong { color: #ff7b8f; }
+  @keyframes timePulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+  .hud-box.combo strong { color: var(--gold); }
+  .hud-box.combo.fever {
+    border-color: rgba(255, 220, 120, 0.95);
+    background: linear-gradient(180deg, #6a3c12 0%, #3a1e08 100%);
+    box-shadow: 0 0 12px rgba(255, 190, 80, 0.65), inset 0 0 8px rgba(255, 200, 90, 0.28);
+  }
+  .hud-box.combo.fever .lbl { color: #ffe066; }
+  .mul { font-style: normal; color: #ff9e7a; font-weight: 900; }
+  .hud-box.best strong, .hud-box.global strong { font-size: 13.5px; }
+  .hud-box.best strong { color: var(--gold); }
+  .hud-box.global strong { color: #c4b5fd; }
+  .fever-meter { position: absolute; left: 18%; right: 18%; bottom: 2px; height: 3px; border-radius: 99px; background: rgba(255, 220, 120, 0.22); overflow: hidden; }
+  .fever-meter i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffb347, #fff3b0); }
+
+  /* ── stage ── */
+  .stage {
+    position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 34px 8px 8px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 150, 90, 0.36);
+    background:
+      radial-gradient(95% 55% at 50% 0%, rgba(255, 120, 80, 0.24) 0%, rgba(255, 120, 80, 0) 62%),
+      linear-gradient(180deg, #1f1119 0%, #150c0d 46%, #22120f 100%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+    transition: box-shadow 0.25s ease;
+  }
+  .stage.fever {
+    box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.8), 0 0 26px rgba(255, 175, 60, 0.55), inset 0 0 46px rgba(255, 170, 60, 0.2);
+  }
+
+  /* neon sign + lanterns (decor) */
+  .neon {
+    position: absolute; top: 5px; left: 50%; transform: translateX(-50%); z-index: 4;
+    padding: 3px 12px 4px; border-radius: 999px; pointer-events: none;
+    border: 1px solid rgba(255, 93, 143, 0.7); background: rgba(30, 10, 18, 0.8);
+    color: #ffd0e0; font-weight: 900; font-size: 12.5px; letter-spacing: 0.2px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(255, 93, 143, 0.95), 0 0 18px rgba(255, 93, 143, 0.55);
+    box-shadow: 0 0 14px rgba(255, 93, 143, 0.35), inset 0 0 10px rgba(255, 93, 143, 0.18);
+    animation: neonFlicker 5s infinite;
+  }
+  @keyframes neonFlicker { 0%, 90%, 100% { opacity: 1; } 92% { opacity: 0.7; } 95% { opacity: 0.95; } 97% { opacity: 0.78; } }
+  .lantern { position: absolute; top: 8px; z-index: 4; font-size: 19px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 6px rgba(255, 120, 60, 0.7)); animation: sway 2.6s ease-in-out infinite alternate; }
+  .lantern.l1 { left: 8px; }
+  .lantern.l2 { right: 8px; animation-delay: 0.7s; }
+  @keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+  /* night back wall (stall interior decor) */
+  .backwall {
+    position: absolute; left: 14px; right: 14px; top: 38px; height: 43%; z-index: 1; overflow: hidden;
+    border-radius: 14px; pointer-events: none;
+    border: 2px solid #4a2c1c;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 74px, rgba(18, 9, 7, 0.55) 74px 78px),
+      linear-gradient(180deg, #0c1730 0%, #172a52 50%, #3b2a3e 100%);
+    box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.65);
+  }
+  .backwall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 13px; background: linear-gradient(180deg, #7a4a24, #3a2112); box-shadow: 0 -1px 0 rgba(255, 220, 160, 0.35); }
+  .moon { position: absolute; right: 16px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fff6d8, #ffd98a 60%, #f5b942); box-shadow: 0 0 18px rgba(255, 220, 140, 0.7); }
+  .bk { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 190, 120, 0.85), rgba(255, 150, 80, 0) 70%); animation: bkTwinkle 3s ease-in-out infinite alternate; }
+  .bk.b1 { left: 9%; bottom: 30%; width: 12px; height: 12px; animation-delay: 0.2s; }
+  .bk.b2 { left: 24%; bottom: 44%; width: 8px; height: 8px; animation-delay: 1.1s; }
+  .bk.b3 { left: 40%; bottom: 34%; width: 10px; height: 10px; animation-delay: 0.6s; }
+  .bk.b4 { left: 57%; bottom: 48%; width: 7px; height: 7px; animation-delay: 1.6s; }
+  .bk.b5 { left: 70%; bottom: 32%; width: 12px; height: 12px; animation-delay: 0.9s; }
+  .bk.b6 { left: 86%; bottom: 46%; width: 8px; height: 8px; animation-delay: 1.9s; }
+  @keyframes bkTwinkle { from { opacity: 0.3; } to { opacity: 0.95; } }
+  .bottles { position: absolute; left: 8px; bottom: 9px; font-size: 16px; line-height: 1; letter-spacing: 2px; opacity: 0.95; filter: brightness(0.92) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+
+  /* customer queue */
+  .queue { position: relative; flex: 1 1 auto; min-height: 0; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-items: end; }
+  .seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 100%; border-radius: 14px; cursor: pointer; transition: background 0.15s ease; }
+  .seat.empty { cursor: default; }
+  .seat:not(.empty):active { background: rgba(255, 209, 102, 0.09); }
+  .seat-ph { align-self: center; width: 88%; padding: 7px 2px; border-radius: 12px; border: 1.5px dashed rgba(210, 176, 142, 0.32); color: rgba(210, 176, 142, 0.55); font-size: 10.5px; font-weight: 800; text-align: center; white-space: nowrap; }
+  .cust { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 2px; padding-bottom: 2px; animation: custIn 0.28s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+  @keyframes custIn { from { transform: translateY(14px) scale(0.86); opacity: 0; } to { transform: none; opacity: 1; } }
+  .bubble {
+    position: relative; width: 100%; max-width: 112px; padding: 4px 4px 5px;
+    display: flex; flex-direction: column; gap: 4px;
+    background: linear-gradient(180deg, #fffaf0 0%, #ffeccd 100%);
+    border: 1.5px solid #e6b877; border-radius: 13px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.38);
+  }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #ffeccd; border-bottom: 0; }
+  .order { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 1px; min-height: 22px; line-height: 1; overflow: hidden; }
+  .o-chip { font-size: 15.5px; line-height: 1; }
+  .o-chip.nood { font-size: 18px; }
+  .pat { height: 6px; border-radius: 99px; background: #e2c9a6; overflow: hidden; }
+  .pat i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #34d399, #22c55e); }
+  .pat.warn i { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+  .pat.danger i { background: linear-gradient(90deg, #f87171, #ef4444); }
+  .avatar-wrap { position: relative; font-size: 35px; line-height: 1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)); }
+  .avatar { display: block; }
+  .mood { position: absolute; right: -9px; top: -5px; font-size: 14px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)); }
+  .cname { margin-top: -1px; font-size: 9.5px; font-weight: 800; color: #e0c4a4; white-space: nowrap; letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .seat.impatient .avatar-wrap { animation: impatientShake 0.32s ease-in-out infinite alternate; }
+  @keyframes impatientShake { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-2px); } }
+  .seat.leaving { animation: seatLeave 0.78s ease-in forwards; pointer-events: none; }
+  @keyframes seatLeave { 0% { opacity: 1; transform: none; } 60% { opacity: 1; transform: translateY(-4px); } 100% { opacity: 0; transform: translateY(-18px); } }
+  .seat.leaving .bubble { opacity: 0.4; }
+
+  /* wooden counter */
+  .counter {
+    flex: 0 0 auto; height: 11px; border-radius: 6px; z-index: 2; position: relative;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, rgba(0, 0, 0, 0) 2px 26px),
+      linear-gradient(180deg, #a36a34 0%, #6b3f1f 55%, #3a2112 100%);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 220, 160, 0.45);
+  }
+
+  /* pots */
+  .pots { flex: 0 0 auto; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; justify-items: center; padding-top: 9px; }
+  .pot {
+    position: relative; width: 100%; max-width: 118px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    border: 0; background: transparent; color: var(--text); cursor: pointer; touch-action: manipulation;
+  }
+  .pot-body {
+    position: relative; display: block; width: 100%; aspect-ratio: 1.32 / 1; border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #f6f9fb 0%, #c6cfd7 28%, #8d99a4 58%, #525c64 100%);
+    border: 2px solid #9aa6b1;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.6);
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .soup {
+    position: absolute; inset: 11%; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #4a2a1a 0%, #2a1710 70%);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .pot.cooking .soup { background: radial-gradient(circle at 42% 36%, #ffb45e 0%, #f07a2a 45%, #b84a16 100%); }
+  .pot.ready .soup { background: radial-gradient(circle at 42% 36%, #ffe08a 0%, #ff9a3c 40%, #e0531c 100%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 14px rgba(255, 190, 80, 0.65); }
+  .pot.done .soup { background: radial-gradient(circle at 42% 36%, #ffd27a 0%, #ff7b34 45%, #c93f1a 100%); box-shadow: 0 0 16px rgba(255, 170, 70, 0.55); }
+  .pot.burnt .soup { background: radial-gradient(circle at 42% 36%, #4a3a30 0%, #221812 70%); }
+  .bub { position: absolute; inset: 11%; border-radius: 50%; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.2s ease; }
+  .pot.cooking .bub, .pot.done .bub { opacity: 1; }
+  .bub i { position: absolute; bottom: -6px; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 240, 200, 0.78); animation: bubUp 1s linear infinite; }
+  .bub i:nth-child(1) { left: 20%; animation-delay: 0s; }
+  .bub i:nth-child(2) { left: 46%; animation-delay: 0.33s; width: 6px; height: 6px; }
+  .bub i:nth-child(3) { left: 68%; animation-delay: 0.66s; width: 8px; height: 8px; }
+  @keyframes bubUp { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-36px) scale(1.1); opacity: 0; } }
+  .p-topps { position: absolute; inset: 14%; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 1px; font-size: 15px; line-height: 1; pointer-events: none; }
+  .p-topps.many { font-size: 12px; }
+  .tchip { display: inline-block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); animation: chipDrop 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  @keyframes chipDrop { from { transform: translateY(-16px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  .p-bar { position: relative; display: block; width: 84%; height: 8px; border-radius: 99px; background: #1c0f0c; border: 1px solid #4a2c1c; overflow: hidden; }
+  .p-bar i { display: block; height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #ff9e3d, #ffd166); }
+  .p-bar::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 12%; background: repeating-linear-gradient(45deg, rgba(255, 225, 120, 0.42) 0 3px, rgba(255, 225, 120, 0.14) 3px 6px); pointer-events: none; }
+  .pot.ready .p-bar i { background: linear-gradient(90deg, #ffe08a, #fff3b0); }
+  .pot.burnt .p-bar i { background: #6b4a3a; }
+  .p-label { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: -0.2px; color: #c9a98a; white-space: nowrap; text-align: center; min-height: 14px; line-height: 14px; }
+  .pot.empty .p-label { color: #8f7460; }
+  .pot.ready .p-label { color: #ffe066; text-shadow: 0 0 8px rgba(255, 200, 80, 0.85); animation: readyPulse 0.4s ease-in-out infinite alternate; }
+  .pot.done .p-label { color: #ffd166; }
+  .pot.burnt .p-label { color: #ff8a8a; }
+  @keyframes readyPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+  .pot.selected .pot-body { box-shadow: 0 0 0 3px #ffd166, 0 0 18px rgba(255, 209, 102, 0.7), 0 5px 10px rgba(0, 0, 0, 0.5); transform: translateY(-2px); }
+  .pot.selected::before { content: '▼'; position: absolute; top: -13px; font-size: 10px; line-height: 1; color: #ffd166; text-shadow: 0 0 6px rgba(255, 209, 102, 0.8); }
+  .steam { position: absolute; left: 50%; top: -6px; width: 44px; height: 28px; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+  .pot.cooking .steam, .pot.done .steam { opacity: 0.85; }
+  .pot.burnt .steam { opacity: 0.85; }
+  .steam i { position: absolute; bottom: 0; width: 10px; height: 16px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 70%); filter: blur(1px); animation: steamUp 1.6s ease-out infinite; }
+  .steam i:nth-child(1) { left: 4px; animation-delay: 0s; }
+  .steam i:nth-child(2) { left: 17px; animation-delay: 0.5s; }
+  .steam i:nth-child(3) { left: 30px; animation-delay: 1s; }
+  .pot.burnt .steam i { background: radial-gradient(circle, rgba(130, 130, 130, 0.85) 0%, rgba(130, 130, 130, 0) 70%); }
+  @keyframes steamUp { 0% { transform: translateY(6px) scale(0.6); opacity: 0; } 30% { opacity: 0.8; } 100% { transform: translateY(-22px) scale(1.5); opacity: 0; } }
+
+  .banner {
+    position: absolute; left: 50%; top: 42px; transform: translateX(-50%); z-index: 12;
+    padding: 5px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+    background: linear-gradient(180deg, #ffe08a 0%, #ffb347 100%); color: #3a1c08;
+    font-size: 12.5px; font-weight: 900; letter-spacing: -0.2px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 16px rgba(255, 190, 80, 0.5);
+    animation: bannerPop 0.24s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  @keyframes bannerPop { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+  .fx { position: absolute; inset: 0; z-index: 11; pointer-events: none; overflow: hidden; }
+  .popup { position: absolute; transform: translate(-50%, -50%); font-size: 15px; font-weight: 900; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75); white-space: nowrap; animation: floatUp 0.95s ease-out forwards; }
+  .popup.gold { color: #ffe066; font-size: 17px; text-shadow: 0 0 10px rgba(255, 190, 80, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8); }
+  .popup.good { color: #b9f6ca; }
+  .popup.bad { color: #ff8a8a; font-size: 13px; }
+  .popup.pour { color: #9fe8ff; font-size: 12.5px; }
+  .popup.arrive { color: #ffe3b0; font-size: 11.5px; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); } 20% { opacity: 1; transform: translate(-50%, -62%) scale(1.06); } 100% { opacity: 0; transform: translate(-50%, -175%) scale(1); } }
+  .coin { position: absolute; font-size: 14px; transform: translate(-50%, -50%); animation: coinFly 0.72s ease-out forwards; }
+  @keyframes coinFly { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -50px))) scale(1.1); } }
+
+  /* ── overlays ── */
+  .overlay {
+    position: absolute; inset: 0; z-index: 20; padding: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 4, 4, 0.72);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  }
+  .ov-card {
+    width: 100%; max-width: 330px; max-height: 100%; overflow-y: auto;
+    padding: 10px 13px 12px; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+    background: linear-gradient(175deg, #3a2116 0%, #1e100c 100%);
+    border: 1.5px solid rgba(255, 170, 90, 0.55);
+    box-shadow: 0 0 28px rgba(255, 140, 70, 0.25), 0 14px 30px rgba(0, 0, 0, 0.55);
+    animation: cardIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    scrollbar-width: thin;
+  }
+  @keyframes cardIn { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  .ov-logo { font-size: 32px; line-height: 1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)); animation: bob 1.7s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-4px) rotate(6deg); } }
+  .ov-title { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; color: #ffe9c4; text-shadow: 0 0 14px rgba(255, 140, 80, 0.6); white-space: nowrap; }
+  .ov-sub { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-soft); }
+  .ov-sub b { color: var(--gold); }
+  .ov-legend { list-style: none; margin: 1px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 5px; }
+  .ov-legend li { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border-radius: 9px; background: rgba(255, 240, 220, 0.07); border: 1px solid rgba(255, 170, 90, 0.25); font-size: 10.5px; font-weight: 800; color: #f0d9bf; white-space: nowrap; }
+  .ov-legend li b { color: var(--gold); }
+  .ov-legend li.wide { grid-column: 1 / -1; background: rgba(255, 190, 80, 0.12); border-color: rgba(255, 190, 80, 0.4); color: #ffe9b8; }
+  .ov-bests { display: flex; gap: 6px; width: 100%; }
+  .tb-chip { flex: 1 1 0; min-width: 0; text-align: center; font-size: 10.5px; font-weight: 800; color: #ffe3b8; background: rgba(255, 190, 80, 0.12); border: 1px solid rgba(255, 190, 80, 0.35); border-radius: 999px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-chip b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .tb-chip.global { background: rgba(140, 140, 255, 0.12); border-color: rgba(160, 160, 255, 0.35); color: #cfd0ff; }
+  .tb-chip.global b { color: #b9bcff; }
+  .ov-btn { width: 100%; min-height: 46px; border-radius: 15px; border: 2px solid #b45309; background: linear-gradient(180deg, #fff0b8 0%, #ffc44d 45%, #ff9a2e 100%); color: #4a2205; font-size: 19px; font-weight: 900; letter-spacing: -0.2px; box-shadow: 0 4px 0 #9a5206; cursor: pointer; touch-action: manipulation; }
+  .ov-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a5206; }
+  .ov-btn.ghost { min-height: 38px; border: 1.5px solid rgba(255, 170, 90, 0.45); background: rgba(255, 240, 220, 0.08); color: #ffe3c4; font-size: 13.5px; font-weight: 800; box-shadow: none; }
+  .ov-btns { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 1px; }
+  .ov-btns.row { flex-direction: row; }
+  .ov-btns.row .ov-btn { flex: 1 1 0; min-width: 0; min-height: 42px; font-size: 15px; padding: 0 4px; }
+  .ov-btns.row .ov-btn.ghost { font-size: 13px; }
+  .res-badge { font-size: 11.5px; font-weight: 900; color: #fff; background: #b45309; border-radius: 999px; padding: 3px 12px; white-space: nowrap; }
+  .res-badge.new { background: linear-gradient(180deg, #ffe066, #f59e0b); color: #3a1c08; box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35); }
+  .res-score { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+  .res-score span { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .res-score strong { font-size: 35px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 16px rgba(255, 190, 80, 0.55); }
+  .res-meta { font-size: 11px; font-weight: 700; color: var(--text-soft); text-align: center; }
+  .res-best { display: flex; gap: 6px; width: 100%; }
+  .rb-item { flex: 1 1 0; min-width: 0; text-align: center; font-size: 10px; font-weight: 800; color: #ffe3b8; background: rgba(255, 190, 80, 0.12); border: 1px solid rgba(255, 190, 80, 0.3); border-radius: 11px; padding: 3px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rb-item b { display: block; font-size: 13.5px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .rb-item.global { background: rgba(140, 140, 255, 0.12); border-color: rgba(160, 160, 255, 0.3); color: #cfd0ff; }
+  .rb-item.global b { color: #b9bcff; }
+  .res-record { font-size: 12.5px; font-weight: 900; color: #ffe066; text-shadow: 0 0 10px rgba(255, 200, 80, 0.7); }
+
+  .modal { position: absolute; inset: 0; z-index: 30; padding: 14px; display: flex; align-items: center; justify-content: center; background: rgba(5, 2, 2, 0.72); }
+  .modal-card { width: 100%; max-width: 330px; padding: 12px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px; background: #2a1711; border: 1.5px solid rgba(255, 170, 90, 0.5); }
+  .modal-card h3 { margin: 0; font-size: 16px; font-weight: 900; color: #ffe9c4; text-align: center; }
+  .modal-card textarea { width: 100%; height: 124px; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; font-family: inherit; font-size: 12px; line-height: 1.5; color: #ffe9d2; background: #1c0f0b; resize: none; white-space: pre-wrap; }
+
+  /* ── controls ── */
+  .controls { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; }
+  .tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .topp {
+    position: relative; height: 54px; padding: 0; border-radius: 14px; border: 2px solid rgba(0, 0, 0, 0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: -0.2px; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: transform 0.07s ease, box-shadow 0.07s ease, filter 0.15s ease;
+  }
+  .topp span { font-size: 20px; line-height: 1; }
+  .topp b { font-weight: 900; }
+  .topp:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+  .topp.noodle { background: linear-gradient(180deg, #ffe3a3, #ffb24d); color: #5a2d06; border-color: #b46a12; }
+  .topp.egg { background: linear-gradient(180deg, #fff6e2, #ffd9a8); color: #6b3b10; border-color: #c98f4a; }
+  .topp.cheese { background: linear-gradient(180deg, #fff3b0, #ffd23f); color: #5c3a05; border-color: #b98a0e; }
+  .topp.green { background: linear-gradient(180deg, #d8f5c8, #8fd67a); color: #1f4012; border-color: #4f8f3a; }
+  .topp.kimchi { background: linear-gradient(180deg, #ffd3c4, #ff8f7a); color: #5c1408; border-color: #c04a35; }
+  .topp.has { outline: 2.5px solid #fff6c9; outline-offset: -5px; filter: brightness(1.06); }
+  .topp.has::after { content: '✓'; position: absolute; top: 1px; right: 4px; font-size: 11px; font-weight: 900; opacity: 0.9; }
+  .actions { display: grid; grid-template-columns: 1.55fr 1fr; gap: 6px; }
+  .act { height: 46px; border-radius: 14px; font-size: 17px; font-weight: 900; letter-spacing: -0.2px; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+  .act.serve { border: 2px solid #b45309; background: linear-gradient(180deg, #fff0b8 0%, #ffc44d 45%, #ff9a2e 100%); color: #4a2205; box-shadow: 0 4px 0 #9a5206, 0 6px 14px rgba(0, 0, 0, 0.35); }
+  .act.serve:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a5206; }
+  .act.discard { border: 1.5px solid #6b4a5a; background: linear-gradient(180deg, #3a2630, #261822); color: #f0cfd8; font-size: 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+  .act.discard:active { transform: translateY(2px); }
+  .hint { margin: 0; font-size: 10px; font-weight: 700; color: #b8977a; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; padding: 8px 15px; border-radius: 999px; background: rgba(20, 10, 8, 0.95); border: 1px solid rgba(255, 170, 90, 0.45); color: #ffe9d2; font-size: 12.5px; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); max-width: calc(100vw - 28px); overflow: hidden; text-overflow: ellipsis; }
+
+  @media (max-height: 700px) {
+    .app { padding-top: 4px; gap: 4px; }
+    .top { min-height: 30px; }
+    .hud-box { min-height: 40px; }
+    .stage { padding-top: 30px; }
+    .avatar-wrap { font-size: 27px; }
+    .topp { height: 46px; }
+    .topp span { font-size: 17px; }
+    .act { height: 40px; font-size: 15px; }
+    .ov-card { padding: 8px 11px 9px; gap: 4px; }
+    .ov-logo { font-size: 26px; }
+    .ov-title { font-size: 19px; }
+    .ov-legend li { font-size: 9.5px; padding: 2px 3px; }
+    .ov-btn { min-height: 40px; font-size: 17px; }
+    .res-score strong { font-size: 30px; }
+  }
+  @media (max-width: 360px) {
+    .titles h1 { font-size: 15px; }
+    .hud-box strong { font-size: 13.5px; }
+    .hud-box.best strong, .hud-box.global strong { font-size: 12px; }
+    .hud-box .lbl { font-size: 8.5px; }
+    .hint { font-size: 9.5px; }
+    .topp { font-size: 9.5px; }
+  }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100dvh - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🍜</span>
+      <div class="titles">
+        <h1>파비 라면집 타이쿤</h1>
+        <p class="sub">심야 포장마차 · 영업 90초 · 최고 매출 도전</p>
+      </div>
+    </div>
+    <div class="snd-btns">
+      <button class="snd on" id="sfxBtn" type="button" aria-label="효과음 켜기/끄기" aria-pressed="true">🔊</button>
+      <button class="snd off" id="bgmBtn" type="button" aria-label="배경음악 켜기/끄기" aria-pressed="false">🎵</button>
+      <button class="snd" id="shareTopBtn" type="button" aria-label="기록 공유">📤</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="매출 현황">
+    <div class="hud-box score"><span class="lbl">오늘 매출</span><strong id="scoreVal">0</strong></div>
+    <div class="hud-box time" id="timeBox"><span class="lbl">영업 시간</span><strong id="timeVal">90</strong></div>
+    <div class="hud-box combo" id="comboBox"><span class="lbl"><span id="comboLbl">콤보</span> <i class="mul" id="comboMul"></i></span><strong id="comboVal">0</strong><span class="fever-meter hidden" id="feverMeter"><i id="feverFill"></i></span></div>
+    <div class="hud-box best"><span class="lbl">🏆 내 최고</span><strong id="bestVal">0</strong></div>
+    <div class="hud-box global"><span class="lbl">🌍 전체 최고</span><strong id="globalBestVal">—</strong></div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="파비 라면집 타이쿤 게임 화면">
+    <div class="neon" aria-hidden="true">🍜 파비 심야 라면</div>
+    <span class="lantern l1" aria-hidden="true">🏮</span>
+    <span class="lantern l2" aria-hidden="true">🏮</span>
+
+    <div class="backwall" aria-hidden="true">
+      <span class="moon"></span>
+      <span class="bk b1"></span><span class="bk b2"></span><span class="bk b3"></span><span class="bk b4"></span><span class="bk b5"></span><span class="bk b6"></span>
+      <span class="bottles">🍶 🍶 🥢 🌶️ 🧄 🥫</span>
+    </div>
+
+    <div class="queue" id="queue">
+      <div class="seat empty" id="seat0" data-slot="0"></div>
+      <div class="seat empty" id="seat1" data-slot="1"></div>
+      <div class="seat empty" id="seat2" data-slot="2"></div>
+    </div>
+
+    <div class="counter" aria-hidden="true"></div>
+
+    <div class="pots" id="pots">
+      <button class="pot empty" id="pot0" type="button" data-pot="0" aria-label="1번 양은냄비">
+        <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="pot-body"><span class="soup"></span><span class="bub" aria-hidden="true"><i></i><i></i><i></i></span><span class="p-topps"></span></span>
+        <span class="p-bar"><i></i></span>
+        <span class="p-label">콕! 면 삶기</span>
+      </button>
+      <button class="pot empty" id="pot1" type="button" data-pot="1" aria-label="2번 양은냄비">
+        <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="pot-body"><span class="soup"></span><span class="bub" aria-hidden="true"><i></i><i></i><i></i></span><span class="p-topps"></span></span>
+        <span class="p-bar"><i></i></span>
+        <span class="p-label">콕! 면 삶기</span>
+      </button>
+      <button class="pot empty" id="pot2" type="button" data-pot="2" aria-label="3번 양은냄비">
+        <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="pot-body"><span class="soup"></span><span class="bub" aria-hidden="true"><i></i><i></i><i></i></span><span class="p-topps"></span></span>
+        <span class="p-bar"><i></i></span>
+        <span class="p-label">콕! 면 삶기</span>
+      </button>
+    </div>
+
+    <div class="fx" id="fx" aria-hidden="true"></div>
+    <div class="banner hidden" id="banner" role="status"></div>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="ov-card">
+        <div class="ov-logo">🍜</div>
+        <h2 class="ov-title">파비 라면집 타이쿤</h2>
+        <p class="ov-sub">김 모락모락 <b>심야 포장마차</b>에서<br>3구 양은냄비로 라면을 끓여 손님을 맞이하세요!</p>
+        <ul class="ov-legend" aria-label="라면집 타이쿤 안내">
+          <li><span>👆</span> 냄비 콕 → <b>면 삶기</b></li>
+          <li><span>🥚🧀🌿🥬</span> 주문대로 <b>토핑 쏙</b></li>
+          <li><span>✨</span> 골든 불빛에 <b>서빙!</b></li>
+          <li><span>🔥</span> 5콤보 → <b>피버 ×1.5</b></li>
+          <li><span>⏰</span> 영업 <b>90초</b> · <b>1점=1원</b></li>
+          <li class="wide"><span>🔥</span> 오래 두면 타요! 탄 냄비는 <b>버리기</b></li>
+        </ul>
+        <div class="ov-bests">
+          <div class="tb-chip">🏆 내 최고 <b id="titleBest">0점</b></div>
+          <div class="tb-chip global">🌍 전체 최고 <b id="titleGlobalBest">—</b></div>
+        </div>
+        <button class="ov-btn" id="startBtn" type="button">🍜 영업 시작!</button>
+        <button class="ov-btn ghost" id="titleShareBtn" type="button">📤 기록 공유</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="resultOverlay">
+      <div class="ov-card">
+        <div class="res-badge" id="resultBadge">영업 마감</div>
+        <h2 class="ov-title" id="resultTitle">오늘 영업 정산!</h2>
+        <div class="res-score"><span>오늘 매출</span><strong id="finalScore">0점</strong></div>
+        <div class="res-meta" id="finalMeta">🍜 서빙 0그릇 · ✨ 완벽 0 · 최대 콤보 0</div>
+        <div class="res-meta" id="finalTip">🎁 팁 0점 · 놓친 손님 0명 · 탄 냄비 0개</div>
+        <div class="res-best">
+          <div class="rb-item">🏆 내 최고 <b id="finalBest">0점</b></div>
+          <div class="rb-item global">🌍 전체 최고 <b id="finalGlobalBest">—</b></div>
+        </div>
+        <div class="res-record hidden" id="resultRecord">🏆 신기록 달성!</div>
+        <div class="ov-btns row">
+          <button class="ov-btn" id="againBtn" type="button">🍜 다시 영업</button>
+          <button class="ov-btn ghost" id="resultShareBtn" type="button">📤 결과 공유</button>
+        </div>
+        <button class="ov-btn ghost" id="homeBtn" type="button">🏠 처음으로</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="shareModal" role="dialog" aria-label="기록 공유">
+      <div class="modal-card">
+        <h3>📤 기록 공유</h3>
+        <textarea id="shareTextArea" readonly aria-label="공유할 기록 텍스트"></textarea>
+        <button id="shareCopyBtn" class="ov-btn" type="button">📋 복사하기</button>
+        <button id="shareCloseBtn" class="ov-btn ghost" type="button">닫기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls" id="controls" aria-label="재료와 서빙 버튼">
+    <div class="tray" id="tray">
+      <button class="topp noodle" id="top-noodle" data-top="noodle" type="button"><span aria-hidden="true">🍜</span><b>면</b></button>
+      <button class="topp egg" id="top-egg" data-top="egg" type="button"><span aria-hidden="true">🥚</span><b>계란</b></button>
+      <button class="topp cheese" id="top-cheese" data-top="cheese" type="button"><span aria-hidden="true">🧀</span><b>치즈</b></button>
+      <button class="topp green" id="top-green" data-top="green" type="button"><span aria-hidden="true">🌿</span><b>대파</b></button>
+      <button class="topp kimchi" id="top-kimchi" data-top="kimchi" type="button"><span aria-hidden="true">🥬</span><b>김치</b></button>
+    </div>
+    <div class="actions">
+      <button class="act serve" id="serveBtn" type="button">🍜 서빙!</button>
+      <button class="act discard" id="discardBtn" type="button">🗑️ 버리기</button>
+    </div>
+    <p class="hint" id="hint">① 냄비 콕 → 면 삶기 ② 토핑 쏙 ③ 골든 불빛에 손님에게 서빙!</p>
+  </section>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════════════════
+     Constants
+  ══════════════════════════════════════════════════════════════ */
+  var ROUND_TIME = 90;
+  var COOK_TIME = 2.2;        // seconds from 0% → 100%
+  var READY_T = 0.88;         // golden zone begins (bar fraction)
+  var PERFECT_HOLD = 1.4;     // seconds after 100% still counted as perfect
+  var BURN_AFTER = 4.5;       // seconds after 100% until burnt
+  var FEVER_TIME = 7.0;
+  var FEVER_MULT = 1.5;
+  var BASE_PRICE = 1000;
+  var TOP_PRICE = 400;
+  var TIP_PERFECT = 500;
+  var TIP_GOOD = 150;
+  var MAX_SEATS = 3;
+  var NEW_BEST_REPORT_GAP = 5000;
+
+  var BEST_KEY = 'fabi_ramen_tycoon_best_v1';
+  var SFX_KEY = 'fabi_ramen_tycoon_sfx_v1';
+  var BGM_KEY = 'fabi_ramen_tycoon_bgm_v1';
+  var GLOBAL_BEST_CACHE = 'arcade_ramen-tycoon_best_cache_v1';
+
+  var TOPS = {
+    egg:    { name: '계란', icon: '🥚' },
+    cheese: { name: '치즈', icon: '🧀' },
+    green:  { name: '대파', icon: '🌿' },
+    kimchi: { name: '김치', icon: '🥬' }
+  };
+  var TOP_KEYS = ['egg', 'cheese', 'green', 'kimchi'];
+
+  var LOOKS = [
+    { id: 'worker',  name: '직장인',      emoji: '🧑‍💼' },
+    { id: 'student', name: '학생',        emoji: '🧑‍🎓' },
+    { id: 'cat',     name: '고양이 손님', emoji: '🐱' },
+    { id: 'grandpa', name: '단골 할아버지', emoji: '👴' },
+    { id: 'night',   name: '야근족',      emoji: '👩‍💻' }
+  ];
+
+  /* ══════════════════════════════════════════════════════════════
+     Helpers
+  ══════════════════════════════════════════════════════════════ */
+  function $(id) { return document.getElementById(id); }
+  function safeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+  function fmt(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function readPref(k, dflt) {
+    var v = safeGet(k);
+    if (v === '0') return false;
+    if (v === '1') return true;
+    return dflt;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     DOM references
+  ══════════════════════════════════════════════════════════════ */
+  var stage = $('stage');
+  var fxLayer = $('fx');
+  var bannerEl = $('banner');
+  var toastEl = $('toast');
+  var sfxBtn = $('sfxBtn');
+  var bgmBtn = $('bgmBtn');
+  var shareTopBtn = $('shareTopBtn');
+  var scoreVal = $('scoreVal');
+  var timeVal = $('timeVal');
+  var timeBox = $('timeBox');
+  var comboBox = $('comboBox');
+  var comboLbl = $('comboLbl');
+  var comboMul = $('comboMul');
+  var comboVal = $('comboVal');
+  var feverMeter = $('feverMeter');
+  var feverFill = $('feverFill');
+  var bestVal = $('bestVal');
+  var globalBestVal = $('globalBestVal');
+  var titleOverlay = $('titleOverlay');
+  var titleBest = $('titleBest');
+  var titleGlobalBest = $('titleGlobalBest');
+  var startBtn = $('startBtn');
+  var titleShareBtn = $('titleShareBtn');
+  var resultOverlay = $('resultOverlay');
+  var resultBadge = $('resultBadge');
+  var resultTitle = $('resultTitle');
+  var finalScore = $('finalScore');
+  var finalMeta = $('finalMeta');
+  var finalTip = $('finalTip');
+  var finalBest = $('finalBest');
+  var finalGlobalBest = $('finalGlobalBest');
+  var resultRecord = $('resultRecord');
+  var againBtn = $('againBtn');
+  var resultShareBtn = $('resultShareBtn');
+  var homeBtn = $('homeBtn');
+  var shareModal = $('shareModal');
+  var shareTextArea = $('shareTextArea');
+  var shareCopyBtn = $('shareCopyBtn');
+  var shareCloseBtn = $('shareCloseBtn');
+  var serveBtn = $('serveBtn');
+  var discardBtn = $('discardBtn');
+
+  var seatEls = [$('seat0'), $('seat1'), $('seat2')];
+  var potEls = [$('pot0'), $('pot1'), $('pot2')];
+  var potBarEls = [];
+  var potLabelEls = [];
+  var potToppEls = [];
+  for (var pi = 0; pi < 3; pi++) {
+    potBarEls.push(potEls[pi].querySelector('.p-bar i'));
+    potLabelEls.push(potEls[pi].querySelector('.p-label'));
+    potToppEls.push(potEls[pi].querySelector('.p-topps'));
+  }
+  var topBtns = {
+    noodle: $('top-noodle'), egg: $('top-egg'), cheese: $('top-cheese'),
+    green: $('top-green'), kimchi: $('top-kimchi')
+  };
+
+  /* ══════════════════════════════════════════════════════════════
+     Best record · state
+  ══════════════════════════════════════════════════════════════ */
+  function loadRecord() {
+    var rec = { best: 0, bestServed: 0, totalServed: 0 };
+    try {
+      var raw = safeGet(BEST_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          rec.best = Math.max(0, Math.floor(Number(p.best) || 0));
+          rec.bestServed = Math.max(0, Math.floor(Number(p.bestServed) || 0));
+          rec.totalServed = Math.max(0, Math.floor(Number(p.totalServed) || 0));
+        }
+      }
+    } catch (e) {}
+    return rec;
+  }
+  var record = loadRecord();
+  function saveRecord() {
+    try { safeSet(BEST_KEY, JSON.stringify(record)); } catch (e) {}
+  }
+
+  var state = {
+    phase: 'title',
+    sales: 0, timeLeft: ROUND_TIME, elapsed: 0,
+    combo: 0, maxCombo: 0, feverLeft: 0, feverCount: 0,
+    served: 0, perfect: 0, good: 0, wrong: 0, missed: 0, burnt: 0, tipTotal: 0,
+    newBest: false, activePot: -1,
+    autoSpawn: true, spawnTimer: 0, spawnCount: 0,
+    sfxOn: readPref(SFX_KEY, true), bgmOn: readPref(BGM_KEY, false),
+    lastBestReport: 0
+  };
+
+  function makePot(i) { return { i: i, state: 'empty', t: 0, overCook: 0, toppings: [], cls: '', label: '', barW: -1 }; }
+  var pots = [makePot(0), makePot(1), makePot(2)];
+  var seats = [null, null, null];
+
+  /* ══════════════════════════════════════════════════════════════
+     Global best (from lobby stats cache — read-only display)
+  ══════════════════════════════════════════════════════════════ */
+  function readGlobalBest() {
+    var v = null;
+    try {
+      var AS = window['Arcade' + 'Stats'];
+      if (AS && typeof AS.getState === 'function') {
+        var st = AS.getState();
+        var n = st ? Number(st.best) : NaN;
+        if (Number.isFinite(n) && n > 0) v = Math.floor(n);
+      }
+    } catch (e) {}
+    if (v === null) {
+      try {
+        var raw = safeGet(GLOBAL_BEST_CACHE);
+        var m = raw === null ? NaN : Number(raw);
+        if (Number.isFinite(m) && m > 0) v = Math.floor(m);
+      } catch (e) {}
+    }
+    return v;
+  }
+  var lastGlobalShown = -2;
+  function syncGlobalBest() {
+    var g = readGlobalBest();
+    if (g === lastGlobalShown) return;
+    lastGlobalShown = g;
+    var txt = g === null ? '—' : fmt(g) + '점';
+    globalBestVal.textContent = txt;
+    titleGlobalBest.textContent = txt;
+    finalGlobalBest.textContent = txt;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     WebAudio SFX + 8-bit BGM (all synthesized, 0 audio files)
+  ══════════════════════════════════════════════════════════════ */
+  var audioCtx = null, masterGain = null;
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.5;
+          masterGain.connect(audioCtx.destination);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+  function envGain(t0, dur, vol) {
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.012, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(masterGain);
+    return g;
+  }
+  function tone(type, f0, f1, dur, vol, delay) {
+    if (!audioCtx) return;
+    try {
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t0);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      var g = envGain(t0, dur, vol);
+      o.connect(g); o.start(t0); o.stop(t0 + dur + 0.04);
+    } catch (e) {}
+  }
+  function noise(dur, vol, freq, delay, q) {
+    if (!audioCtx) return;
+    try {
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var node = src;
+      if (freq) {
+        var f = audioCtx.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = q || 0.7;
+        node.connect(f); node = f;
+      }
+      var g = envGain(t0, dur, vol);
+      node.connect(g);
+      src.start(t0);
+    } catch (e) {}
+  }
+  function sfx(name) {
+    if (!state.sfxOn || !audioCtx) return;
+    switch (name) {
+      case 'pour': noise(0.32, 0.14, 1100, 0, 1.0); tone('sine', 340, 200, 0.3, 0.12); break;
+      case 'bubble': tone('sine', rand(180, 300), rand(240, 380), 0.05, 0.05); break;
+      case 'plop': tone('sine', 520, 170, 0.13, 0.22); noise(0.05, 0.08, 900); break;
+      case 'ding': tone('sine', 1568, 1568, 0.1, 0.18); tone('sine', 2093, 2093, 0.22, 0.16, 0.09); break;
+      case 'serve': tone('sine', 1976, 1976, 0.06, 0.2); tone('sine', 2637, 2637, 0.08, 0.18, 0.05); tone('sine', 3136, 3136, 0.14, 0.14, 0.1); noise(0.05, 0.08, 6000, 0.02); break;
+      case 'combo': tone('triangle', 659, 659, 0.08, 0.16); tone('triangle', 784, 784, 0.08, 0.16, 0.06); tone('triangle', 988, 988, 0.08, 0.16, 0.12); tone('sine', 1319, 1319, 0.18, 0.16, 0.18); break;
+      case 'fever':
+        [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone('square', f, f, 0.12, 0.09, k * 0.07); });
+        noise(0.25, 0.08, 7000, 0.28);
+        break;
+      case 'burn': noise(0.42, 0.26, 480, 0, 0.9); tone('sawtooth', 150, 60, 0.4, 0.12); break;
+      case 'bell': tone('sine', 1319, 1319, 0.07, 0.16); tone('sine', 1760, 1760, 0.16, 0.16, 0.08); break;
+      case 'wrong': tone('triangle', 330, 330, 0.12, 0.18); tone('triangle', 262, 200, 0.3, 0.18, 0.12); break;
+      case 'leave': tone('sine', 440, 330, 0.18, 0.14); tone('sine', 330, 220, 0.26, 0.12, 0.16); break;
+      case 'toss': noise(0.14, 0.2, 500); tone('sine', 180, 70, 0.18, 0.22); break;
+      case 'start': tone('sine', 523, 523, 0.1, 0.2); tone('sine', 659, 659, 0.1, 0.2, 0.08); tone('sine', 784, 784, 0.1, 0.2, 0.16); tone('sine', 1047, 1047, 0.2, 0.22, 0.24); break;
+      case 'over': tone('triangle', 784, 784, 0.16, 0.2); tone('triangle', 659, 659, 0.16, 0.2, 0.16); tone('triangle', 523, 523, 0.16, 0.2, 0.32); tone('triangle', 392, 392, 0.4, 0.22, 0.48); break;
+      case 'soft': tone('sine', 240, 180, 0.08, 0.12); break;
+      case 'ui': tone('sine', 660, 660, 0.05, 0.14); break;
+    }
+  }
+
+  var BGM_STEP = 0.23;
+  var BGM_MELODY = [
+    440, 0, 523.25, 587.33, 659.25, 0, 587.33, 523.25, 440, 0, 392, 440, 523.25, 0, 0, 0,
+    440, 0, 523.25, 587.33, 659.25, 0, 783.99, 659.25, 880, 0, 783.99, 659.25, 587.33, 0, 523.25, 0
+  ];
+  var BGM_BASS = [
+    110, 0, 0, 0, 110, 0, 0, 0, 87.31, 0, 0, 0, 87.31, 0, 0, 0,
+    110, 0, 0, 0, 110, 0, 0, 0, 130.81, 0, 0, 0, 98, 0, 0, 0
+  ];
+  var bgmStep = 0, bgmNext = 0;
+  function updateBgm() {
+    if (!state.bgmOn || !audioCtx || audioCtx.state !== 'running') return;
+    var now = audioCtx.currentTime;
+    if (bgmNext < now || bgmNext > now + 1.0) bgmNext = now + 0.06;
+    while (bgmNext < now + 0.3) {
+      var mi = bgmStep % BGM_MELODY.length;
+      var mf = BGM_MELODY[mi];
+      var d = Math.max(0, bgmNext - now);
+      if (mf > 0) tone('square', mf, mf, 0.17, 0.03, d);
+      var bf = BGM_BASS[bgmStep % BGM_BASS.length];
+      if (bf > 0) tone('triangle', bf, bf, 0.32, 0.05, d);
+      bgmStep++;
+      bgmNext += BGM_STEP;
+    }
+  }
+  function paintSoundButtons() {
+    sfxBtn.classList.toggle('on', state.sfxOn);
+    sfxBtn.classList.toggle('off', !state.sfxOn);
+    sfxBtn.textContent = state.sfxOn ? '🔊' : '🔇';
+    sfxBtn.setAttribute('aria-pressed', state.sfxOn ? 'true' : 'false');
+    bgmBtn.classList.toggle('on', state.bgmOn);
+    bgmBtn.classList.toggle('off', !state.bgmOn);
+    bgmBtn.setAttribute('aria-pressed', state.bgmOn ? 'true' : 'false');
+  }
+  function toggleSfx() {
+    state.sfxOn = !state.sfxOn;
+    safeSet(SFX_KEY, state.sfxOn ? '1' : '0');
+    paintSoundButtons();
+    if (state.sfxOn) { unlockAudio(); sfx('ui'); }
+  }
+  function toggleBgm() {
+    state.bgmOn = !state.bgmOn;
+    safeSet(BGM_KEY, state.bgmOn ? '1' : '0');
+    if (state.bgmOn) { unlockAudio(); bgmStep = 0; bgmNext = 0; }
+    paintSoundButtons();
+    if (state.bgmOn) sfx('ui');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     HUD · toast · banner · popups
+  ══════════════════════════════════════════════════════════════ */
+  var hudCache = { sales: -1, time: -1, warn: null, combo: -1, mul: '?', fever: null, feverT: -1, best: -1, feverLbl: '' };
+  function invalidateHud() {
+    hudCache.sales = -1; hudCache.time = -1; hudCache.warn = null; hudCache.combo = -1;
+    hudCache.mul = '?'; hudCache.fever = null; hudCache.feverT = -1; hudCache.best = -1; hudCache.feverLbl = '';
+  }
+  function updateHUD() {
+    if (hudCache.sales !== state.sales) { hudCache.sales = state.sales; scoreVal.textContent = fmt(state.sales); }
+    var tc = Math.max(0, Math.ceil(state.timeLeft));
+    if (hudCache.time !== tc) { hudCache.time = tc; timeVal.textContent = String(tc); }
+    var warn = state.phase === 'playing' && state.timeLeft <= 10;
+    if (hudCache.warn !== warn) { hudCache.warn = warn; timeBox.classList.toggle('warn', warn); }
+    if (hudCache.combo !== state.combo) { hudCache.combo = state.combo; comboVal.textContent = String(state.combo); }
+    var mul10 = 10 + Math.min(Math.max(state.combo - 1, 0), 10);
+    var mulTxt = state.combo >= 2 ? '×' + (mul10 / 10).toFixed(1) : '';
+    if (hudCache.mul !== mulTxt) { hudCache.mul = mulTxt; comboMul.textContent = mulTxt; }
+    var fever = state.feverLeft > 0;
+    if (hudCache.fever !== fever) {
+      hudCache.fever = fever;
+      comboBox.classList.toggle('fever', fever);
+      stage.classList.toggle('fever', fever);
+      feverMeter.classList.toggle('hidden', !fever);
+    }
+    if (fever) {
+      feverFill.style.width = (clamp(state.feverLeft / FEVER_TIME, 0, 1) * 100).toFixed(1) + '%';
+      var ft = Math.ceil(state.feverLeft);
+      if (hudCache.feverT !== ft) {
+        hudCache.feverT = ft;
+        var fl = '🔥피버 ' + ft + '초';
+        if (hudCache.feverLbl !== fl) { hudCache.feverLbl = fl; comboLbl.textContent = fl; }
+      }
+    } else if (hudCache.feverT !== 0) {
+      hudCache.feverT = 0;
+      if (hudCache.feverLbl !== '콤보') { hudCache.feverLbl = '콤보'; comboLbl.textContent = '콤보'; }
+    }
+    if (hudCache.best !== record.best) {
+      hudCache.best = record.best;
+      bestVal.textContent = fmt(record.best);
+      titleBest.textContent = fmt(record.best) + '점';
+      finalBest.textContent = fmt(record.best) + '점';
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.add('hidden'); }, ms || 1500);
+  }
+  var bannerTimer = null;
+  function banner(text) {
+    bannerEl.textContent = text;
+    bannerEl.classList.remove('hidden');
+    bannerEl.style.animation = 'none';
+    void bannerEl.offsetWidth;
+    bannerEl.style.animation = '';
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { bannerEl.classList.add('hidden'); }, 1150);
+  }
+  function addPopup(x, y, text, cls) {
+    var el = document.createElement('span');
+    el.className = 'popup ' + (cls || '');
+    el.textContent = text;
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = Math.round(y) + 'px';
+    fxLayer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+  }
+  function stagePos(el) {
+    var r = el.getBoundingClientRect();
+    var sr = stage.getBoundingClientRect();
+    return { x: r.left - sr.left + r.width / 2, y: r.top - sr.top + r.height / 2, top: r.top - sr.top, w: r.width, h: r.height };
+  }
+  function addFloatOnPot(i, text, cls) {
+    var p = stagePos(potEls[i]);
+    addPopup(p.x, p.top + 4, text, cls);
+  }
+  function addFloatOnSeat(slot, text, cls) {
+    var p = stagePos(seatEls[slot]);
+    addPopup(p.x, p.top + p.h * 0.32, text, cls);
+  }
+  function coinBurst(i) {
+    var p = stagePos(potEls[i]);
+    for (var k = 0; k < 6; k++) {
+      var c = document.createElement('span');
+      c.className = 'coin';
+      c.textContent = '🪙';
+      c.style.left = Math.round(p.x) + 'px';
+      c.style.top = Math.round(p.y) + 'px';
+      c.style.setProperty('--dx', Math.round(rand(-46, 46)) + 'px');
+      c.style.setProperty('--dy', Math.round(rand(-72, -28)) + 'px');
+      fxLayer.appendChild(c);
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 780); })(c);
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Customers (3 seats)
+  ══════════════════════════════════════════════════════════════ */
+  function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  function showEmptySeat(slot) {
+    var el = seatEls[slot];
+    clearChildren(el);
+    el.className = 'seat empty';
+    var ph = document.createElement('div');
+    ph.className = 'seat-ph';
+    ph.textContent = '다음 손님…';
+    el.appendChild(ph);
+  }
+
+  function buildSeatDom(c) {
+    var el = seatEls[c.slot];
+    clearChildren(el);
+    el.className = 'seat' + (c.look.id === 'cat' ? ' cat' : '');
+    var cust = document.createElement('div'); cust.className = 'cust';
+    var bubble = document.createElement('div'); bubble.className = 'bubble';
+    var order = document.createElement('div'); order.className = 'order';
+    var nood = document.createElement('span'); nood.className = 'o-chip nood'; nood.textContent = '🍜';
+    order.appendChild(nood);
+    for (var i = 0; i < c.toppings.length; i++) {
+      var ch = document.createElement('span'); ch.className = 'o-chip'; ch.textContent = TOPS[c.toppings[i]].icon;
+      order.appendChild(ch);
+    }
+    var pat = document.createElement('div'); pat.className = 'pat';
+    var patFill = document.createElement('i');
+    pat.appendChild(patFill);
+    bubble.appendChild(order); bubble.appendChild(pat);
+    var avWrap = document.createElement('div'); avWrap.className = 'avatar-wrap';
+    var av = document.createElement('span'); av.className = 'avatar'; av.textContent = c.look.emoji;
+    var mood = document.createElement('span'); mood.className = 'mood'; mood.textContent = '🙂';
+    avWrap.appendChild(av); avWrap.appendChild(mood);
+    var nm = document.createElement('div'); nm.className = 'cname'; nm.textContent = c.look.name;
+    cust.appendChild(bubble); cust.appendChild(avWrap); cust.appendChild(nm);
+    el.appendChild(cust);
+    c.dom = { root: el, bubble: bubble, order: order, pat: pat, patFill: patFill, mood: mood };
+    c.patClass = ''; c.moodTxt = '🙂'; c.warnState = false;
+  }
+
+  function makeOrderSpec(elapsed) {
+    var minT = elapsed < 25 ? 1 : 2;
+    var maxT = elapsed < 15 ? 2 : 3;
+    var n = minT + randInt(maxT - minT + 1);
+    var keys = TOP_KEYS.slice();
+    for (var i = keys.length - 1; i > 0; i--) {
+      var j = randInt(i + 1);
+      var tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp;
+    }
+    return { toppings: keys.slice(0, n) };
+  }
+  function patienceFor(nTop, elapsed) {
+    var base = 11 + 3.5 * nTop;
+    var ramp = 1 - Math.min(0.22, elapsed / ROUND_TIME * 0.22);
+    return base * ramp;
+  }
+  function spawnCustomer(spec, slot, patience, lookIdx) {
+    if (slot === undefined || slot === null) {
+      for (var i = 0; i < MAX_SEATS; i++) { if (!seats[i]) { slot = i; break; } }
+    }
+    if (slot === undefined || slot === null) return null;
+    var cur = seats[slot];
+    if (cur && (cur.state === 'wait' || cur.state === 'happy' || cur.state === 'angry' || cur.state === 'sad')) {
+      if (cur.state === 'wait' || cur.leaveT > 0) return null;
+    }
+    if (!spec) spec = makeOrderSpec(state.elapsed);
+    var topps = spec.toppings.slice(0, 4);
+    var nTop = topps.length;
+    var maxP = patience || patienceFor(nTop, state.elapsed);
+    var look = LOOKS[(lookIdx === undefined || lookIdx === null) ? randInt(LOOKS.length) : (lookIdx % LOOKS.length)];
+    var c = {
+      slot: slot, look: look, toppings: topps, patience: maxP, maxPatience: maxP,
+      state: 'wait', leaveT: 0, dom: null
+    };
+    seats[slot] = c;
+    buildSeatDom(c);
+    state.spawnCount++;
+    return c;
+  }
+  function breakCombo() {
+    state.combo = 0;
+    state.feverLeft = 0;
+  }
+  function customerLeave(c, mood) {
+    c.state = mood;
+    c.leaveT = 0.8;
+    if (c.dom) {
+      c.dom.root.classList.remove('impatient');
+      c.dom.root.classList.add('leaving', mood);
+      c.dom.mood.textContent = mood === 'angry' ? '😡' : '😭';
+      c.dom.patFill.style.width = '0%';
+      c.dom.pat.className = 'pat danger';
+    }
+    state.missed++;
+    breakCombo();
+    sfx(mood === 'angry' ? 'wrong' : 'leave');
+    toast(mood === 'angry' ? '😢 주문이 달라서 손님이 가버렸어요!' : '😢 손님이 기다리다 돌아섰어요!');
+  }
+  function updateCustomers(dt) {
+    for (var i = 0; i < MAX_SEATS; i++) {
+      var c = seats[i];
+      if (!c) continue;
+      if (c.state === 'wait') {
+        c.patience -= dt;
+        if (c.patience <= 0) { c.patience = 0; customerLeave(c, 'sad'); continue; }
+        if (c.dom) {
+          var frac = clamp(c.patience / c.maxPatience, 0, 1);
+          c.dom.patFill.style.width = (frac * 100).toFixed(1) + '%';
+          var cls = frac > 0.4 ? 'ok' : (frac > 0.2 ? 'warn' : 'danger');
+          if (c.patClass !== cls) { c.patClass = cls; c.dom.pat.className = 'pat ' + cls; }
+          var mood = frac > 0.4 ? '🙂' : (frac > 0.2 ? '😣' : '😡');
+          if (c.moodTxt !== mood) { c.moodTxt = mood; c.dom.mood.textContent = mood; }
+          var imp = frac <= 0.4;
+          if (c.warnState !== imp) { c.warnState = imp; c.dom.root.classList.toggle('impatient', imp); }
+        }
+      } else {
+        c.leaveT -= dt;
+        if (c.leaveT <= 0) { seats[i] = null; showEmptySeat(i); }
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Pots
+  ══════════════════════════════════════════════════════════════ */
+  function potReady(p) {
+    if (p.state === 'cooking') return p.t >= READY_T;
+    return p.state === 'done';
+  }
+  function potGrade(p) {
+    if (p.state === 'cooking') return p.t >= READY_T ? 'perfect' : 'none';
+    if (p.state === 'done') return p.overCook <= PERFECT_HOLD ? 'perfect' : 'good';
+    return 'none';
+  }
+  function rebuildToppChips(p) {
+    var el = potToppEls[p.i];
+    clearChildren(el);
+    for (var i = 0; i < p.toppings.length; i++) {
+      var s = document.createElement('span');
+      s.className = 'tchip';
+      s.textContent = TOPS[p.toppings[i]].icon;
+      el.appendChild(s);
+    }
+    el.className = 'p-topps' + (p.toppings.length >= 4 ? ' many' : '');
+  }
+  function addChipToPot(p, key) {
+    var el = potToppEls[p.i];
+    var s = document.createElement('span');
+    s.className = 'tchip';
+    s.textContent = TOPS[key].icon;
+    el.appendChild(s);
+    el.className = 'p-topps' + (p.toppings.length >= 4 ? ' many' : '');
+  }
+  function resetPot(i) {
+    var p = pots[i];
+    p.state = 'empty'; p.t = 0; p.overCook = 0; p.toppings = [];
+    p.cls = ''; p.label = ''; p.barW = -1;
+    rebuildToppChips(p);
+    renderPot(i);
+  }
+  function renderPot(i) {
+    var p = pots[i];
+    var ready = potReady(p);
+    var cls = 'pot ' + p.state;
+    if (p.state === 'cooking' && p.t >= READY_T) cls += ' ready';
+    if (state.activePot === i) cls += ' selected';
+    if (p.cls !== cls) { p.cls = cls; potEls[i].className = cls; }
+    var w = p.state === 'empty' ? 0 : (p.state === 'cooking' ? clamp(p.t, 0, 1) : 1);
+    var wPct = Math.round(w * 100);
+    if (p.barW !== wPct) {
+      p.barW = wPct;
+      potBarEls[i].style.width = wPct + '%';
+    }
+    var label;
+    if (p.state === 'empty') label = '콕! 면 삶기';
+    else if (p.state === 'cooking') label = ready ? '골든! 서빙!' : Math.round(p.t * 100) + '%';
+    else if (p.state === 'done') label = p.overCook <= PERFECT_HOLD ? '완성! 서빙!' : '빨리! ' + Math.max(0, BURN_AFTER - p.overCook).toFixed(1) + '초';
+    else label = '탔어요! 🗑️';
+    if (p.label !== label) { p.label = label; potLabelEls[i].textContent = label; }
+  }
+  function syncToppingButtons() {
+    var ap = state.activePot >= 0 ? pots[state.activePot] : null;
+    for (var k in TOPS) {
+      var el = topBtns[k];
+      if (!el) continue;
+      el.classList.toggle('has', !!(ap && ap.toppings.indexOf(k) >= 0));
+    }
+    if (topBtns.noodle) topBtns.noodle.classList.toggle('has', !!(ap && ap.state !== 'empty'));
+  }
+
+  function onPotDone(p) {
+    sfx('ding');
+    addFloatOnPot(p.i, '띵! 완성', 'gold');
+  }
+  function onPotBurnt(p) {
+    state.burnt++;
+    sfx('burn');
+    addFloatOnPot(p.i, '타버렸어요!', 'bad');
+    toast('🔥 라면이 탔어요! 버리기로 비워요');
+  }
+  function updatePots(dt) {
+    for (var i = 0; i < pots.length; i++) {
+      var p = pots[i];
+      if (p.state === 'cooking') {
+        p.t += dt / COOK_TIME;
+        if (p.t >= 1) {
+          p.t = 1; p.state = 'done'; p.overCook = 0;
+          onPotDone(p);
+        }
+      } else if (p.state === 'done') {
+        p.overCook += dt;
+        if (p.overCook >= BURN_AFTER) {
+          p.state = 'burnt';
+          onPotBurnt(p);
+        }
+      }
+    }
+  }
+
+  /* ── pot actions ── */
+  function startCook(i) {
+    var p = pots[i];
+    if (p.state !== 'empty') return false;
+    p.state = 'cooking'; p.t = 0; p.overCook = 0; p.toppings = [];
+    p.cls = ''; p.label = ''; p.barW = -1;
+    rebuildToppChips(p);
+    state.activePot = i;
+    sfx('pour');
+    addFloatOnPot(i, '물 붓고 면 투하!', 'pour');
+    renderPot(i); syncToppingButtons();
+    return true;
+  }
+  function tapPot(i) {
+    if (state.phase !== 'playing') return false;
+    if (i < 0 || i >= pots.length) return false;
+    var p = pots[i];
+    if (p.state === 'empty') return startCook(i);
+    state.activePot = i;
+    sfx('ui');
+    if (p.state === 'burnt') toast('🔥 탄 냄비예요! 버리기로 비워요');
+    syncToppingButtons();
+    renderPot(i);
+    return true;
+  }
+  function potForTopping() {
+    var ap = state.activePot >= 0 ? pots[state.activePot] : null;
+    if (ap && (ap.state === 'cooking' || ap.state === 'done')) return state.activePot;
+    var live = [];
+    for (var i = 0; i < pots.length; i++) {
+      var st = pots[i].state;
+      if (st === 'cooking' || st === 'done') live.push(i);
+    }
+    if (live.length === 1) { state.activePot = live[0]; syncToppingButtons(); return live[0]; }
+    if (live.length > 1) { toast('토핑 넣을 냄비를 먼저 콕 짚어 주세요!'); return -1; }
+    if (ap && ap.state === 'burnt') { toast('🔥 탄 냄비는 버리기로 비워요'); return -1; }
+    toast('먼저 냄비에 면을 넣어요! 🍜');
+    return -1;
+  }
+  function tapNoodle() {
+    if (state.phase !== 'playing') return false;
+    var ap = state.activePot >= 0 ? pots[state.activePot] : null;
+    if (ap && ap.state === 'empty') return startCook(state.activePot);
+    for (var i = 0; i < pots.length; i++) {
+      if (pots[i].state === 'empty') return startCook(i);
+    }
+    toast('빈 냄비가 없어요! 하나 비우고 새로 끓여요');
+    return false;
+  }
+  function addTopping(key) {
+    if (state.phase !== 'playing') return false;
+    if (key === 'noodle') return tapNoodle();
+    if (!TOPS[key]) return false;
+    var idx = potForTopping();
+    if (idx < 0) return false;
+    var p = pots[idx];
+    if (p.toppings.indexOf(key) >= 0) {
+      toast('이미 ' + TOPS[key].name + ' 넣었어요!');
+      sfx('soft');
+      return false;
+    }
+    if (p.toppings.length >= 4) { toast('토핑은 4가지까지!'); sfx('soft'); return false; }
+    p.toppings.push(key);
+    addChipToPot(p, key);
+    sfx('plop');
+    addFloatOnPot(idx, TOPS[key].name + ' 쏙!', 'pour');
+    renderPot(idx); syncToppingButtons();
+    return true;
+  }
+  function discardPot() {
+    if (state.phase !== 'playing') return false;
+    var idx = state.activePot;
+    if (idx < 0 || pots[idx].state === 'empty') {
+      var live = [];
+      for (var i = 0; i < pots.length; i++) if (pots[i].state !== 'empty') live.push(i);
+      if (live.length === 1) idx = live[0];
+      else if (live.length > 1) { toast('버릴 냄비를 먼저 콕 짚어 주세요!'); return false; }
+      else { toast('비울 냄비가 없어요'); sfx('soft'); return false; }
+    }
+    resetPot(idx);
+    sfx('toss');
+    toast('🗑️ 냄비를 비웠어요');
+    state.activePot = -1;
+    syncToppingButtons();
+    return true;
+  }
+
+  /* ── serving ── */
+  function sameToppings(a, b) {
+    if (a.length !== b.length) return false;
+    var sa = a.slice().sort(), sb = b.slice().sort();
+    for (var i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return false;
+    return true;
+  }
+  function checkMidRunReport() {
+    var now = performance.now();
+    if (state.sales > record.best && now - state.lastBestReport > NEW_BEST_REPORT_GAP) {
+      state.lastBestReport = now;
+      try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.sales); } catch (e) {}
+    }
+  }
+  function servePot(slot) {
+    if (state.phase !== 'playing') return false;
+    var idx = state.activePot;
+    if (idx < 0) {
+      var cand = [];
+      for (var i = 0; i < pots.length; i++) {
+        if (pots[i].state === 'cooking' || pots[i].state === 'done') cand.push(i);
+      }
+      if (cand.length === 0) {
+        var anyPot = false;
+        for (var q = 0; q < pots.length; q++) if (pots[q].state !== 'empty') anyPot = true;
+        toast(anyPot ? '🔥 탄 냄비는 버리기로 비워요' : '먼저 냄비에 면을 넣고 끓여요!');
+        return false;
+      }
+      idx = cand[0];
+      state.activePot = idx;
+      syncToppingButtons();
+    }
+    var p = pots[idx];
+    if (p.state === 'empty') { toast('빈 냄비예요!'); return false; }
+    if (p.state === 'burnt') { toast('🔥 탄 냄비는 버리기로 비워요!'); return false; }
+    if (!potReady(p)) { toast('아직 면이 덜 익었어요!'); sfx('soft'); return false; }
+    var target = null;
+    if (slot !== undefined && slot !== null) {
+      var c0 = seats[slot];
+      if (!c0 || c0.state !== 'wait') { toast('그 자리엔 손님이 없어요'); return false; }
+      target = c0;
+    } else {
+      var waiting = [];
+      for (var s = 0; s < MAX_SEATS; s++) if (seats[s] && seats[s].state === 'wait') waiting.push(seats[s]);
+      if (waiting.length === 0) { toast('기다리는 손님이 없어요!'); return false; }
+      for (var w = 0; w < waiting.length; w++) {
+        if (sameToppings(waiting[w].toppings, p.toppings)) { target = waiting[w]; break; }
+      }
+      if (!target) {
+        waiting.sort(function (a, b) { return a.patience - b.patience; });
+        target = waiting[0];
+      }
+    }
+    if (!sameToppings(target.toppings, p.toppings)) {
+      resetPot(idx);
+      state.activePot = -1;
+      state.wrong++;
+      addFloatOnPot(idx, '주문과 달라요!', 'bad');
+      customerLeave(target, 'angry');
+      syncToppingButtons();
+      updateHUD();
+      return false;
+    }
+    var nTop = target.toppings.length;
+    var base = BASE_PRICE + TOP_PRICE * nTop;
+    var grade = potGrade(p);
+    var tip = grade === 'perfect' ? TIP_PERFECT : TIP_GOOD;
+    state.combo += 1;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    var mul10 = 10 + Math.min(state.combo - 1, 10);
+    var feverOn = state.feverLeft > 0;
+    var amount = Math.round((base + tip) * mul10 * (feverOn ? 3 : 2) / 20);
+    state.sales += amount;
+    state.served += 1;
+    state.tipTotal += tip;
+    if (grade === 'perfect') state.perfect++; else state.good++;
+    var feverJust = false;
+    if (state.combo % 5 === 0) {
+      state.feverLeft = FEVER_TIME;
+      state.feverCount++;
+      feverJust = true;
+    }
+    target.state = 'happy';
+    target.leaveT = 0.8;
+    if (target.dom) {
+      target.dom.root.classList.remove('impatient');
+      target.dom.root.classList.add('leaving', 'happy');
+      target.dom.mood.textContent = '🥰';
+      target.dom.patFill.style.width = '100%';
+      target.dom.pat.className = 'pat ok';
+    }
+    resetPot(idx);
+    state.activePot = -1;
+    sfx('serve');
+    if (feverJust) {
+      sfx('fever');
+      banner('🔥 골드 피버! 매출 ×1.5 · 7초');
+    } else if (state.combo >= 2) {
+      sfx('combo');
+      banner((grade === 'perfect' ? '✨ 완벽 서빙! ' : '👍 서빙! ') + state.combo + '콤보 ×' + (mul10 / 10).toFixed(1) + (feverOn ? ' 🔥' : ''));
+    } else {
+      banner(grade === 'perfect' ? '✨ 완벽 서빙! 팁 보너스' : '🍜 서빙 완료!');
+    }
+    addFloatOnPot(idx, '+' + fmt(amount) + (grade === 'perfect' ? ' ✨' : ''), grade === 'perfect' ? 'gold' : 'good');
+    coinBurst(idx);
+    checkMidRunReport();
+    invalidateHud(); updateHUD(); syncToppingButtons();
+    return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Game flow
+  ══════════════════════════════════════════════════════════════ */
+  function startGame() {
+    unlockAudio();
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+    state.phase = 'playing';
+    state.sales = 0; state.timeLeft = ROUND_TIME; state.elapsed = 0;
+    state.combo = 0; state.maxCombo = 0; state.feverLeft = 0; state.feverCount = 0;
+    state.served = 0; state.perfect = 0; state.good = 0; state.wrong = 0; state.missed = 0; state.burnt = 0; state.tipTotal = 0;
+    state.newBest = false; state.activePot = -1;
+    state.autoSpawn = true; state.spawnTimer = 1.2; state.spawnCount = 0;
+    state.lastBestReport = performance.now();
+    for (var i = 0; i < pots.length; i++) { pots[i].toppings = []; resetPot(i); }
+    for (var s = 0; s < MAX_SEATS; s++) { seats[s] = null; showEmptySeat(s); }
+    spawnCustomer(null, 0, null);
+    titleOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    shareModal.classList.add('hidden');
+    bannerEl.classList.add('hidden');
+    stage.classList.remove('fever');
+    invalidateHud(); updateHUD(); syncToppingButtons();
+    sfx('start');
+    sfx('bell');
+  }
+
+  function endGame() {
+    if (state.phase !== 'playing') return;
+    state.phase = 'over';
+    state.timeLeft = 0;
+    state.feverLeft = 0;
+    if (state.sales > record.best) {
+      record.best = state.sales;
+      record.bestServed = state.served;
+      state.newBest = true;
+    }
+    record.totalServed = (record.totalServed || 0) + state.served;
+    saveRecord();
+    try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.sales); } catch (e) {}
+    sfx('over');
+    bannerEl.classList.add('hidden');
+    stage.classList.remove('fever');
+    showResult();
+    invalidateHud(); updateHUD();
+  }
+
+  function showResult() {
+    resultBadge.textContent = state.newBest ? '🏆 신기록 달성!' : '영업 마감';
+    resultBadge.classList.toggle('new', state.newBest);
+    resultTitle.textContent = state.newBest ? '최고 매출 경신!' : '오늘 영업 정산!';
+    finalScore.textContent = fmt(state.sales) + '점';
+    finalMeta.textContent = '🍜 서빙 ' + state.served + '그릇 · ✨ 완벽 ' + state.perfect + ' · 최대 콤보 ' + state.maxCombo;
+    finalTip.textContent = '🎁 팁 ' + fmt(state.tipTotal) + '점 · 놓친 손님 ' + state.missed + '명 · 탄 냄비 ' + state.burnt + '개';
+    finalBest.textContent = fmt(record.best) + '점';
+    resultRecord.classList.toggle('hidden', !state.newBest);
+    syncGlobalBest();
+    resultOverlay.classList.remove('hidden');
+    titleOverlay.classList.add('hidden');
+    shareModal.classList.add('hidden');
+  }
+
+  function showTitle() {
+    state.phase = 'title';
+    state.sales = 0; state.timeLeft = ROUND_TIME; state.combo = 0; state.feverLeft = 0; state.activePot = -1;
+    for (var i = 0; i < pots.length; i++) { pots[i].toppings = []; resetPot(i); }
+    for (var s = 0; s < MAX_SEATS; s++) { seats[s] = null; showEmptySeat(s); }
+    resultOverlay.classList.add('hidden');
+    shareModal.classList.add('hidden');
+    titleOverlay.classList.remove('hidden');
+    bannerEl.classList.add('hidden');
+    stage.classList.remove('fever');
+    invalidateHud(); updateHUD(); syncToppingButtons();
+    syncGlobalBest();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Update loop
+  ══════════════════════════════════════════════════════════════ */
+  var boilTimer = 0.3;
+  function update(dt) {
+    state.elapsed += dt;
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) { state.timeLeft = 0; endGame(); return; }
+    if (state.feverLeft > 0) {
+      state.feverLeft -= dt;
+      if (state.feverLeft <= 0) state.feverLeft = 0;
+    }
+    updatePots(dt);
+    updateCustomers(dt);
+    if (state.autoSpawn) {
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        var free = -1;
+        for (var i = 0; i < MAX_SEATS; i++) if (!seats[i]) { free = i; break; }
+        if (free >= 0) {
+          var c = spawnCustomer(null, free, null);
+          if (c) {
+            sfx('bell');
+            addFloatOnSeat(c.slot, '어서 오세요!', 'arrive');
+          }
+          var interval = 3.4 - Math.min(1.4, state.elapsed / ROUND_TIME * 1.4);
+          state.spawnTimer = interval + rand(-0.4, 0.5);
+        } else {
+          state.spawnTimer = 0.5;
+        }
+      }
+    }
+    boilTimer -= dt;
+    if (boilTimer <= 0) {
+      var anyCook = false;
+      for (var k = 0; k < pots.length; k++) if (pots[k].state === 'cooking') anyCook = true;
+      if (anyCook) { sfx('bubble'); boilTimer = rand(0.16, 0.3); }
+      else boilTimer = 0.3;
+    }
+    for (var j = 0; j < pots.length; j++) renderPot(j);
+    updateHUD();
+  }
+
+  var lastT = 0;
+  function frame(now) {
+    if (!lastT) lastT = now;
+    var dt = (now - lastT) / 1000;
+    lastT = now;
+    if (!(dt > 0)) dt = 0.016;
+    dt = Math.min(0.05, dt);
+    if (state.phase === 'playing') update(dt);
+    updateBgm();
+    requestAnimationFrame(frame);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Share
+  ══════════════════════════════════════════════════════════════ */
+  function buildShareText() {
+    var g = readGlobalBest();
+    var lines = ['🍜 파비 라면집 타이쿤'];
+    if (state.phase === 'playing' || state.phase === 'over') {
+      lines.push('🔥 오늘 매출: ' + fmt(state.sales) + '점 (서빙 ' + state.served + '그릇 · 최대 콤보 ' + state.maxCombo + ')');
+      lines.push('🏆 내 최고 매출: ' + fmt(record.best) + '점' + (g !== null ? ' · 🌍 전체 최고: ' + fmt(g) + '점' : ''));
+      if (state.newBest) lines.push('✨ 신기록 달성!');
+      lines.push('김 모락모락 심야 포장마차 3구 양은냄비 라면집! 90초 최고 매출에 도전 🍜');
+    } else {
+      lines.push('🏆 내 최고 매출: ' + fmt(record.best) + '점' + (g !== null ? ' · 🌍 전체 최고: ' + fmt(g) + '점' : ''));
+      lines.push('김 모락모락 심야 포장마차에서 3구 양은냄비로 라면을 끓여 손님 주문을 맞혀 보세요! 🍜');
+    }
+    return lines.join('\n');
+  }
+  function openShareModal(text) {
+    shareTextArea.value = text;
+    shareModal.classList.remove('hidden');
+    try { shareTextArea.focus(); shareTextArea.select(); } catch (e) {}
+  }
+  function tryExecCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function shareRecord() {
+    var text = buildShareText();
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.share === 'function') {
+      try {
+        var pr = navigator.share({ title: '파비 라면집 타이쿤', text: text });
+        if (pr && typeof pr.then === 'function') {
+          return pr.then(function () { return 'share'; }, function (e) {
+            if (e && e.name === 'AbortError') return 'cancelled';
+            return shareFallback(text);
+          });
+        }
+        return Promise.resolve('share');
+      } catch (e) {}
+    }
+    return Promise.resolve(shareFallback(text));
+  }
+  function shareFallback(text) {
+    if (tryExecCopy(text)) {
+      toast('📋 기록이 복사됐어요! 카톡에 붙여넣어 보세요', 1900);
+      return 'clipboard';
+    }
+    openShareModal(text);
+    toast('📋 아래 기록을 길게 눌러 복사해 주세요', 1900);
+    return 'manual';
+  }
+  function copyFromTextarea() {
+    var ta = shareTextArea;
+    var ok = false;
+    try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok) ok = tryExecCopy(ta.value);
+    if (ok) { toast('📋 기록이 복사됐어요!', 1600); return; }
+    toast('길게 눌러 직접 복사해 주세요', 1800);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     Event wiring
+  ══════════════════════════════════════════════════════════════ */
+  startBtn.addEventListener('click', function () { this.blur(); startGame(); });
+  againBtn.addEventListener('click', function () { this.blur(); startGame(); });
+  homeBtn.addEventListener('click', function () { this.blur(); showTitle(); });
+  sfxBtn.addEventListener('click', function () { this.blur(); toggleSfx(); });
+  bgmBtn.addEventListener('click', function () { this.blur(); toggleBgm(); });
+  titleShareBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  resultShareBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  shareTopBtn.addEventListener('click', function () { this.blur(); shareRecord(); });
+  shareCopyBtn.addEventListener('click', copyFromTextarea);
+  shareCloseBtn.addEventListener('click', function () { shareModal.classList.add('hidden'); });
+  shareModal.addEventListener('click', function (e) { if (e.target === shareModal) shareModal.classList.add('hidden'); });
+  serveBtn.addEventListener('click', function () { this.blur(); unlockAudio(); servePot(null); });
+  discardBtn.addEventListener('click', function () { this.blur(); unlockAudio(); discardPot(); });
+  for (var b = 0; b < 3; b++) {
+    (function (idx) {
+      potEls[idx].addEventListener('click', function () { this.blur(); unlockAudio(); tapPot(idx); });
+      seatEls[idx].addEventListener('click', function () { unlockAudio(); servePot(idx); });
+    })(b);
+  }
+  Object.keys(topBtns).forEach(function (key) {
+    var el = topBtns[key];
+    if (!el) return;
+    el.addEventListener('click', function () { this.blur(); unlockAudio(); addTopping(key); });
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    lastT = 0;
+    if (!document.hidden && audioCtx) {
+      try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+    }
+  });
+
+  /* ══════════════════════════════════════════════════════════════
+     Debug hooks (automated verification)
+  ══════════════════════════════════════════════════════════════ */
+  window.__ramen = {
+    ROUND_TIME: ROUND_TIME, COOK_TIME: COOK_TIME, READY_T: READY_T,
+    PERFECT_HOLD: PERFECT_HOLD, BURN_AFTER: BURN_AFTER, FEVER_TIME: FEVER_TIME,
+    BASE_PRICE: BASE_PRICE, TOP_PRICE: TOP_PRICE, TIP_PERFECT: TIP_PERFECT, TIP_GOOD: TIP_GOOD,
+    TOPS: TOPS, TOP_KEYS: TOP_KEYS,
+    state: function () {
+      return {
+        phase: state.phase, sales: state.sales, best: record.best, bestServed: record.bestServed,
+        totalServed: record.totalServed, globalBest: readGlobalBest(), timeLeft: state.timeLeft,
+        elapsed: state.elapsed, combo: state.combo, maxCombo: state.maxCombo, feverLeft: state.feverLeft,
+        feverCount: state.feverCount, served: state.served, perfect: state.perfect, good: state.good,
+        wrong: state.wrong, missed: state.missed, burnt: state.burnt, tipTotal: state.tipTotal,
+        newBest: state.newBest, activePot: state.activePot, sfxOn: state.sfxOn, bgmOn: state.bgmOn,
+        spawnCount: state.spawnCount, autoSpawn: state.autoSpawn
+      };
+    },
+    pots: function () {
+      return pots.map(function (p) {
+        return { i: p.i, state: p.state, t: p.t, overCook: p.overCook, toppings: p.toppings.slice(),
+          ready: potReady(p), grade: potGrade(p), selected: state.activePot === p.i, label: p.label };
+      });
+    },
+    seats: function () {
+      return seats.map(function (c, i) {
+        return c ? { slot: i, name: c.look.name, emoji: c.look.emoji, toppings: c.toppings.slice(),
+          patience: c.patience, maxPatience: c.maxPatience, state: c.state,
+          mood: c.dom ? c.dom.mood.textContent : '' } : null;
+      });
+    },
+    start: function () { startGame(); return true; },
+    home: function () { showTitle(); return true; },
+    forceEnd: function () { if (state.phase !== 'playing') return false; endGame(); return true; },
+    setTime: function (s) { state.timeLeft = s; invalidateHud(); updateHUD(); return true; },
+    setElapsed: function (s) { state.elapsed = s; return true; },
+    tapPot: function (i) { return tapPot(i); },
+    tapSeat: function (i) { return servePot(i); },
+    tapNoodle: function () { return tapNoodle(); },
+    addTopping: function (k) { return addTopping(k); },
+    serve: function () { return servePot(null); },
+    discard: function () { return discardPot(); },
+    setPot: function (i, st, t, over, topps) {
+      var p = pots[i];
+      p.state = st;
+      p.t = (t === undefined || t === null) ? 0 : t;
+      p.overCook = (over === undefined || over === null) ? 0 : over;
+      p.toppings = (topps || []).slice();
+      p.cls = ''; p.label = ''; p.barW = -1;
+      rebuildToppChips(p);
+      renderPot(i); syncToppingButtons();
+      return true;
+    },
+    setPotT: function (i, t) { pots[i].t = t; renderPot(i); return true; },
+    setPotOver: function (i, o) { pots[i].overCook = o; renderPot(i); return true; },
+    setPotState: function (i, st) { pots[i].state = st; renderPot(i); return true; },
+    spawn: function (toppsArr, slot, patience, lookIdx) {
+      var c = spawnCustomer({ toppings: toppsArr || [] }, (slot === undefined ? null : slot), patience || null, lookIdx);
+      return c ? c.slot : -1;
+    },
+    clearSeats: function () { for (var i = 0; i < MAX_SEATS; i++) { seats[i] = null; showEmptySeat(i); } return true; },
+    setAuto: function (v) { state.autoSpawn = !!v; return state.autoSpawn; },
+    setSpawnTimer: function (v) { state.spawnTimer = v; return true; },
+    setCombo: function (n) { state.combo = n; state.maxCombo = Math.max(state.maxCombo, n); invalidateHud(); updateHUD(); return true; },
+    setFever: function (s) { state.feverLeft = s; invalidateHud(); updateHUD(); return true; },
+    toggleSfx: function () { toggleSfx(); return state.sfxOn; },
+    toggleBgm: function () { toggleBgm(); return state.bgmOn; },
+    getShareText: function () { return buildShareText(); },
+    shareRecord: function () { return shareRecord(); }
+  };
+
+  /* ══════════════════════════════════════════════════════════════
+     Init
+  ══════════════════════════════════════════════════════════════ */
+  paintSoundButtons();
+  showTitle();
+  setInterval(syncGlobalBest, 500);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 전체 최고는 절대 하향 덮어쓰기하지 않음(로컬·서버 중 더 좋은 기록만 표시)
+   · 실패한 내 기록은 localStorage 재전송 큐에 보관 → 다음 판·재접속·네트워크 복구 때 재전송
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'ramen-tycoon';
+  const BEST_KEY = 'arcade-ramen-tycoon-best-v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+  const PENDING_KEY = 'arcade_' + SLUG + '_pending_best_v1';
+  const BLOCKED = { blocked: true };
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function removeCache(key) {
+    try { localStorage.removeItem(key); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v !== undefined && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!(score > 0)) return false;
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* 🛡️ /set 최후 방어 — 서버 latest · 화면 state.best · 영속 BEST_CACHE · 재전송 큐 중
+     어느 하나라도 score보다 좋은 기록을 보유하면 /set을 보내지 않는다.
+     (score === state.best인 방금 세운 정상 기록 업로드는 통과) */
+  async function callCountApiSet(score, latest) {
+    if (!apiEnabled) return null;
+    score = Math.floor(Number(score));
+    if (!(score > 0)) return BLOCKED;
+    const cached = readCache(BEST_CACHE);
+    const pending = readPending();
+    if (hasBest(latest) && isBetter(latest, score)) return BLOCKED;
+    if (hasBest(state.best) && isBetter(state.best, score)) return BLOCKED;
+    if (hasBest(cached) && isBetter(cached, score)) return BLOCKED;
+    if (hasBest(pending) && isBetter(pending, score)) return BLOCKED;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: 서버·로컬 중 더 좋은 기록만 표시(하향 덮어쓰기 금지)
+     · 실패한 내 기록은 localStorage 재전송 큐(PENDING_KEY)에 남겨 두었다가 다시 올림
+     · 다른 기기가 더 좋은 기록을 세웠으면 서버 값으로 승격하고 큐를 비움 */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function readPending() {
+    const v = readCache(PENDING_KEY);
+    return (v !== null && v > 0) ? Math.floor(v) : 0;
+  }
+  function writePending(v) {
+    if (v > 0) writeCache(PENDING_KEY, v);
+    else removeCache(PENDING_KEY);
+  }
+  function mergePending(score) {
+    if (!(score > 0)) return;
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+    writePending(pendingBest);
+  }
+  function adoptPersistedPending() {
+    const p = readPending();
+    if (p > 0 && (pendingBest === 0 || isBetter(p, pendingBest))) mergePending(p);
+    return pendingBest;
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (!hasBest(value)) { if (syncedBest === null) syncedBest = 0; return; }
+    if (syncedBest === null || !hasBest(syncedBest) || isBetter(value, syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (!hasBest(value)) return;
+    if (!hasBest(state.best) || isBetter(value, state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;                    // 실패 시 캐시 값 유지
+    mergeSynced(latest);
+    displayGlobalBest(latest);                      // 서버가 더 좋을 때만 올림 — 하향 없음
+    if (adoptPersistedPending() > 0) flushBest();   // 못 올린 내 기록이 있으면 재전송
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (hasBest(state.best) && isBetter(state.best, score)) return;   // 캐시된 더 좋은 기록 보호
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;  // 서버가 이미 같거나 더 좋음
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      adoptPersistedPending();
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) { mergePending(score); break; }   // 읽기 실패 → 큐에 보관
+        mergeSynced(latest);
+
+        if (hasBest(latest) && !isBetter(score, latest)) {
+          // 그 사이 서버가 같거나 더 좋은 기록을 보유 → /set 없이 서버 값으로 승격
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          writePending(pendingBest);   // 도중에 더 좋은 기록이 쌓였으면 유지
+          activeBest = 0;
+          continue;
+        }
+        if (pendingBest > 0 && isBetter(pendingBest, score)) {
+          // 대기 중 더 좋은 기록이 들어옴 → 그 기록만 올리면 됨
+          mergePending(score);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장 (가드 통과 시에만)
+        const saved = await callCountApiSet(score, latest);
+        if (saved === BLOCKED) {
+          // 더 좋은 로컬·캐시·대기 기록이 있어 차단 → 이 score는 버림(더 좋은 기록은 유지)
+          writePending(pendingBest);
+          activeBest = 0;
+          if (pendingBest > 0) continue;
+          break;
+        }
+        if (saved === null) {
+          // 저장 실패: 표시·캐시는 그대로(하향 롤백 금지), 재전송 큐에 보관
+          mergePending(score);
+          activeBest = 0;
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        mergeSynced(confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        writePending(pendingBest);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best)) {
+      if (isBetter(score, state.best)) {
+        sessionBrokeGlobal = true;
+        state.best = score;
+        writeCache(BEST_CACHE, score);
+        paint();
+        queueBest(score);
+      } else if (recheck && (syncedBest === null || isBetter(score, syncedBest)) && !isBetter(state.best, score)) {
+        queueBest(score);
+      }
+    } else if (syncedBest === 0) {
+      // 서버가 비어 있음(404)을 확인한 경우 → 내 기록을 표시하고 서버에 저장
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else {
+      // 전체 최고 미확인(GET 실패 등) → 서버에서 확인된 뒤에만 표시 (추정값으로 덮지 않음)
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest, pendingStored: readPending() }),
+    _normalize: normalize,
+    _formatBest: formatBest,
+    _isBetter: isBetter,
+    _flushBest: flushBest,
+    _callCountApiSet: callCountApiSet,
+    _readPending: readPending
+  };
+
+  // 네트워크 복구·탭 복귀 시 실패했던 기록 재전송
+  window.addEventListener('online', () => { if (adoptPersistedPending() > 0) flushBest(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && adoptPersistedPending() > 0) flushBest();
+  });
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+  if (adoptPersistedPending() > 0) flushBest();
+})();
+</script>
+</body>
+</html>
