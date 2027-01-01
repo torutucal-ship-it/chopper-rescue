@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050912" />
+  <title>레인 드리프트 · 해안 대교·해저 터널 배틀</title>
+  <meta name="author" content="토루" />
+  <meta name="description" content="제작: 토루 · 레인 드리프트 · 해안 대교·해저 터널 배틀 — 폭풍우 해안 대교와 해저 터널을 8대 순위 배틀로 달리는 의사 3D 레이싱, 파비 오락실 통합 로비 (1인 로컬 저장)" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="state-title">
+<!-- 🕹️ 파비 오락실 통합 로비 — 상단 바 (← 오락실 로비 · 플레이 수 · 제작: 토루) -->
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-credit{color:#fbbf24;font-weight:700;}
+#app{top:38px;height:auto;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+</style>
+<div id="arcadeGlobalBar">
+  <a class="agb-back" href="../lobby/" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span class="agb-credit">제작: 토루</span>
+  </div>
+</div>
+<div id="app">
+  <!-- ─────────────── 게임 화면 (Canvas 2D 의사 3D) ─────────────── -->
+  <canvas id="game" aria-label="레인 드리프트 레이스 화면"></canvas>
+  <div class="screen-vignette" aria-hidden="true"></div>
+
+  <!-- ─────────────── HUD ─────────────── -->
+  <section id="hud" class="hud hidden" aria-label="레이스 정보">
+    <div class="hud-top">
+      <div class="hud-pos" id="hudPosBox">
+        <span class="hud-lbl">POS</span>
+        <span class="hud-val"><b id="posNow">8</b><i>/8</i></span>
+      </div>
+      <div class="hud-speed">
+        <b id="spdVal">0</b><span>km/h</span>
+      </div>
+      <div class="hud-lap">
+        <span class="hud-lbl">LAP</span>
+        <span class="hud-val"><b id="lapNow">1</b><i>/3</i></span>
+      </div>
+      <button id="btnPause" class="hud-icon" type="button" aria-label="일시정지">❚❚</button>
+    </div>
+
+    <div class="hud-progress">
+      <div class="prog-track" id="progTrack">
+        <span class="prog-zone zone-coast" id="zoneCoast" aria-hidden="true"></span>
+        <span class="prog-zone zone-bridge" aria-hidden="true"></span>
+        <span class="prog-zone zone-tunnel" aria-hidden="true"></span>
+        <i class="prog-tick"></i>
+        <div class="prog-fill" id="progFill"></div>
+        <div class="prog-dots" id="progDots"></div>
+      </div>
+    </div>
+
+    <div class="hud-status">
+      <div class="hud-zone">
+        <span id="zoneIcon" aria-hidden="true">🌧️</span>
+        <span id="zoneName">스톰 코스트</span>
+      </div>
+      <div class="hud-status-btns">
+        <button id="btnAuto" class="chip on" type="button" aria-label="자동 가속 켜기/끄기">AUTO</button>
+        <button id="btnSaveHud" class="hud-icon save-btn" type="button" aria-label="저장 관리 (1인 로컬 저장)" title="저장 관리">💾</button>
+        <button id="btnMute" class="hud-icon" type="button" aria-label="소리 켜기/끄기">🔊</button>
+      </div>
+    </div>
+    <div class="hud-save-row"><span id="saveState" class="hud-save" role="status">💾 1인 로컬 저장</span></div>
+
+    <div class="hud-gauge" id="gaugeBox">
+      <span class="gauge-label">DRIFT <i>▶</i> BOOST</span>
+      <div class="gauge-bar"><i id="gaugeFill"></i><span class="gauge-needle"></span></div>
+      <span class="gauge-pct" id="gaugePct">0%</span>
+    </div>
+  </section>
+
+  <!-- ─────────────── 조작 버튼 ─────────────── -->
+  <div id="controls" class="controls hidden" aria-label="조작">
+    <div class="ctl-left">
+      <button id="btnLeft" class="ctl steer" type="button" aria-label="왼쪽 조향">◀</button>
+      <button id="btnRight" class="ctl steer" type="button" aria-label="오른쪽 조향">▶</button>
+    </div>
+    <div class="ctl-right">
+      <button id="btnGas" class="ctl gas hidden" type="button" aria-label="수동 가속">GAS</button>
+      <button id="btnDrift" class="ctl drift" type="button" aria-label="드리프트"><span>DRIFT</span></button>
+      <button id="btnBoost" class="ctl boost" type="button" aria-label="부스트"><span>BOOST</span></button>
+    </div>
+  </div>
+
+  <!-- ─────────────── 카운트다운 ─────────────── -->
+  <div id="countdown" class="countdown hidden" aria-live="assertive"><span id="countNum">3</span></div>
+
+  <!-- ─────────────── 떠오르는 점수/메시지 ─────────────── -->
+  <div id="fx" class="fx" aria-hidden="true"></div>
+
+  <!-- ─────────────── 타이틀 화면 ─────────────── -->
+  <section id="title" class="screen title-screen">
+    <div class="title-top">
+      <div class="title-kicker">STORM COAST · UNDERSEA TUNNEL BATTLE</div>
+      <h1 class="title-logo"><span class="logo-rain">🌧️</span> 레인 <em>드리프트</em></h1>
+      <div class="title-sub">해안 대교 · 해저 터널 배틀</div>
+      <div class="title-credit">제작: 토루</div>
+      <div id="titleSaveBadge" class="title-save-badge">💾 1인 로컬 저장 · 자동 기록</div>
+    </div>
+
+    <div class="title-bottom">
+      <div class="record-card" id="recordCard">
+        <div class="record-title">내 최고 기록 <span id="recordNote" class="record-note"></span></div>
+        <div class="record-grid">
+          <div class="record-item"><span>최고 순위</span><b id="recRank">—</b></div>
+          <div class="record-item"><span>최고 기록</span><b id="recTime">—</b></div>
+          <div class="record-item"><span>드리프트 보너스</span><b id="recDrift">—</b></div>
+        </div>
+      </div>
+
+      <button id="btnTitleSave" class="title-save-link" type="button">💾 저장 관리 · 기록 초기화</button>
+      <button id="btnStart" class="btn-start" type="button"><span class="btn-start-ico">🏁</span> 레이스 시작</button>
+
+      <div class="title-row">
+        <button id="btnHow" class="btn-ghost" type="button">조작·규칙</button>
+        <button id="titleAuto" class="chip on" type="button" aria-label="자동 가속 전환">자동 가속 ON</button>
+        <button id="titleSound" class="chip on" type="button" aria-label="소리 켜기/끄기">🔊 소리</button>
+      </div>
+      <div class="title-foot">8대 배틀 · 3랩 · 코너에서 <b>DRIFT</b>로 모아 터널에서 <b>BOOST!</b></div>
+    </div>
+  </section>
+
+  <!-- ─────────────── 조작·규칙 모달 ─────────────── -->
+  <section id="howModal" class="modal hidden" role="dialog" aria-label="조작과 규칙">
+    <div class="modal-card">
+      <h2>조작 · 규칙</h2>
+      <ul class="how-list">
+        <li><b>◀ ▶</b> 좌우 조향 (기본 자동 가속 · <b>AUTO</b> 버튼으로 수동 가속 전환)</li>
+        <li><b>DRIFT</b> 버튼을 누른 채 조향하면 차체가 미끄러지며 물보라·스파크와 함께 <b>드리프트 게이지</b>가 차오릅니다.</li>
+        <li>게이지가 25% 이상일 때 <b>BOOST</b>를 누르면 게이지를 태워 폭발적으로 가속합니다. 해저 터널 직선에서 역전 찬스!</li>
+        <li>해안 대교의 큰 오르막·내리막과 해저 터널의 급강하·급상승, 라이벌 7대와의 8대 순위 배틀을 뚫고 3랩을 완주하세요.</li>
+        <li>벽에 긁히거나 라이벌과 부딪히면 속도를 잃습니다. 빗길에서는 코너에서 미끄러지기 쉬우니 DRIFT로 꺾어 나가세요.</li>
+        <li>기록은 이 브라우저(기기)에만 <b>1인 로컬 저장</b>으로 보관됩니다 — 최고 순위 · 최고 기록 · 베스트 랩 · 최다 드리프트 보너스.</li>
+      </ul>
+      <button id="btnHowClose" class="btn-primary" type="button">확인</button>
+    </div>
+  </section>
+
+  <!-- ─────────────── 일시정지 ─────────────── -->
+  <section id="pause" class="modal hidden" role="dialog" aria-label="일시정지">
+    <div class="modal-card pause-card">
+      <h2>일시정지</h2>
+      <button id="btnResume" class="btn-primary" type="button">▶ 계속 달리기</button>
+      <button id="btnRestart" class="btn-ghost wide" type="button">↻ 다시 시작</button>
+      <button id="btnQuit" class="btn-ghost wide" type="button">타이틀로</button>
+      <div class="pause-toggles">
+        <button id="pauseAuto" class="chip on" type="button">자동 가속 ON</button>
+        <button id="pauseSound" class="chip on" type="button">🔊 소리</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── 결과 화면 ─────────────── -->
+  <section id="result" class="modal hidden" role="dialog" aria-label="레이스 결과">
+    <div class="modal-card result-card">
+      <div class="result-label">FINISH!</div>
+      <div class="result-rank"><b id="resRank">1</b><span>위 / 8</span></div>
+      <div class="result-rows">
+        <div class="result-row"><span>총 기록</span><b id="resTime">0:00.00</b><i id="resTimeNew" class="new-tag hidden">신기록!</i></div>
+        <div class="result-row"><span>베스트 랩</span><b id="resLap">0:00.00</b></div>
+        <div class="result-row"><span>드리프트 보너스</span><b id="resDrift">0</b><i id="resDriftNew" class="new-tag hidden">신기록!</i></div>
+        <div class="result-row"><span>부스트 사용</span><b id="resBoosts">0회</b></div>
+      </div>
+      <div class="result-record" id="resRecord">기록 저장 중…</div>
+      <button id="btnAgain" class="btn-primary" type="button">🔁 다시 레이스</button>
+      <button id="btnTitle" class="btn-ghost wide" type="button">타이틀로</button>
+    </div>
+  </section>
+
+  <!-- ================= 저장 관리 (1인 로컬 저장 · 최고 순위/기록/베스트 랩/드리프트 보너스 · 초기화) ================= -->
+  <div id="saveOverlay" class="hidden">
+    <div class="save-panel" role="dialog" aria-modal="true" aria-label="저장 관리">
+      <div class="save-head">
+        <h2>저장 관리</h2>
+        <button id="btnSaveClose" class="save-close" type="button">닫기 ✕</button>
+      </div>
+      <div id="saveInfo" class="save-info"></div>
+      <div id="saveConfirm" class="save-confirm hidden">
+        <p>이 브라우저에 저장된 최고 순위·기록·베스트 랩·드리프트 보너스·설정을 모두 지웁니다.<br>되돌릴 수 없어요.</p>
+        <div class="save-confirm-btns">
+          <button id="btnResetYes" class="btn-ghost danger" type="button">초기화</button>
+          <button id="btnResetNo" class="btn-ghost" type="button">취소</button>
+        </div>
+      </div>
+      <div class="save-btns">
+        <button id="btnResetSave" class="btn-ghost danger" type="button">🗑 기록 초기화</button>
+        <button id="btnSaveClose2" class="btn-ghost" type="button">닫기</button>
+      </div>
+      <div class="save-note">💾 이 브라우저(기기)에만 저장되며 어디에도 전송되지 않아요. 3랩을 완주하면 최고 순위·기록·드리프트 보너스가 자동으로 저장돼요.</div>
+    </div>
+  </div>
+  <div id="saveToast" class="save-toast hidden" role="status"></div>
+</div>
+
+<script src="track.js"></script>
+<script src="sprites.js"></script>
+<script src="audio.js"></script>
+<script src="arcade-stats.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
