@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🕹️ 파비 오락실 | 통합 로비</title>
-<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛, 파비 네온 2048, 파비 네온 지뢰찾기, 파비 오목 (AI), 파비 네온 스도쿠, 별빛 연대기 · 클래식 RPG(제작: 토루) 등 31개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
+<meta name="description" content="헬기 인질구출작전, 먼나라 100m 대질주, 먼나라 마계촌 대모험, 꼬마 좀비 디펜스, 갤러그, 로드런너, 네온 뱀 게임, 알까기 땅따먹기, 네온 땅따먹기, CELL NEXUS, 방구차 대소동, 파비 아웃런 레이싱, 파비 스페이스 핀볼, 파비 1945 하늘 에이스, 파비 미스터 헬리, 파비 사천성 카페, 파비 좀비 나이트 캠프, 파비 과일 팡팡 수박게임, 파비 네온 벽돌깨기, 파비 스핀 탁구, 파비 네온 블록, 파비 버블 슈터, 파비 두더지 팡팡, 파비 붕어빵 타이쿤, 파비 루나 랜더, 파비 네온 농구 슛, 파비 네온 2048, 파비 네온 지뢰찾기, 파비 오목 (AI), 파비 네온 스도쿠, 파비 심야 낚시왕, 별빛 연대기 · 클래식 RPG(제작: 토루) 등 32개 게임을 한곳에서! 친구들과 실시간 전체 최고 기록을 겨뤄 보세요.">
 <meta property="og:title" content="🕹️ 파비 오락실 | 통합 로비">
-<meta property="og:description" content="추억의 아케이드 게임 31종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
+<meta property="og:description" content="추억의 아케이드 게임 32종을 한곳에서! 실시간 전체 최고 기록에 도전하세요.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -345,6 +345,11 @@
     background: rgba(6, 40, 54, 0.9);
     border-color: rgba(56, 198, 244, 0.65);
     color: #7dd3fc;
+  }
+  .tag-healing {
+    background: rgba(44, 32, 6, 0.9);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
   }
   .card-bottom {
     display: flex;
@@ -835,7 +840,7 @@
         <div class="brand-icon" aria-hidden="true">🕹️</div>
         <div>
           <h1>파비 오락실</h1>
-          <p class="brand-sub">추억의 아케이드 31종을 한곳에서!</p>
+          <p class="brand-sub">추억의 아케이드 32종을 한곳에서!</p>
         </div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button" aria-label="실시간 기록 새로고침">
@@ -853,7 +858,7 @@
       </div>
       <div class="sum-pill green">
         <span class="sum-label">🕹️ 수록 게임</span>
-        <strong id="gameCount">31</strong>
+        <strong id="gameCount">32</strong>
       </div>
     </div>
     <div class="join-bar" id="joinBar" aria-label="실시간 입장 현황">
@@ -879,7 +884,7 @@
 
   <main>
     <nav class="filter-row" aria-label="게임 분류">
-      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">31</span></button>
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">🎮 전체 <span id="countAll">32</span></button>
       <button class="filter-btn" type="button" data-filter="popular" aria-pressed="false">🔥 인기</button>
       <button class="filter-btn" type="button" data-filter="new" aria-pressed="false">✨ 신작</button>
     </nav>
@@ -1243,6 +1248,17 @@
       mode: 'low',
       format: 'time',
       playsCache: 'arcade_neon-sudoku_plays_cache_v1', bestCache: 'arcade_neon-sudoku_best_cache_v1'
+    },
+    {
+      slug: 'midnight-fishing', icon: '🎣', title: '파비 심야 낚시왕',
+      desc: '달빛 방파제에서 즐기는 힐링 낚시! 릴 텐션 승부·12종 어종 도감·전설의 달빛 대어에 도전!',
+      tags: ['new', 'healing'], popular: false, fresh: true,
+      href: 'games/midnight-fishing/', accent: '#fbbf24',
+      playsNs: 'torutucal-ship-it-arcade-midnight-fishing', playsKey: 'plays',
+      bestKey: 'arcade-midnight-fishing-best-v1',
+      mode: 'high',
+      format: 'score',
+      playsCache: 'arcade_midnight-fishing_plays_cache_v1', bestCache: 'arcade_midnight-fishing_best_cache_v1'
     }
   ];
 
