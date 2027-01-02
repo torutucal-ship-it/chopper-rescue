@@ -1,0 +1,3165 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="crt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07110a">
+<meta name="description" content="그래픽 0% 순수 텍스트 머드! 누블라 제7연구소가 있는 쥬라기 섬을 탐험하며 전력을 복구하고 DNA 샘플을 찾아 구조 헬기로 탈출하는 터미널 텍스트 RPG. 레벨업·스탯 분배·무인 보급 상점·장비 강화 +5까지.">
+<title>파비 머드 : 쥬라기 섬</title>
+<style>
+  :root, html[data-theme="crt"] {
+    --bg: #07110a;
+    --bg2: #0b1c11;
+    --panel: #09170d;
+    --fg: #39ff88;
+    --fg-soft: #b7ffd2;
+    --fg-dim: #2f9a60;
+    --acc: #7dffb0;
+    --acc2: #39ff88;
+    --warn: #ffd166;
+    --danger: #ff6b6b;
+    --line: #1c5a37;
+    --chip: #0c2415;
+    --glow: 0 0 8px rgba(57, 255, 136, 0.28);
+  }
+  html[data-theme="amber"] {
+    --bg: #140d05;
+    --bg2: #1e1408;
+    --panel: #1a1107;
+    --fg: #ffb84d;
+    --fg-soft: #ffe2b8;
+    --fg-dim: #a36f25;
+    --acc: #ffd48a;
+    --acc2: #ffb84d;
+    --warn: #ffe08a;
+    --danger: #ff7a55;
+    --line: #5f3e13;
+    --chip: #261908;
+    --glow: 0 0 8px rgba(255, 184, 77, 0.26);
+  }
+  html[data-theme="sea"] {
+    --bg: #051318;
+    --bg2: #08222b;
+    --panel: #071a21;
+    --fg: #2dd4bf;
+    --fg-soft: #c8f7f2;
+    --fg-dim: #1c818d;
+    --acc: #38bdf8;
+    --acc2: #2dd4bf;
+    --warn: #7dd3fc;
+    --danger: #ff6b7a;
+    --line: #155e6b;
+    --chip: #0a2732;
+    --glow: 0 0 8px rgba(56, 189, 248, 0.28);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--fg);
+    overflow: hidden; overscroll-behavior: none;
+  }
+  body {
+    font-family: 'JetBrains Mono', 'Pretendard', 'Courier New', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  input { -webkit-user-select: text; user-select: text; }
+  button { font-family: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  .app {
+    position: relative;
+    display: flex; flex-direction: column;
+    width: 100%; height: 100vh; height: 100dvh;
+    max-width: 760px; margin: 0 auto;
+    background:
+      radial-gradient(120% 60% at 50% 0%, rgba(125, 255, 176, 0.05) 0%, rgba(0, 0, 0, 0) 60%),
+      var(--bg);
+    overflow: hidden;
+  }
+
+  /* ── header ── */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px 4px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    min-height: 34px;
+  }
+  .brand {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 12.5px; font-weight: 800; letter-spacing: -0.2px;
+    color: var(--acc); text-shadow: var(--glow);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand small { color: var(--fg-dim); font-weight: 600; font-size: 10px; margin-left: 4px; }
+  .top-btn {
+    flex: 0 0 auto;
+    height: 26px; padding: 0 8px;
+    background: var(--chip); color: var(--fg-soft);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  }
+  .top-btn:active { background: var(--line); }
+  .top-btn.warn { color: var(--warn); border-color: var(--warn); }
+
+  /* ── hud ── */
+  .hud {
+    flex: 0 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1px 9px;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg2);
+    font-size: 10.8px; line-height: 1.35; color: var(--fg-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud b { color: var(--fg); font-weight: 800; }
+  .hud .hud-score { color: var(--warn); }
+  .hud .hud-cr { color: var(--acc); }
+  .hud .hud-flag { color: var(--fg-dim); }
+  .hud .hud-flag.on { color: var(--acc); }
+
+  /* ── terminal log ── */
+  .term {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 8px 10px 10px;
+    font-size: 12.8px; line-height: 1.5;
+    color: var(--fg);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .term::-webkit-scrollbar { width: 5px; }
+  .term::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  .ln { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  .ln.sys { color: var(--fg-dim); font-size: 11.5px; }
+  .ln.room { color: var(--acc); font-weight: 800; margin-top: 8px; text-shadow: var(--glow); }
+  .ln.desc { color: var(--fg-soft); }
+  .ln.exit { color: var(--acc2); }
+  .ln.item { color: var(--warn); }
+  .ln.dino { color: var(--danger); }
+  .ln.alert { color: var(--danger); font-weight: 700; }
+  .ln.warn { color: var(--warn); font-weight: 700; }
+  .ln.good { color: var(--acc); font-weight: 700; }
+  .ln.hint { color: var(--fg-dim); }
+  .ln.dim { color: var(--fg-dim); }
+  .ln.you { color: var(--fg-dim); margin-top: 5px; }
+  .ln.box { white-space: pre-wrap; font-size: 11.6px; line-height: 1.45; color: var(--fg-soft); }
+  .map {
+    margin: 4px 0 4px; padding: 8px 6px 7px;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 12.5px; line-height: 1.25; letter-spacing: 0;
+    color: var(--fg-dim);
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 4px;
+    white-space: pre; overflow: hidden;
+    text-align: left;
+  }
+  .map .mc { background: var(--fg); color: var(--bg); font-weight: 800; }
+  .map .mv { color: var(--acc); font-weight: 800; }
+  .map .mu { color: var(--fg-dim); opacity: 0.72; }
+
+  /* ── chips ── */
+  .chips {
+    flex: 0 0 auto;
+    display: flex; flex-wrap: wrap; gap: 4px;
+    padding: 5px 8px 4px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    max-height: 72px; overflow: hidden;
+  }
+  .chip {
+    height: 27px; padding: 0 8px;
+    display: inline-flex; align-items: center;
+    background: var(--chip); color: var(--fg-soft);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-size: 11.3px; font-weight: 700; white-space: nowrap;
+    line-height: 1;
+  }
+  .chip:active { background: var(--line); color: var(--bg); }
+  .chip.exit { color: var(--acc); border-color: var(--acc2); }
+  .chip.warn { color: var(--warn); border-color: var(--warn); }
+  .chip.danger { color: var(--danger); border-color: var(--danger); }
+
+  /* ── input ── */
+  .inputbar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px max(7px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg2);
+  }
+  .prompt {
+    flex: 0 0 auto; color: var(--acc); font-weight: 800; font-size: 15px;
+    padding-left: 2px;
+  }
+  #cmdInput {
+    flex: 1 1 auto; min-width: 0;
+    height: 40px; padding: 0 10px;
+    background: var(--bg); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-family: inherit; font-size: 16px; font-weight: 600;
+    outline: none; caret-color: var(--fg);
+  }
+  #cmdInput:focus { border-color: var(--acc2); box-shadow: var(--glow); }
+  #cmdInput::placeholder { color: var(--fg-dim); font-weight: 500; font-size: 13px; }
+  #sendBtn {
+    flex: 0 0 auto;
+    height: 40px; min-width: 56px; padding: 0 12px;
+    background: var(--fg); color: var(--bg);
+    border: 1px solid var(--fg); border-radius: 4px;
+    font-size: 13.5px; font-weight: 900;
+  }
+  #sendBtn:active { opacity: 0.8; }
+
+  /* ── overlays ── */
+  .overlay {
+    position: absolute; inset: 0; z-index: 50;
+    display: flex; align-items: flex-start; justify-content: center;
+    overflow-y: auto;
+    padding: 16px 14px max(20px, env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .overlay-inner {
+    width: 100%; max-width: 420px; margin: auto 0;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel);
+    padding: 16px 14px 14px;
+    text-align: center;
+  }
+  .term-tag { font-size: 10.5px; color: var(--fg-dim); letter-spacing: 0.6px; }
+  .ascii-logo {
+    margin: 8px 0 2px; font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 10px; line-height: 1.15; color: var(--fg-dim);
+    white-space: pre; overflow: hidden;
+  }
+  .title-main {
+    margin: 4px 0 0; font-size: 25px; font-weight: 900; letter-spacing: -0.6px;
+    color: var(--fg); text-shadow: var(--glow); line-height: 1.15;
+  }
+  .title-sub {
+    margin: 3px 0 0; font-size: 14px; font-weight: 800; color: var(--acc);
+    letter-spacing: 1px;
+  }
+  .title-desc {
+    margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--fg-soft);
+    text-align: left;
+  }
+  .title-info {
+    margin: 10px 0 0; padding: 7px 8px;
+    border: 1px dashed var(--line); border-radius: 4px;
+    font-size: 11.5px; line-height: 1.55; color: var(--fg-soft); text-align: left;
+  }
+  .title-info b { color: var(--warn); }
+  .overlay-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  .big-btn {
+    height: 44px; width: 100%;
+    background: var(--chip); color: var(--fg);
+    border: 1px solid var(--acc2); border-radius: 5px;
+    font-size: 14.5px; font-weight: 900; letter-spacing: 0.2px;
+  }
+  .big-btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .big-btn:disabled { opacity: 0.35; border-color: var(--line); color: var(--fg-dim); background: var(--chip); cursor: default; }
+  .big-btn:active:not(:disabled) { opacity: 0.8; }
+  .big-btn.danger { border-color: var(--warn); color: var(--warn); }
+  .theme-row { display: flex; gap: 6px; margin-top: 10px; }
+  .theme-btn {
+    flex: 1 1 0; min-width: 0; height: 34px;
+    background: var(--chip); color: var(--fg-soft);
+    border: 1px solid var(--line); border-radius: 4px;
+    font-size: 11.5px; font-weight: 800; white-space: nowrap;
+  }
+  .theme-btn[aria-pressed="true"] { border-color: var(--fg); color: var(--fg); box-shadow: var(--glow); }
+  .foot-note { margin-top: 10px; font-size: 10.5px; line-height: 1.5; color: var(--fg-dim); }
+
+  .end-badge { font-size: 11px; letter-spacing: 1.2px; color: var(--fg-dim); font-weight: 800; }
+  .end-title { margin: 6px 0 0; font-size: 24px; font-weight: 900; color: var(--acc); text-shadow: var(--glow); }
+  .end-sub { margin: 2px 0 0; font-size: 13px; font-weight: 800; color: var(--warn); }
+  .end-story {
+    margin: 12px 0 0; font-size: 12.3px; line-height: 1.6; color: var(--fg-soft);
+    text-align: left; white-space: pre-wrap;
+  }
+  .end-score {
+    margin: 12px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 4px;
+    text-align: left; font-size: 12px; line-height: 1.6; color: var(--fg-soft);
+    white-space: pre-wrap;
+  }
+  .end-score b { color: var(--warn); }
+  .end-best { margin-top: 8px; font-size: 12px; color: var(--acc); font-weight: 800; }
+
+  @media (max-width: 400px) {
+    .term { font-size: 12.4px; padding: 7px 8px 8px; }
+    .title-main { font-size: 23px; }
+    .ascii-logo { font-size: 9px; }
+  }
+  @media (min-width: 760px) {
+    .term { font-size: 14px; }
+    .map { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<style id="arcadeStatsStyle">
+#arcadeGlobalBar{position:sticky;top:0;z-index:9990;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:4px 8px;box-sizing:border-box;background:rgba(8,17,32,0.96);border-bottom:1px solid #24456b;color:#f1f7ff;font-family:'Pretendard',system-ui,-apple-system,'Malgun Gothic',sans-serif;font-size:12px;line-height:1.2;letter-spacing:-0.1px;white-space:nowrap;overflow:hidden;}
+#arcadeGlobalBar .agb-back{flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#16304f;border:1px solid #24456b;color:#f1f7ff;text-decoration:none;font-weight:700;font-size:12px;white-space:nowrap;}
+#arcadeGlobalBar .agb-stats{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;color:#9db6d3;white-space:nowrap;}
+#arcadeGlobalBar strong{font-weight:800;font-variant-numeric:tabular-nums;}
+#arcadeGlobalBar .agb-play{color:#38c6f4;}
+#arcadeGlobalBar .agb-best{color:#fbbf24;}
+@media (max-width:400px){
+  #arcadeGlobalBar{font-size:11px;gap:4px;padding:4px 6px;}
+  #arcadeGlobalBar .agb-back{font-size:11px;padding:0 8px;height:26px;}
+  #arcadeGlobalBar .agb-stats{gap:7px;}
+}
+body > .app{height:calc(100dvh - 38px);}
+</style><div id="arcadeGlobalBar">
+  <a class="agb-back" href="../../" aria-label="파비 오락실 로비로 돌아가기">← 오락실 로비</a>
+  <div class="agb-stats">
+    <span>🎮 플레이 <strong class="agb-play" id="arcadePlayCount">—</strong></span>
+    <span>🏆 전체 최고 <strong class="agb-best" id="arcadeGlobalBest">—</strong></span>
+  </div>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">파비 머드 : 쥬라기 섬<small>v1.1</small></div>
+    <button class="top-btn warn hidden" id="storageBadge" type="button" aria-label="저장 차단 경고">⚠ 저장 차단</button>
+    <button class="top-btn" id="btnTheme" type="button" aria-label="터미널 테마 바꾸기">테마 CRT</button>
+    <button class="top-btn" id="btnSfx" type="button" aria-label="소리 켜기 끄기">소리 ON</button>
+  </header>
+
+  <div class="hud" id="hud">
+    <span><b>Lv</b> <span id="hudLv">1</span></span>
+    <span><b>HP</b> <span id="hudHp">100/100</span></span>
+    <span class="hud-score"><b>점수</b> <span id="hudScore">0</span></span>
+    <span class="hud-cr"><b>CR</b> <span id="hudCr">0</span></span>
+    <span id="hudRoom">[01] 헬기 착륙장</span>
+    <span class="hud-flag" id="hudFlags">전력 OFF</span>
+  </div>
+
+  <main class="term" id="term" aria-live="polite" aria-label="터미널 기록"></main>
+
+  <div class="chips" id="chips" aria-label="명령어 단축 칩"></div>
+
+  <form class="inputbar" id="cmdForm" autocomplete="off">
+    <span class="prompt" aria-hidden="true">&gt;</span>
+    <input id="cmdInput" type="text" maxlength="48" placeholder="새 게임을 시작하세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="명령 입력">
+    <button id="sendBtn" type="submit">전송</button>
+  </form>
+
+  <!-- 타이틀 오버레이 -->
+  <section class="overlay" id="titleOverlay" aria-label="타이틀 화면">
+    <div class="overlay-inner">
+      <div class="term-tag">■ NUBLA ISLAND TERMINAL v1.1 ■</div>
+      <pre class="ascii-logo" aria-hidden="true">+------------------------------+
+|  TEXT  MUD  ·  GRAPHIC  0%   |
+|  NUBLA  ISLAND  RESEARCH 7   |
++------------------------------+</pre>
+      <h1 class="title-main">파비 머드</h1>
+      <div class="title-sub">: 쥬라기 섬</div>
+      <p class="title-desc">폭풍이 지나간 비밀 연구섬, 누블라 제7연구소. 헬기는 떠났고 전력은 꺼졌다. 명령어를 직접 입력해 섬을 탐험하고, 전력을 복구해 DNA 샘플을 챙긴 뒤 통신탑으로 구조 신호를 보내 헬기로 탈출하라. 탐험·전투로 EXP를 모아 레벨업하고, 무인 보급 상점에서 크레딧으로 장비를 사며, 작업대에서 장비를 +5까지 강화하라.</p>
+      <div class="title-info" id="titleInfo">
+        <div id="titleSaveInfo">저장된 기록 없음</div>
+        <div id="titleBestInfo">내 최고 기록: 아직 없음</div>
+      </div>
+      <div class="overlay-actions">
+        <button class="big-btn primary" id="btnNew" type="button">▶ 새 게임</button>
+        <button class="big-btn" id="btnContinue" type="button" disabled>↺ 이어하기</button>
+      </div>
+      <div class="theme-row" role="group" aria-label="터미널 테마">
+        <button class="theme-btn" id="themeCrt" type="button" data-theme="crt" aria-pressed="true">CRT 그린</button>
+        <button class="theme-btn" id="themeAmber" type="button" data-theme="amber" aria-pressed="false">호박 앰버</button>
+        <button class="theme-btn" id="themeSea" type="button" data-theme="sea" aria-pressed="false">바다색</button>
+      </div>
+      <div class="foot-note">그래픽 0% · 외부 파일 0개 · 자동 저장(1인 로컬 저장)<br>도움말은 게임 중 <b>?</b> 또는 <b>도움말</b></div>
+    </div>
+  </section>
+
+  <!-- 엔딩 오버레이 -->
+  <section class="overlay hidden" id="endOverlay" aria-label="엔딩 화면">
+    <div class="overlay-inner">
+      <div class="end-badge" id="endBadge">TRUE ENDING</div>
+      <h2 class="end-title" id="endTitle">헬기 탈출</h2>
+      <div class="end-sub" id="endSub">진엔딩</div>
+      <div class="end-story" id="endStory"></div>
+      <div class="end-score" id="endScore"></div>
+      <div class="end-best" id="endBest"></div>
+      <div class="overlay-actions">
+        <button class="big-btn primary" id="btnRestart" type="button">▶ 다시 시작</button>
+        <button class="big-btn" id="btnBackTitle" type="button">■ 타이틀</button>
+      </div>
+      <div class="foot-note">점수는 엔딩 시 1회만 전체 최고 기록으로 전송됩니다.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════════════════
+     저장소 (전용 키 · 손상 복구 · 용량/차단 폴백)
+     ══════════════════════════════════════════════════════════════ */
+  var K_STATE = 'fabi_jurassic_mud_v1_state';
+  var K_BEST = 'fabi_jurassic_mud_v1_best';
+  var K_META = 'fabi_jurassic_mud_v1_meta';
+  var K_PREFS = 'fabi_jurassic_mud_v1_prefs';
+  var K_BACKUP = 'fabi_jurassic_mud_v1_backup';
+
+  var memoryStore = {};
+  var storageOk = true;
+
+  function rawGet(k) {
+    try {
+      var v = localStorage.getItem(k);
+      if (v !== null) return v;
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
+  }
+  function rawSet(k, v) {
+    memoryStore[k] = v;
+    try {
+      localStorage.setItem(k, v);
+      storageOk = true;
+      updateStorageBadge();
+      return true;
+    } catch (e) {
+      storageOk = false;
+      updateStorageBadge();
+      return false;
+    }
+  }
+  function rawRemove(k) {
+    delete memoryStore[k];
+    try { localStorage.removeItem(k); } catch (e) {}
+  }
+  function probeStorage() {
+    try {
+      var pk = 'fabi_jurassic_mud_v1_probe';
+      localStorage.setItem(pk, '1');
+      localStorage.removeItem(pk);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function updateStorageBadge() {
+    var el = document.getElementById('storageBadge');
+    if (el) el.classList.toggle('hidden', storageOk !== false);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     사운드 (WebAudio 합성 · 외부 파일 0개)
+     ══════════════════════════════════════════════════════════════ */
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!prefs.sfx) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, vol, slideTo) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(vol || 0.03, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfx(kind) {
+    if (!prefs.sfx) return;
+    if (kind === 'click') tone(1100, 0.025, 'square', 0.022);
+    else if (kind === 'beep') tone(660, 0.09, 'triangle', 0.04);
+    else if (kind === 'warn') { tone(220, 0.12, 'sawtooth', 0.04); setTimeout(function () { tone(180, 0.16, 'sawtooth', 0.04); }, 120); }
+    else if (kind === 'hit') tone(120, 0.18, 'sawtooth', 0.05, 70);
+    else if (kind === 'heal') { tone(520, 0.08, 'sine', 0.04); setTimeout(function () { tone(780, 0.12, 'sine', 0.04); }, 90); }
+    else if (kind === 'power') { tone(140, 0.5, 'sawtooth', 0.05, 620); setTimeout(function () { tone(880, 0.18, 'triangle', 0.04); }, 420); }
+    else if (kind === 'roar') { tone(85, 0.7, 'sawtooth', 0.07, 48); setTimeout(function () { tone(60, 0.5, 'square', 0.05, 40); }, 110); }
+    else if (kind === 'ending') { tone(523, 0.14, 'triangle', 0.045); setTimeout(function () { tone(659, 0.14, 'triangle', 0.045); }, 150); setTimeout(function () { tone(784, 0.28, 'triangle', 0.05); }, 300); }
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     세계 데이터 — 아이템 / 무기 / 전리품 / 상점 / 강화 / 공룡 / 18개 구역
+     ══════════════════════════════════════════════════════════════ */
+  var ITEMS = {
+    '구급약': { name: '구급약', kind: 'heal', score: 40, desc: 'HP 35 회복 + 중독 치료' },
+    '고급 메디킷': { name: '고급 메디킷', kind: 'heal', score: 40, desc: 'HP 80 회복 + 중독 치료' },
+    '손전등': { name: '손전등', kind: 'tool', score: 40, desc: '배터리 10칸 · 어두운 구역을 비춘다' },
+    '예비 배터리': { name: '예비 배터리', kind: 'battery', score: 40, desc: '손전등 배터리 +8' },
+    '샷건': { name: '샷건', kind: 'weapon', score: 40, desc: '위력 55~65 · 탄약 1발 장전' },
+    '전술 엽총': { name: '전술 엽총', kind: 'weapon', score: 40, desc: '위력 70~85 · 탄약 1발 소모' },
+    '산탄': { name: '산탄', kind: 'ammo', score: 40, desc: '샷건 탄약 +2발' },
+    '테이저': { name: '테이저', kind: 'weapon', score: 40, desc: '위력 18~26 · 4회 충전 · 1턴 기절' },
+    '전기 충격봉': { name: '전기 충격봉', kind: 'weapon', score: 40, desc: '위력 30~40 · 8회 충전 · 1턴 기절' },
+    '케블라 조끼': { name: '케블라 조끼', kind: 'armor', score: 40, desc: '방어력 +6 (자동 착용)' },
+    '연료통': { name: '연료통', kind: 'fuel', score: 40, desc: '보조 발전소용 디젤 연료' },
+    '보안 카드': { name: '보안 카드', kind: 'card', score: 40, desc: '무기고 철제 캐비닛 열쇠' },
+    'DNA 샘플': { name: 'DNA 샘플', kind: 'dna', score: 300, desc: '진엔딩 필수 — 극저온 공룡 DNA' },
+    '보트 열쇠': { name: '보트 열쇠', kind: 'boatkey', score: 40, desc: '남부 선착장 모터보트 시동 열쇠' },
+    '강화 키트': { name: '강화 키트', kind: 'kit', score: 40, desc: '장비 강화 1회 재료' },
+    '보호 칩': { name: '보호 칩', kind: 'chip', score: 40, desc: '강화 성공 확률 +15% 보조제 (1회 소모)' }
+  };
+
+  var LOOT = {
+    '작은 발톱 조각': { sell: 15 },
+    '독주머니': { sell: 45 },
+    '랩터 발톱': { sell: 80 },
+    '티라노 이빨': { sell: 250 },
+    '호박 조각': { sell: 120 }
+  };
+
+  var WEAPONS = {
+    fists: { item: null, name: '맨손', min: 6, max: 10, ammo: null, stun: 0 },
+    shotgun: { item: '샷건', name: '샷건', min: 55, max: 65, ammo: 'shells', stun: 0 },
+    taser: { item: '테이저', name: '테이저', min: 18, max: 26, ammo: 'taser', stun: 1 },
+    baton: { item: '전기 충격봉', name: '전기 충격봉', min: 30, max: 40, ammo: 'baton', stun: 1 },
+    tactical: { item: '전술 엽총', name: '전술 엽총', min: 70, max: 85, ammo: 'shells', stun: 0 }
+  };
+
+  var ENH_ITEMS = ['샷건', '테이저', '전기 충격봉', '전술 엽총', '케블라 조끼'];
+  var ENH_COSTS = { 1: 30, 2: 70, 3: 130, 4: 220, 5: 340 };
+  var ENH_RATES = { 1: 1.0, 2: 0.85, 3: 0.70, 4: 0.55, 5: 0.40 };
+  var ENH_MAX = 5;
+  var ENH_BONUS = 4;   /* 무기 공격력 +4 / 레벨당 · 방어구 방어력 +2 / 레벨당 */
+
+  var SHOP = [
+    { no: 1, id: 'med', name: '구급약', price: 30, item: '구급약', desc: 'HP 35 회복 + 중독 치료' },
+    { no: 2, id: 'med2', name: '고급 메디킷', price: 90, item: '고급 메디킷', desc: 'HP 80 회복 + 중독 치료' },
+    { no: 3, id: 'batt', name: '배터리', price: 35, item: '예비 배터리', desc: '손전등 배터리 +8칸' },
+    { no: 4, id: 'ammo', name: '탄약', price: 25, item: '산탄', desc: '샷건 탄약 +2발' },
+    { no: 5, id: 'kit', name: '강화 키트', price: 60, item: '강화 키트', desc: '장비 강화 1회 재료' },
+    { no: 6, id: 'chip', name: '보호 칩', price: 70, item: '보호 칩', desc: '강화 확률 +15% 보조제 (1회)' },
+    { no: 7, id: 'baton', name: '전기 충격봉', price: 200, item: '전기 충격봉', desc: '위력 30~40 · 충전 8회 · 1턴 기절', unique: true },
+    { no: 8, id: 'tactical', name: '전술 엽총', price: 260, item: '전술 엽총', desc: '위력 70~85 · 탄약 1발 소모', unique: true },
+    { no: 9, id: 'vest', name: '케블라 조끼', price: 180, item: '케블라 조끼', desc: '방어력 +6 (자동 착용)', unique: true }
+  ];
+
+  var DINOS = {
+    compy: {
+      key: 'compy', name: '콤프소그나투스 무리', hp: 22, min: 3, max: 5, score: 80, exp: 25, cr: 10,
+      loot: ['작은 발톱 조각'], flee: 0.85,
+      intro: '풀숲이 흔들리더니 작은 공룡들이 떼로 튀어나온다 — 콤프소그나투스 무리다!',
+      hit: '콤프소그나투스들이 발목과 종아리를 물어뜯는다!'
+    },
+    dilo: {
+      key: 'dilo', name: '딜로포사우루스', hp: 42, min: 8, max: 12, score: 120, exp: 35, cr: 25,
+      loot: ['독주머니'], flee: 0.7, poison: true,
+      intro: '안개 속에서 목덜미를 부채처럼 펼친 딜로포사우루스가 나타났다!',
+      hit: '딜로포사우루스가 끈적한 독액을 뿜는다!'
+    },
+    raptor: {
+      key: 'raptor', name: '벨로시랩터', hp: 56, min: 9, max: 14, score: 250, exp: 70, cr: 40,
+      loot: ['랩터 발톱'], flee: 0.55, fast: true, door: true,
+      intro: '노란 눈의 벨로시랩터가 바닥을 박차고 달려든다!',
+      hit: '벨로시랩터의 발톱이 번쩍인다!'
+    },
+    trex: {
+      key: 'trex', name: '티라노사우루스 렉스', hp: 150, min: 18, max: 26, score: 300, exp: 150, cr: 120,
+      loot: ['티라노 이빨', '호박 조각'], flee: 0.3,
+      intro: '',
+      hit: '티라노사우루스 렉스가 거대한 턱을 벌려 덮친다!'
+    }
+  };
+
+  var ROOMS = [
+    {
+      id: 1, key: 'helipad', name: '헬기 착륙장', exits: { N: 2, E: 17 }, items: [], dark: null,
+      desc: [
+        '폭풍이 지나간 착륙장. 젖은 잔디 위로 헬기 바퀴 자국이 길게 남아 있다.',
+        '멀리 연구소 돔이 안개에 반쯤 잠겨 있고, 섬 안쪽에서 낮은 포효가 메아리친다.',
+        '발밑에 누군가 떨어뜨린 듯한 무전기 조각이 굴러다닌다.'
+      ],
+      inspect: [
+        { id: 'heli', names: ['헬기', '착륙장', '무전기', '관제'], clue: true,
+          text: '무전기에서 지지직거리는 관제 방송이 흘러나온다. "…구조 헬기는 통신탑의 구조 신호가 있어야만 뜹니다. DNA 샘플을 확보하십시오…"' }
+      ]
+    },
+    {
+      id: 2, key: 'lobby', name: '방문자 센터 로비', exits: { N: 4, W: 11, E: 16, S: 1 }, items: ['구급약'], dark: null,
+      desc: [
+        '유리 돔 천장이 반쯤 무너진 로비. "누블라 제7연구소" 안내판이 삐뚤게 매달려 있다.',
+        '접수대 모니터는 꺼져 있고, 바닥에는 누군가 급히 떠밀며 버린 듯한 구급함이 굴러다닌다.',
+        '벽 한쪽에 무인 보급 자판기가 쌍둥이 불빛을 깜빡이고 있다.'
+      ],
+      inspect: [
+        { id: 'sign', names: ['안내판', '표지판', '돔'], clue: true,
+          text: '"누블라 제7연구소 — 세계 각지의 고대 생물을 되살리는 비밀 연구섬. 비상시 통신탑으로 구조 요청."' },
+        { id: 'desk', names: ['접수대', '모니터', '컴퓨터'], clue: true, cr: 20,
+          text: '꺼진 모니터 옆 스티커에 손글씨가 적혀 있다. "정전 시 → 보조 발전소에 연료 → 중앙 통제실 주 전력 레버." 서랍에서 은색 동전 뭉치도 나왔다.' },
+        { id: 'vending', names: ['자판기', '보급', '상점'], clue: true,
+          text: '무인 보급 자판기 안내문: "크레딧(CR)을 넣고 구매하세요. 전리품은 여기서 판매합니다. `상점` 명령으로 목록을 보세요."' }
+      ]
+    },
+    {
+      id: 3, key: 'control', name: '중앙 통제실', exits: { N: 9, W: 6, E: 13, S: 4 }, items: ['보안 카드'], dark: null,
+      defaultAct: '스위치',
+      desc: [
+        '꺼진 모니터 수십 대가 벽을 채운 통제실. 중앙 콘솔 위로 무거운 주 전력 레버가 비스듬히 걸려 있다.',
+        '책상 위에는 흩어진 서류와 함께 반짝이는 보안 카드 한 장이 놓여 있다.',
+        '천장의 비상등만이 붉게 깜빡인다.'
+      ],
+      inspect: [
+        { id: 'switch', names: ['스위치', '레버', '전력', '콘솔', '전원'], clue: true, special: 'control',
+          text: '주 전력 콘솔의 레버는 굳게 잠겨 있다. 계기판에 붉은 글씨가 떠 있다: 「보조 발전소 가동 필요」.' },
+        { id: 'docs', names: ['서류', '책상', '일지'], clue: true, cr: 20,
+          text: '"비상 프로토콜 — ① 보조 발전소 가동 ② 중앙 통제실 주 전력 레버 ③ 통신탑 송신기 작동 ④ 헬기 착륙장 대피." 책상 서랍에서 비상금 몇 닢도 나왔다.' }
+      ]
+    },
+    {
+      id: 4, key: 'genetics', name: '유전자 배양실', exits: { N: 3, W: 7, E: 14, S: 2 }, items: [], dark: 'power',
+      desc: [
+        '형광 초록빛 배양조가 양쪽 벽을 따라 줄지어 서 있다. 유리관 속에서 무언가가 천천히 부풀어 오른다.',
+        '인큐베이터 옆 작업대에는 누렇게 바랜 연구 일지가 펼쳐져 있다.'
+      ],
+      inspect: [
+        { id: 'incubator', names: ['인큐베이터', '배양조', '알', '유리관'], clue: true,
+          text: '유리관 속 알들이 미세하게 맥동한다. 일지에 적혀 있다. "제7번 배양체 — 전원 확보 후 냉동 보관고로 이송 완료."' },
+        { id: 'journal', names: ['일지', '작업대', '연구'], clue: true,
+          text: '"랩터들은 우리 문 여는 법을 익혔다. 절대 등을 보이지 말 것. 티라노는 움직임에 반응한다 — 숨을 죽이면 지나간다."' }
+      ]
+    },
+    {
+      id: 5, key: 'cold', name: '냉동 보관고', exits: { S: 15 }, items: ['DNA 샘플', '예비 배터리', '구급약'], dark: 'power',
+      desc: [
+        '두꺼운 철문 안은 영하의 냉기로 가득하다. 흰 김 사이로 거대한 고기 덩어리들이 철제 갈고리에 매달려 있다.',
+        '안쪽 선반 위, 성에가 낀 채로 작은 극저온 용기와 여분 장비가 놓여 있다.',
+        '벽 너머에서 땅이 크게 울린다. 저쪽은 티라노 사육장이다.'
+      ],
+      inspect: [
+        { id: 'shelf', names: ['선반', '보관함', '용기', '냉동'], clue: true, cr: 30,
+          text: '극저온 용기 라벨에 적혀 있다. "제7번 공룡 DNA 샘플 — 외부 반출 시 헬기 탑승 필수." 선반 뒤쪽 틈에서 비상용 크레딧 주머니를 찾았다.' }
+      ]
+    },
+    {
+      id: 6, key: 'aux', name: '보조 발전소', exits: { N: 8, E: 3, S: 7 }, items: [], dark: null,
+      defaultAct: '발전기',
+      desc: [
+        '디젤 발전기가 낮게 윙윙거리며 잠들어 있다. 연료 탱크는 바닥을 드러냈고, 공구함에는 정비 일지가 끼워져 있다.',
+        '벽면 계기판의 바늘이 0을 가리킨다.'
+      ],
+      inspect: [
+        { id: 'gen', names: ['발전기', '연료', '탱크', '기계'], special: 'aux',
+          text: '발전기는 조용히 잠들어 있다. 연료 탱크가 바닥을 드러냈다. 연료 창고에서 연료통을 가져와야 한다.' }
+      ]
+    },
+    {
+      id: 7, key: 'fuel', name: '연료 창고', exits: { N: 6, E: 4, S: 11 }, items: ['연료통'], dark: 'power',
+      desc: [
+        '기름 냄새가 진동하는 창고. 드럼통 몇 개가 넘어져 있고 벽에는 "인화주의" 표지가 삐뚤게 붙어 있다.',
+        '선반 위에 빨간 연료통이 놓여 있고, 바닥에는 젖은 발자국이 이어진다.'
+      ],
+      inspect: [
+        { id: 'log', names: ['일지', '드럼통', '표지'], clue: true, cr: 15,
+          text: '정비 일지가 기름에 절어 있다. "보조 발전소에 연료를 넣고 가동한 뒤, 중앙 통제실의 주 전력 레버를 당길 것." 드럼통 밑에서 잔돈을 주웠다.' }
+      ]
+    },
+    {
+      id: 8, key: 'jungle', name: '북부 정글길', exits: { E: 9, S: 6 }, items: [], dark: null,
+      desc: [
+        '나뭇가지가 하늘을 가린 좁은 흙길. 숲이 조용하다 — 너무 조용하다.',
+        '멀리서 여러 쌍의 작은 발소리가 마른 풀을 스치며 빠르게 다가온다.'
+      ],
+      inspect: [
+        { id: 'track', names: ['발자국', '흙길', '풀'], clue: true,
+          text: '작고 날카로운 발톱 자국이 무리 지어 찍혀 있다. 콤프소그나투스 — 작지만 숫자로 덤빈다.' }
+      ]
+    },
+    {
+      id: 9, key: 'plain', name: '초식동물 평원', exits: { N: 18, W: 8, E: 12, S: 3 }, items: [], dark: null,
+      desc: [
+        '허리까지 오는 억새가 끝없이 펼쳐진 평원. 바람이 풀결을 따라 물결을 만든다.',
+        '거대한 그림자가 천천히 다가온다 — 브라키오사우루스다. 녀석은 긴 목을 낮춰 이쪽을 내려다본다.',
+        '그 옆 억새 사이에 등판 가시가 돋은 스테고사우루스가 풀을 뜯고 있다. 건드리지 않으면 온순하다.'
+      ],
+      inspect: [
+        { id: 'brachio', names: ['브라키오사우루스', '공룡', '목' ], clue: true,
+          text: '브라키오사우루스가 낮고 긴 울음소리를 낸다. 그러고는 목을 들어 북쪽 언덕의 통신탑과 동쪽 절벽을 번갈아 가리킨다. "전력이 돌아오면 통신탑이 잠에서 깬다…"' },
+        { id: 'stego', names: ['스테고사우루스', '스테고', '등판', '가시'], clue: true,
+          text: '스테고사우루스는 꼬리 가시를 슬쩍 들어 올리며 경고한다. 자극하지 않으면 온순하지만, 때리면 꼬리에 베인다. 억새 사이에 반짝이는 것이 보인다 — 전리품 냄새다.' }
+      ]
+    },
+    {
+      id: 10, key: 'swamp', name: '안개 늪지대', exits: { N: 15, W: 16 }, items: [], dark: null,
+      desc: [
+        '발목까지 차오르는 뿌연 안개. 물웅덩이마다 나뭇잎이 둥둥 떠 있고, 어딘가에서 부채를 펼치는 듯한 소리가 들린다.',
+        '발밑이 미끄럽다. 안개 너머로 누런 눈동자가 번쩍인다.'
+      ],
+      inspect: [
+        { id: 'pool', names: ['물웅덩이', '웅덩이', '진흙', '안개'], clue: true,
+          text: '진흙 속에서 녹슨 표찰을 건져 올렸다. "동부 절벽 동굴 — 비상 보트 예비 열쇠 보관."' }
+      ]
+    },
+    {
+      id: 11, key: 'jeep', name: '버려진 지프', exits: { N: 7, E: 2 }, items: ['손전등', '샷건', '구급약'], dark: null,
+      desc: [
+        '진흙에 반쯤 빠진 연구소 지프. 운전석 문이 열려 있고 조수석에서 장비가 흘러내렸다.',
+        '지프 위로 덩굴이 무성하게 자랐고, 라디오에서 지지직 소리가 새어 나온다.'
+      ],
+      inspect: [
+        { id: 'jeep', names: ['지프', '라디오', '차'], clue: true, cr: 30,
+          text: '라디오에서 안내 방송이 흘러나온다. "…비상 대피 경로는 헬기 착륙장 또는 남부 선착장. 보트 열쇠는 동부 절벽 동굴에 보관 중…" 글러브박스에서 비상금도 나왔다.' }
+      ]
+    },
+    {
+      id: 12, key: 'cave', name: '동부 절벽 동굴', exits: { W: 9, S: 13 }, items: ['보트 열쇠'], dark: 'flashlight',
+      desc: [
+        '절벽에 뚫린 좁은 동굴. 안쪽은 칠흑처럼 어둡고, 종유석이 이빨처럼 매달려 있다.',
+        '깊은 곳에서 물방울 떨어지는 소리가 일정하게 울린다.'
+      ],
+      inspect: [
+        { id: 'inner', names: ['동굴', '안쪽', '종유석', '상자'], clue: true, cr: 40, loot: '호박 조각',
+          text: '동굴 가장 깊은 곳, 낡은 상자 위에 보트 열쇠가 놓여 있고 그 옆에 호박 조각이 빛난다. 벽에는 누군가의 낙서가 긁혀 있다. "빛 없이 들어오지 마라."' }
+      ]
+    },
+    {
+      id: 13, key: 'fence', name: '전기 울타리 구역', exits: { N: 12, W: 3, S: 14 }, items: [], dark: null,
+      desc: [
+        '높이 8미터의 철망 울타리가 섬을 가로지른다. 철망에는 여기저기 찢긴 자국이 선명하다.'
+      ],
+      inspect: [
+        { id: 'fence', names: ['울타리', '철망', '전기'], special: 'fence', clue: true,
+          text: '' }
+      ]
+    },
+    {
+      id: 14, key: 'raptor', name: '폐쇄된 랩터 우리', exits: { N: 13, W: 4, S: 16 }, items: [], dark: null,
+      desc: [
+        '무거운 철문이 반쯤 열린 사육장. 높은 철책 벽에 긁힌 자국이 빼곡하고, 바닥에는 뼈와 끊어진 사슬이 널려 있다.',
+        '어둠 속에서 노란 눈이 번쩍인다. 녀석이 낮게 몸을 웅크린다.'
+      ],
+      inspect: [
+        { id: 'chain', names: ['사슬', '뼈', '우리'], clue: true, cr: 15,
+          text: '찢어진 사육사 일지가 사슬에 걸려 있다. "랩터들은 문손잡이를 익혔다. 절대 등을 보이지 마라." 사슬 옆 작은 주머니에 동전이 들어 있었다.' }
+      ]
+    },
+    {
+      id: 15, key: 'trex', name: '티라노 사육장', exits: { N: 5, S: 10 }, items: [], dark: null,
+      desc: [
+        '거대한 숲에 둘러싸인 넓은 우리. 철망이 뚫려 있고, 진흙 위로 세 개의 거대한 발자국이 아직 물기를 머금고 있다.',
+        '땅이 아주 약하게, 규칙적으로 울린다. 쿵. 쿵.'
+      ],
+      inspect: [
+        { id: 'print', names: ['발자국', '진흙', '우리'], clue: true,
+          text: '거대한 발자국 세 개. 녀석은 방금 지나갔다. 사육사 메모가 진흙에 박혀 있다. "티라노는 움직임에 반응한다. 숨을 죽이면 지나간다."' }
+      ]
+    },
+    {
+      id: 16, key: 'armory', name: '무기고', exits: { N: 14, W: 2, E: 10, S: 17 }, items: ['산탄', '산탄'], dark: 'power',
+      defaultAct: '캐비닛',
+      desc: [
+        '철문이 찌그러진 무기고. 텅 빈 총꽂이 선반에 먼지만 쌓였고, 벽면의 철제 캐비닛만이 굳게 잠겨 있다.',
+        '바닥에는 누군가 흘린 산탄 꾸러미 두 개가 굴러다닌다. 입구 옆에는 무인 보급 자판기도 서 있다.'
+      ],
+      inspect: [
+        { id: 'cab', names: ['캐비닛', '사물함', '문', '철제'], special: 'armory',
+          text: '철제 캐비닛은 굳게 잠겨 있다. 보안 카드가 필요하다.' }
+      ]
+    },
+    {
+      id: 17, key: 'dock', name: '남부 선착장', exits: { N: 16, W: 1 }, items: [], dark: null,
+      defaultAct: '보트',
+      desc: [
+        '파도에 부딪히는 낡은 나무 선착장. 작은 모터보트 한 척이 밧줄에 매여 있다.',
+        '시동 장치가 비어 있고, 안개 너머로 섬의 윤곽이 희미하게 떠 있다.'
+      ],
+      inspect: [
+        { id: 'boat', names: ['보트', '모터보트', '배', '시동'], special: 'dock', clue: true,
+          text: '' }
+      ]
+    },
+    {
+      id: 18, key: 'tower', name: '통신탑 정상', exits: { S: 9 }, items: [], dark: null,
+      defaultAct: '송신기',
+      desc: [
+        '철탑 꼭대기. 바람에 안테나가 삐걱거리고, 아래로 섬 전체가 안개에 잠겨 내려다보인다.',
+        '송신기 조종판의 전원 램프가 꺼져 있다. 옆에 붙은 안내문이 펄럭인다.'
+      ],
+      inspect: [
+        { id: 'tx', names: ['송신기', '조종판', '안테나', '전원', '통신탑'], special: 'tower', clue: true,
+          text: '송신기의 전원 램프가 꺼져 있다. 통제실에서 섬의 전력을 복구해야 작동한다.' }
+      ]
+    }
+  ];
+
+  var ROOM_BY_ID = {};
+  ROOMS.forEach(function (r) { ROOM_BY_ID[r.id] = r; });
+
+  var MAP_TEMPLATE = [
+    '      {18}',
+    '       |',
+    '{08}--{09}--{12}',
+    ' |     |     |',
+    '{06}--{03}--{13}  {05}',
+    ' |     |     |     |',
+    '{07}--{04}--{14}  {15}',
+    ' |     |     |     |',
+    '{11}--{02}--{16}--{10}',
+    '       |     |',
+    '      {01}--{17}'
+  ];
+
+  var DIR_LABEL = { N: '북', S: '남', E: '동', W: '서', U: '위', D: '아래' };
+
+  var ENDINGS = {
+    heli: {
+      badge: 'TRUE ENDING', title: '헬기 탈출', sub: '진엔딩',
+      story: '헬기 착륙장 하늘에서 로터 소리가 울려 퍼진다. 구조 헬기가 천천히 내려앉는다.\n당신은 DNA 샘플을 안고 기체에 몸을 실었다.\n헬기가 섬을 벗어나는 순간, 아래 숲에서 거대한 포효가 들려왔다.\n"누블라 제7연구소 — 폐쇄 완료."'
+    },
+    boat: {
+      badge: 'SURVIVAL ENDING', title: '선착장 탈출', sub: '생존 엔딩',
+      story: '보트 열쇠를 돌리자 모터가 낮게 굉음을 낸다. 밧줄을 풀고 안개 속으로 나아간다.\n뒤돌아보니 전기 울타리가 없는 섬이 안개에 잠겨 사라지고 있었다.\n당신은 간신히 살아남았다 — 하지만 DNA 샘플과 연구 기록은 섬에 남았다.'
+    },
+    bad: {
+      badge: 'BAD ENDING', title: '조난', sub: '배드 엔딩',
+      story: '시야가 뒤집히고 무릎이 꺾인다. 흙냄새와 비린내가 뒤섞인다.\n발톱 소리가 점점 멀어지고… 모든 것이 조용해졌다.\n누블라 제7연구소가 다시 침묵에 잠긴다.'
+    }
+  };
+
+  /* ══════════════════════════════════════════════════════════════
+     런타임 상태
+     ══════════════════════════════════════════════════════════════ */
+  var state = null;
+  var gameActive = false;
+  var pendingLoad = null;
+  var playCounted = false;
+  var prefs = { theme: 'crt', sfx: true };
+  var resetPending = false;
+  var newConfirmPending = false;
+  var newConfirmTimer = null;
+  var history = [];
+  var histIdx = -1;
+
+  var termEl = document.getElementById('term');
+  var chipsEl = document.getElementById('chips');
+  var inputEl = document.getElementById('cmdInput');
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function rand(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+
+  /* ══════════════════════════════════════════════════════════════
+     상태 생성 · 검증 · 파생 스탯
+     ══════════════════════════════════════════════════════════════ */
+  function initFloor() {
+    var fl = {};
+    ROOMS.forEach(function (r) {
+      if (r.items && r.items.length) {
+        fl[r.id] = r.items.map(function (nm, i) { return { uid: 'r' + r.id + '-' + i, name: nm }; });
+      }
+    });
+    return fl;
+  }
+
+  function newState() {
+    return {
+      v: 2,
+      room: 1,
+      lv: 1, exp: 0, nextExp: 80, statPoints: 0,
+      stats: { str: 0, vit: 0, agi: 0 },
+      hp: 100, maxHp: 100,
+      stamina: 50, maxStamina: 50,
+      score: 0,
+      turns: 0,
+      credits: 0,
+      kits: 0,
+      chips: 0,
+      loot: [],
+      enh: {},
+      armor: null,
+      inv: [],
+      weapon: 'fists',
+      shells: 0,
+      taser: 0,
+      baton: 0,
+      battery: 0,
+      flashlightOn: false,
+      poisoned: 0,
+      power: false,
+      generator: false,
+      signal: false,
+      armoryOpen: false,
+      trexGone: false,
+      gotDna: false,
+      visited: {},
+      clues: {},
+      scored: {},
+      floor: initFloor(),
+      defeated: {},
+      avoided: {},
+      enc: null,
+      ended: null,
+      endedAt: 0,
+      lastEnding: null
+    };
+  }
+
+  function validateState(s) {
+    if (!s || typeof s !== 'object') return false;
+    if (typeof s.room !== 'number' || s.room < 1 || s.room > 18) return false;
+    if (typeof s.hp !== 'number' || typeof s.score !== 'number') return false;
+    if (!Array.isArray(s.inv)) return false;
+    return true;
+  }
+
+  function recalcDerived() {
+    var lv = state.lv || 1;
+    var st = state.stats || { str: 0, vit: 0, agi: 0 };
+    state.maxHp = 100 + (lv - 1) * 10 + (st.vit || 0) * 12;
+    state.maxStamina = 50 + (lv - 1) * 5 + (st.agi || 0) * 5;
+    if (state.hp > state.maxHp) state.hp = state.maxHp;
+    if (state.stamina > state.maxStamina) state.stamina = state.maxStamina;
+    if (state.stamina < 0) state.stamina = 0;
+  }
+
+  function normalizeState(s) {
+    var base = newState();
+    var out = {};
+    Object.keys(base).forEach(function (k) {
+      out[k] = (s && Object.prototype.hasOwnProperty.call(s, k) && s[k] !== undefined) ? s[k] : base[k];
+    });
+    if (!out.floor || typeof out.floor !== 'object') out.floor = initFloor();
+    if (!out.visited || typeof out.visited !== 'object') out.visited = {};
+    if (!out.clues || typeof out.clues !== 'object') out.clues = {};
+    if (!out.scored || typeof out.scored !== 'object') out.scored = {};
+    if (!out.defeated || typeof out.defeated !== 'object') out.defeated = {};
+    if (!out.avoided || typeof out.avoided !== 'object') out.avoided = {};
+    if (!out.enh || typeof out.enh !== 'object') out.enh = {};
+    if (!out.stats || typeof out.stats !== 'object') out.stats = { str: 0, vit: 0, agi: 0 };
+    out.stats.str = Math.max(0, Math.floor(out.stats.str || 0));
+    out.stats.vit = Math.max(0, Math.floor(out.stats.vit || 0));
+    out.stats.agi = Math.max(0, Math.floor(out.stats.agi || 0));
+    if (!Array.isArray(out.loot)) out.loot = [];
+    if (!Array.isArray(out.inv)) out.inv = [];
+    out.lv = Math.max(1, Math.floor(out.lv || 1));
+    out.exp = Math.max(0, Math.floor(out.exp || 0));
+    out.nextExp = Math.max(1, Math.floor(out.nextExp || (80 + (out.lv - 1) * 60)));
+    out.statPoints = Math.max(0, Math.floor(out.statPoints || 0));
+    out.credits = Math.max(0, Math.floor(out.credits || 0));
+    out.kits = Math.max(0, Math.floor(out.kits || 0));
+    out.chips = Math.max(0, Math.floor(out.chips || 0));
+    out.turns = Math.max(0, Math.floor(out.turns || 0));
+    out.score = Math.max(0, Math.floor(out.score));
+    out.hp = Math.max(0, Math.floor(out.hp));
+    var savedHp = out.hp;
+    state = out;
+    recalcDerived();
+    out.hp = Math.min(savedHp, out.maxHp);
+    state = null;
+    return out;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     성장 · 스탯 · 강화 계산
+     ══════════════════════════════════════════════════════════════ */
+  function atkBonus() {
+    return (state.lv - 1) + (state.stats.str || 0) * 2;
+  }
+  function enhLv(name) { return (state.enh && state.enh[name]) ? state.enh[name] : 0; }
+  function enhTotal() {
+    var t = 0;
+    if (state.enh) Object.keys(state.enh).forEach(function (k) { t += state.enh[k] || 0; });
+    return t;
+  }
+  function armorDef() {
+    if (!state.armor || !hasItem(state.armor)) return 0;
+    return 6 + enhLv(state.armor) * 2;
+  }
+  function defTotal() {
+    return Math.max(0, (state.lv - 1) + armorDef());
+  }
+  function dodgeChance() {
+    return Math.min(0.40, 0.05 + (state.stats.agi || 0) * 0.04);
+  }
+  function gainExp(n) {
+    if (!(n > 0) || !state) return;
+    state.exp += Math.round(n);
+    var guard = 0;
+    while (state.exp >= state.nextExp && guard < 20) {
+      state.exp -= state.nextExp;
+      levelUp();
+      guard++;
+    }
+  }
+  function levelUp() {
+    state.lv++;
+    state.nextExp = 80 + (state.lv - 1) * 60;
+    state.statPoints += 2;
+    recalcDerived();
+    state.hp = state.maxHp;
+    state.stamina = state.maxStamina;
+    sfx('heal');
+    logLine('★ LEVEL UP! Lv.' + state.lv + ' — 최대 HP +10 · 공격 +1 · 방어 +1 · 스태미나 +5 · 스탯 포인트 +2 ★', 'good');
+    logLine('스탯 포인트를 쓰려면 `분배 힘` / `분배 체력` / `분배 민첩` (남은 ' + state.statPoints + 'p)', 'hint');
+  }
+  function addCredits(n) {
+    if (!(n > 0)) return;
+    state.credits = Math.max(0, Math.floor(state.credits + n));
+  }
+  function addLoot(name, count) {
+    if (!LOOT[name]) return;
+    for (var i = 0; i < (count || 1); i++) state.loot.push(name);
+  }
+  function hasEnhanceable() {
+    if (state.armor && hasItem(state.armor)) return true;
+    for (var i = 0; i < ENH_ITEMS.length; i++) if (hasItem(ENH_ITEMS[i])) return true;
+    return false;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     환경설정 (테마 · 소리)
+     ══════════════════════════════════════════════════════════════ */
+  function loadPrefs() {
+    var p = { theme: 'crt', sfx: true };
+    try {
+      var raw = rawGet(K_PREFS);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && (o.theme === 'crt' || o.theme === 'amber' || o.theme === 'sea')) p.theme = o.theme;
+        if (o && typeof o.sfx === 'boolean') p.sfx = o.sfx;
+      }
+    } catch (e) {}
+    return p;
+  }
+  function savePrefs() {
+    rawSet(K_PREFS, JSON.stringify({ theme: prefs.theme, sfx: prefs.sfx }));
+  }
+  function applyTheme() {
+    var t = prefs.theme === 'amber' ? 'amber' : (prefs.theme === 'sea' ? 'sea' : 'crt');
+    document.documentElement.setAttribute('data-theme', t);
+    var names = { crt: 'CRT', amber: '호박', sea: '바다' };
+    var btn = document.getElementById('btnTheme');
+    if (btn) btn.textContent = '테마 ' + names[t];
+    ['themeCrt', 'themeAmber', 'themeSea'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.setAttribute('aria-pressed', b.getAttribute('data-theme') === t ? 'true' : 'false');
+    });
+  }
+  function applySfxLabel() {
+    var btn = document.getElementById('btnSfx');
+    if (btn) btn.textContent = prefs.sfx ? '소리 ON' : '소리 OFF';
+  }
+  function setTheme(t) {
+    prefs.theme = t;
+    applyTheme();
+    savePrefs();
+  }
+  function toggleSfx() {
+    prefs.sfx = !prefs.sfx;
+    applySfxLabel();
+    savePrefs();
+    if (prefs.sfx) sfx('click');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     터미널 출력
+     ══════════════════════════════════════════════════════════════ */
+  function appendEl(el) {
+    termEl.appendChild(el);
+    while (termEl.children.length > 260) termEl.removeChild(termEl.firstChild);
+    termEl.scrollTop = termEl.scrollHeight + 9999;
+  }
+  function logLine(text, cls) {
+    var d = document.createElement('div');
+    d.className = 'ln' + (cls ? ' ' + cls : '');
+    d.textContent = text;
+    appendEl(d);
+    return d;
+  }
+  function clearLog() {
+    termEl.innerHTML = '';
+  }
+
+  function exitLabel(r) {
+    var order = ['N', 'E', 'S', 'W', 'U', 'D'];
+    var out = [];
+    order.forEach(function (k) { if (r.exits[k]) out.push(DIR_LABEL[k]); });
+    return out.join(' ');
+  }
+  function exitCmds(r) {
+    var order = ['N', 'E', 'S', 'W', 'U', 'D'];
+    var out = [];
+    order.forEach(function (k) { if (r.exits[k]) out.push(k); });
+    return out;
+  }
+
+  function roomDesc(r) {
+    if (r.id === 13) {
+      var extra = state.power
+        ? '울타리에서 푸른 불꽃이 튀며 윙윙거린다. 전류가 흐르는 철망 앞에서 랩터들이 접근하지 못한다.'
+        : '전류가 끊긴 철망이 축 늘어져 있다. 그 너머에서 긴 발톱이 철망을 긁는 소리가 들린다…';
+      return r.desc.concat([extra]);
+    }
+    return r.desc;
+  }
+
+  function canSee(r) {
+    if (!r.dark) return true;
+    if (r.dark === 'flashlight') return !!state.flashlightOn;
+    return !!state.power || !!state.flashlightOn;
+  }
+
+  function floorOf(roomId) {
+    return (state.floor && state.floor[roomId]) ? state.floor[roomId] : [];
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     인벤토리 · 무기 · 방어구
+     ══════════════════════════════════════════════════════════════ */
+  function addScore(n) {
+    state.score = Math.max(0, Math.floor(state.score + Math.round(n)));
+  }
+  function hasItem(name) { return state.inv.indexOf(name) >= 0; }
+  function removeItem(name) {
+    var i = state.inv.indexOf(name);
+    if (i >= 0) { state.inv.splice(i, 1); return true; }
+    return false;
+  }
+  function addItem(name) {
+    var it = ITEMS[name];
+    if (!it) return;
+    if (it.kind === 'ammo') { state.shells += 2; return; }
+    if (it.kind === 'kit') { state.kits += 1; return; }
+    if (it.kind === 'chip') { state.chips += 1; return; }
+    if (it.kind === 'loot') { addLoot(name, 1); return; }
+    state.inv.push(name);
+    if (name === '손전등') { state.battery = Math.max(state.battery, 10); }
+    if (name === '샷건') {
+      if (state.shells < 1) state.shells = 1;
+      if (state.weapon === 'fists') state.weapon = 'shotgun';
+    }
+    if (name === '테이저') { state.taser = 4; }
+    if (name === '전기 충격봉') { state.baton = 8; }
+    if (name === 'DNA 샘플') { state.gotDna = true; }
+    if (name === '케블라 조끼' && !state.armor) state.armor = name;
+  }
+  function weaponItem() {
+    if (state.weapon === 'shotgun' && hasItem('샷건')) return '샷건';
+    if (state.weapon === 'tactical' && hasItem('전술 엽총')) return '전술 엽총';
+    if (state.weapon === 'taser' && hasItem('테이저')) return '테이저';
+    if (state.weapon === 'baton' && hasItem('전기 충격봉')) return '전기 충격봉';
+    return null;
+  }
+  function enhTag(name) {
+    var l = enhLv(name);
+    return l > 0 ? ' [+' + l + ']' : '';
+  }
+  function weaponLabel() {
+    var it = weaponItem();
+    if (!it) return '맨손';
+    if (it === '샷건') return '샷건' + enhTag(it) + ' (탄약 ' + state.shells + '발)';
+    if (it === '전술 엽총') return '전술 엽총' + enhTag(it) + ' (탄약 ' + state.shells + '발)';
+    if (it === '테이저') return '테이저' + enhTag(it) + ' (충전 ' + state.taser + '회)';
+    return '전기 충격봉' + enhTag(it) + ' (충전 ' + state.baton + '회)';
+  }
+  function armorLabel() {
+    if (!state.armor || !hasItem(state.armor)) return '없음';
+    return state.armor + enhTag(state.armor) + ' (방어 +' + armorDef() + ')';
+  }
+
+  function resolveItemName(t) {
+    if (!t) return '';
+    var aliases = {
+      '약': '구급약', '구급': '구급약', '붕대': '구급약',
+      '메디킷': '고급 메디킷', '고급메디킷': '고급 메디킷',
+      '라이트': '손전등', '불': '손전등', '랜턴': '손전등',
+      '배터리': '예비 배터리',
+      '총': '샷건', '엽총': '전술 엽총', '전술엽총': '전술 엽총',
+      '충격봉': '전기 충격봉', '전기봉': '전기 충격봉', '배튼': '전기 충격봉',
+      '전기충격기': '테이저', '충격기': '테이저',
+      '조끼': '케블라 조끼', '케블라': '케블라 조끼', '방어구': '케블라 조끼',
+      '연료': '연료통', '기름': '연료통',
+      '카드': '보안 카드', '열쇠': '보트 열쇠', 'boat': '보트 열쇠',
+      'dna': 'DNA 샘플', '샘플': 'DNA 샘플',
+      '키트': '강화 키트', '칩': '보호 칩'
+    };
+    var low = t.toLowerCase();
+    if (ITEMS[t]) return t;
+    if (aliases[t]) return aliases[t];
+    if (aliases[low]) return aliases[low];
+    var names = Object.keys(ITEMS);
+    for (var i = 0; i < names.length; i++) {
+      if (names[i].toLowerCase() === low) return names[i];
+    }
+    for (var j = 0; j < names.length; j++) {
+      if (names[j].toLowerCase().indexOf(low) >= 0 || low.indexOf(names[j].toLowerCase()) >= 0) return names[j];
+    }
+    return '';
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     맵 렌더
+     ══════════════════════════════════════════════════════════════ */
+  function mapInnerHtml() {
+    return MAP_TEMPLATE.map(function (ln) {
+      return ln.replace(/\{(\d\d)\}/g, function (m, num) {
+        var id = parseInt(num, 10);
+        var cls = id === state.room ? 'mc' : (state.visited[id] ? 'mv' : 'mu');
+        return '<span class="' + cls + '">[' + num + ']</span>';
+      });
+    }).join('\n');
+  }
+  function mapPlainText() {
+    return MAP_TEMPLATE.map(function (ln) {
+      return ln.replace(/\{(\d\d)\}/g, '[$1]');
+    }).join('\n');
+  }
+
+  function cmdMap() {
+    var pre = document.createElement('pre');
+    pre.className = 'map';
+    pre.innerHTML = mapInnerHtml();
+    appendEl(pre);
+    var cur = ROOM_BY_ID[state.room];
+    logLine('현재 위치: [' + pad2(cur.id) + '] ' + cur.name + ' — 반전 칸=현재, 밝은 칸=방문, 흐린 칸=미탐험', 'dim');
+    var vis = [];
+    ROOMS.forEach(function (r) { if (state.visited[r.id]) vis.push(pad2(r.id) + ' ' + r.name); });
+    logLine('탐험 ' + vis.length + '/18: ' + vis.join(' · '), 'dim');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     방 묘사 · 입장
+     ══════════════════════════════════════════════════════════════ */
+  function describeRoom(r) {
+    logLine('── [' + pad2(r.id) + '] ' + r.name + ' ──', 'room');
+    var see = canSee(r);
+    if (!see) {
+      logLine('어둠이 앞을 가로막는다. 아무것도 보이지 않는다.', 'dim');
+      if (r.dark === 'flashlight') logLine('손전등을 켜야 안을 살필 수 있다. (`켜기 손전등`)', 'hint');
+      else logLine('손전등을 켜거나 전력을 복구하면 안이 보일 것이다.', 'hint');
+    } else {
+      roomDesc(r).forEach(function (line) { logLine(line, 'desc'); });
+      var fl = floorOf(r.id);
+      if (fl.length) {
+        var seen = {};
+        var names = [];
+        fl.forEach(function (it) { if (!seen[it.name]) { seen[it.name] = true; names.push(it.name); } });
+        logLine('[바닥] ' + names.join(', '), 'item');
+      }
+      if (r.id === 9) logLine('[보이는 생물] 브라키오사우루스 (온순) · 스테고사우루스 (온순 — 자극 금지)', 'dino');
+      if (r.inspect && r.inspect.length) {
+        var probe = [];
+        r.inspect.forEach(function (e) { probe.push(e.names[0]); });
+        logLine('[살펴볼 것] ' + probe.join(' / '), 'hint');
+      }
+    }
+    logLine('[출구: ' + exitLabel(r) + ']', 'exit');
+  }
+
+  function enterRoom(id, opts) {
+    opts = opts || {};
+    state.room = id;
+    var r = ROOM_BY_ID[id];
+    var first = !state.visited[id];
+    if (first) {
+      state.visited[id] = true;
+      addScore(30);
+      gainExp(10);
+    }
+    if (opts.announce !== false) {
+      describeRoom(r);
+      if (first) logLine('새 구역 발견! +30 · EXP +10', 'good');
+    }
+    maybeSpawn(id);
+    if (id === 1 && state.power && state.signal && hasItem('DNA 샘플') && !state.ended) {
+      finishEnding('heli');
+    }
+  }
+
+  function maybeSpawn(id) {
+    if (state.enc || state.ended) return;
+    var spec = null;
+    if (id === 8 && !state.defeated.compy) spec = { key: 'compy', id: 'compy' };
+    else if (id === 10 && !state.defeated.dilo) spec = { key: 'dilo', id: 'dilo' };
+    else if (id === 13 && !state.power && !state.defeated.fenceRaptor) spec = { key: 'raptor', id: 'fenceRaptor' };
+    else if (id === 14 && !state.defeated.penRaptor) spec = { key: 'raptor', id: 'penRaptor' };
+    else if (id === 15 && !state.defeated.trex && !state.trexGone) spec = { key: 'trex', id: 'trex' };
+    if (!spec) return;
+    var d = DINOS[spec.key];
+    state.enc = { key: spec.key, id: spec.id, hp: d.hp, maxHp: d.hp, stun: 0 };
+    if (spec.key === 'trex') {
+      sfx('roar');
+      logLine('쿵. 쿵. 쿵— 땅이 크게 울리고 나뭇가지가 부러진다.', 'alert');
+      logLine('거대한 아성체 티라노사우루스 렉스가 숲을 가르고 모습을 드러냈다!', 'alert');
+      logLine('움직이지 마… 시선은 움직임에 반응한다! (`숨기`)', 'warn');
+    } else {
+      if (spec.key === 'raptor') sfx('roar');
+      logLine(d.intro, 'alert');
+    }
+    logLine('[보이는 생물] ' + d.name + ' (HP ' + d.hp + '/' + d.hp + ')', 'dino');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     특수 조사 · 상호작용
+     ══════════════════════════════════════════════════════════════ */
+  function onClueFound(r, e) {
+    var key = r.id + ':' + e.id;
+    if (state.clues[key]) return false;
+    state.clues[key] = true;
+    addScore(40);
+    gainExp(8);
+    var extra = '';
+    if (e.cr) { addCredits(e.cr); extra += ' · 숨겨진 캐시 +' + e.cr + ' CR'; }
+    if (e.loot) {
+      addLoot(e.loot, 1);
+      extra += ' · ' + e.loot + ' 획득(판매 ' + LOOT[e.loot].sell + ' CR)';
+    }
+    logLine('단서 확보! +40 · EXP +8' + extra, 'good');
+    return true;
+  }
+
+  function restorePower() {
+    state.power = true;
+    addScore(250);
+    gainExp(40);
+    sfx('power');
+    logLine('레버를 힘껏 당겼다. 굉음과 함께 통제실의 모니터 수십 대가 한꺼번에 켜진다!', 'good');
+    logLine('섬 전체에 전력이 들어왔다. 정전 구역에 불이 켜지고, 전기 울타리가 윙윙거리며 랩터를 차단한다. (+250 · EXP +40)', 'good');
+  }
+
+  function startGenerator() {
+    state.generator = true;
+    removeItem('연료통');
+    addScore(40);
+    gainExp(20);
+    sfx('power');
+    logLine('연료통을 탱크에 붓고 시동 스위치를 돌렸다. 발전기가 굉음과 함께 돌기 시작한다!', 'good');
+    logLine('벽면 계기판의 바늘이 올라간다. 이제 중앙 통제실의 주 전력 레버를 당길 수 있다. (+40 · EXP +20)', 'good');
+  }
+
+  function sendSignal() {
+    state.signal = true;
+    addScore(40);
+    gainExp(30);
+    sfx('power');
+    logLine('조종판의 스위치를 올렸다. 삐— 삐— 삐—', 'good');
+    logLine('송신기가 하늘을 향해 구조 신호를 쏘아 올린다! "헬기 착륙장으로. 서둘러라." (+40 · EXP +30)', 'good');
+  }
+
+  function specialInspect(e, r) {
+    if (e.special === 'control') {
+      if (!state.generator) {
+        logLine(e.text, 'desc');
+        onClueFound(r, e);
+      } else if (!state.power) {
+        restorePower();
+      } else {
+        logLine('콘솔은 초록불을 쏘며 안정적으로 돌고 있다. 주 전력은 이미 복구되었다.', 'desc');
+      }
+      return;
+    }
+    if (e.special === 'aux') {
+      if (state.generator) { logLine('발전기는 굉음을 내며 힘차게 돌고 있다.', 'desc'); return; }
+      if (hasItem('연료통')) { startGenerator(); return; }
+      logLine(e.text, 'desc');
+      onClueFound(r, e);
+      return;
+    }
+    if (e.special === 'fence') {
+      if (state.power) logLine('울타리에 푸른 불꽃이 튀며 윙윙거린다. 랩터들이 전류에 놀라 다가오지 못한다.', 'desc');
+      else logLine('울타리에는 전류가 흐르지 않는다. 철망 너머에서 발톱이 긁히는 소리가 들린다… 전력을 복구하면 랩터를 막을 수 있을 것이다.', 'alert');
+      onClueFound(r, e);
+      return;
+    }
+    if (e.special === 'armory') {
+      if (state.armoryOpen) { logLine('이미 열린 캐비닛이다. 남은 건 먼지뿐.', 'desc'); return; }
+      if (!hasItem('보안 카드')) {
+        logLine(e.text, 'desc');
+        onClueFound(r, e);
+        return;
+      }
+      state.armoryOpen = true;
+      sfx('beep');
+      logLine('보안 카드를 리더기에 대자 철제 캐비닛이 덜컥 열린다.', 'good');
+      addItem('테이저');
+      state.shells += 4;
+      addItem('강화 키트');
+      addCredits(25);
+      gainExp(15);
+      logLine('안에서 테이저(4회 충전), 산탄 4발, 강화 키트 1개, 비상 크레딧 25 CR을 챙겼다.', 'item');
+      if (!state.scored['cab-0']) { state.scored['cab-0'] = true; addScore(40); }
+      if (!state.scored['cab-1']) { state.scored['cab-1'] = true; addScore(40); }
+      if (!state.scored['cab-2']) { state.scored['cab-2'] = true; addScore(40); }
+      logLine('장비 획득! +120 · EXP +15', 'good');
+      return;
+    }
+    if (e.special === 'dock') {
+      if (hasItem('보트 열쇠')) {
+        logLine('시동 장치에 보트 열쇠를 꽂았다. `출항`을 입력하면 모터보트로 섬을 빠져나갈 수 있다.', 'good');
+      } else {
+        logLine('시동 장치가 비어 있다. 보트 열쇠가 있어야 배를 띄울 수 있다.', 'desc');
+        onClueFound(r, e);
+      }
+      return;
+    }
+    if (e.special === 'tower') {
+      if (!state.power) {
+        logLine(e.text, 'desc');
+        onClueFound(r, e);
+      } else if (!state.signal) {
+        sendSignal();
+      } else {
+        logLine('송신기는 계속해서 구조 신호를 보내고 있다.', 'desc');
+      }
+      return;
+    }
+  }
+
+  function findInspect(r, target) {
+    if (!r.inspect) return null;
+    var low = target.toLowerCase();
+    for (var i = 0; i < r.inspect.length; i++) {
+      var e = r.inspect[i];
+      for (var j = 0; j < e.names.length; j++) {
+        var nm = e.names[j].toLowerCase();
+        if (low === nm || low.indexOf(nm) >= 0 || nm.indexOf(low) >= 0) return e;
+      }
+    }
+    return null;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     전투 · 턴 처리
+     ══════════════════════════════════════════════════════════════ */
+  function tickPoison() {
+    if (state.ended || state.poisoned <= 0) return;
+    state.hp = Math.max(0, state.hp - 3);
+    state.poisoned--;
+    logLine('독이 핏줄을 타고 퍼진다… (-3 HP)', 'alert');
+    if (state.hp <= 0) finishEnding('bad');
+  }
+
+  function enemyPhase() {
+    if (state.ended || !state.enc) return;
+    var e = state.enc;
+    var d = DINOS[e.key];
+    if (e.stun > 0) {
+      e.stun--;
+      logLine(d.name + '은(는) 전류에 몸이 굳어 한 턴 꼼짝하지 못한다.', 'good');
+      return;
+    }
+    if (state.stamina >= 5 && Math.random() < dodgeChance()) {
+      state.stamina -= 5;
+      logLine('민첩하게 몸을 비켜 ' + d.name + '의 공격을 피했다! (스태미나 -5)', 'good');
+      return;
+    }
+    var raw = rand(d.min, d.max);
+    if (d.fast && Math.random() < 0.35) {
+      raw += Math.max(1, Math.floor(raw * 0.5));
+      logLine(d.name + '의 연속 공격!', 'alert');
+    }
+    var taken = Math.max(1, raw - defTotal());
+    logLine(d.hit, 'alert');
+    state.hp = Math.max(0, state.hp - taken);
+    sfx('hit');
+    logLine('→ ' + d.name + '의 공격! ' + taken + ' 피해.' + (defTotal() > 0 ? ' (방어 -' + Math.min(defTotal(), raw - taken) + ')' : '') + ' (HP ' + state.hp + '/' + state.maxHp + ')', 'alert');
+    if (d.poison && state.hp > 0) {
+      state.poisoned = 3;
+      logLine('독이 몸에 퍼졌다! 3턴 동안 매 턴 3 피해. (`사용 구급약`)', 'warn');
+    }
+    if (state.hp <= 0) finishEnding('bad');
+  }
+
+  function worldActionDone(opts) {
+    opts = opts || {};
+    if (state.ended) { updateAll(); return; }
+    state.turns++;
+    if (!opts.noEnemy && state.enc && state.enc.hp > 0) enemyPhase();
+    if (!state.ended) tickPoison();
+    if (!state.ended) {
+      state.stamina = Math.min(state.maxStamina, state.stamina + 2);
+      autosave();
+    }
+    updateAll();
+  }
+
+  function awardAvoid(id) {
+    if (!state.avoided[id]) {
+      state.avoided[id] = true;
+      addScore(80);
+      gainExp(15);
+      logLine('위기를 벗어났다! +80 · EXP +15', 'good');
+    }
+  }
+
+  function killEnc() {
+    var e = state.enc;
+    var d = DINOS[e.key];
+    state.defeated[e.id] = true;
+    if (e.key === 'trex') state.trexGone = true;
+    state.enc = null;
+    addScore(d.score);
+    gainExp(d.exp);
+    addCredits(d.cr);
+    if (d.loot) d.loot.forEach(function (n) { addLoot(n, 1); });
+    sfx('beep');
+    logLine(d.name + '이(가) 힘없이 쓰러졌다! (+' + d.score + '점 · EXP +' + d.exp + ' · CR +' + d.cr + ')', 'good');
+    if (d.loot && d.loot.length) {
+      var lt = d.loot.map(function (n) { return n + '(판매 ' + LOOT[n].sell + ' CR)'; }).join(', ');
+      logLine('전리품: ' + lt + ' — 상점에서 `판매`로 처분하자.', 'item');
+    }
+  }
+
+  function cmdAttack(target) {
+    var r = ROOM_BY_ID[state.room];
+    if (!state.enc) {
+      if (r.id === 9 && target && (target.indexOf('스테고') >= 0 || target.indexOf('가시') >= 0)) {
+        var sraw = rand(8, 12);
+        var staken = Math.max(1, sraw - defTotal());
+        state.hp = Math.max(0, state.hp - staken);
+        sfx('hit');
+        logLine('스테고사우루스를 자극했다! 꼬리 가시가 번쩍이며 후려친다!', 'alert');
+        logLine('→ 스테고사우루스의 반격! ' + staken + ' 피해. (HP ' + state.hp + '/' + state.maxHp + ') — 자극하지 않으면 온순하다.', 'alert');
+        if (state.hp <= 0) { finishEnding('bad'); updateAll(); return true; }
+        worldActionDone({ noEnemy: true });
+        return true;
+      }
+      if (r.id === 9 && (!target || target.indexOf('브라키오') >= 0)) {
+        logLine('브라키오사우루스는 온순하다. 차마 때릴 수 없다.', 'desc');
+      } else {
+        logLine('지금은 공격할 대상이 없다.', 'dim');
+      }
+      return false;
+    }
+    var e = state.enc;
+    var d = DINOS[e.key];
+    if (target) {
+      var shortKey = { compy: ['콤프', '콤프소'], dilo: ['딜로'], raptor: ['랩터', '벨로시'], trex: ['티라노', '렉스'] }[e.key] || [];
+      var ok = (target.indexOf(d.name.replace(' 무리', '')) >= 0) || (d.name.indexOf(target) >= 0) || target === '녀석' || target === '공룡' || target === '적';
+      for (var si = 0; si < shortKey.length; si++) if (target.indexOf(shortKey[si]) >= 0) ok = true;
+      if (!ok) {
+        logLine('그 대상은 여기 없다. 지금 상대는 ' + d.name + '이다.', 'dim');
+        return false;
+      }
+    }
+    var wkey = 'fists';
+    var missAmmo = '';
+    if (state.weapon === 'shotgun' && hasItem('샷건')) {
+      if (state.shells > 0) wkey = 'shotgun'; else missAmmo = '샷건 탄약이 다 떨어졌다! 맨손으로 맞선다.';
+    } else if (state.weapon === 'tactical' && hasItem('전술 엽총')) {
+      if (state.shells > 0) wkey = 'tactical'; else missAmmo = '전술 엽총 탄약이 다 떨어졌다! 맨손으로 맞선다.';
+    } else if (state.weapon === 'taser' && hasItem('테이저')) {
+      if (state.taser > 0) wkey = 'taser'; else missAmmo = '테이저 충전이 다 됐다! 맨손으로 맞선다.';
+    } else if (state.weapon === 'baton' && hasItem('전기 충격봉')) {
+      if (state.baton > 0) wkey = 'baton'; else missAmmo = '전기 충격봉 충전이 다 됐다! 맨손으로 맞선다.';
+    }
+    var w = WEAPONS[wkey];
+    var enh = w.item ? enhLv(w.item) : 0;
+    var dmg = rand(w.min, w.max) + enh * ENH_BONUS + atkBonus();
+    var msg = '';
+    sfx('click');
+    if (missAmmo) logLine(missAmmo, 'warn');
+    if (wkey === 'shotgun' || wkey === 'tactical') {
+      state.shells--;
+      msg = w.name + (enh ? ' [+' + enh + ']' : '') + '을 발사했다!';
+      if (state.shells === 0) msg += ' (탄약 소진)';
+    } else if (wkey === 'taser' || wkey === 'baton') {
+      if (wkey === 'taser') state.taser--; else state.baton--;
+      msg = w.name + (enh ? ' [+' + enh + ']' : '') + '을 찌르듯 내질렀다! 전류가 녀석의 몸을 뒤흔든다.';
+    } else {
+      msg = '맨손으로 후려쳤다.' + (atkBonus() > 0 ? ' (공격 +' + atkBonus() + ')' : '');
+    }
+    if (w.stun > 0) e.stun = 1;
+    logLine(msg, 'you');
+    e.hp = Math.max(0, e.hp - dmg);
+    logLine('→ ' + d.name + '에게 ' + dmg + ' 피해! (남은 HP ' + e.hp + '/' + e.maxHp + ')', 'good');
+    if (e.hp <= 0) killEnc();
+    worldActionDone();
+    return true;
+  }
+
+  function cmdFlee() {
+    if (!state.enc) { logLine('도망칠 상대가 없다.', 'dim'); return false; }
+    var e = state.enc;
+    var d = DINOS[e.key];
+    var r = ROOM_BY_ID[state.room];
+    var chance = Math.min(0.95, d.flee + (state.stats.agi || 0) * 0.03);
+    if (Math.random() < chance) {
+      var dests = [];
+      Object.keys(r.exits).forEach(function (k) { dests.push(r.exits[k]); });
+      var dest = dests[Math.floor(Math.random() * dests.length)];
+      logLine('간신히 녀석의 시야를 벗어나 달아났다!', 'good');
+      if (d.door) logLine('뒤에서 랩터가 문손잡이를 발톱으로 눌러 철문을 여는 소리가 들린다…', 'hint');
+      awardAvoid(e.id);
+      state.enc = null;
+      state.turns++;
+      enterRoom(dest, { announce: true });
+      if (!state.ended) tickPoison();
+      if (!state.ended) {
+        state.stamina = Math.min(state.maxStamina, state.stamina + 2);
+        autosave();
+      }
+      updateAll();
+      return true;
+    }
+    logLine('도망에 실패했다! 녀석이 순식간에 거리를 좁힌다!', 'alert');
+    worldActionDone();
+    return true;
+  }
+
+  function cmdHide() {
+    if (!state.enc) { logLine('지금은 숨을 필요가 없다.', 'dim'); return false; }
+    var e = state.enc;
+    if (e.key === 'trex') {
+      logLine('숨을 죽이고 바위 그늘에 몸을 낮춘다…', 'you');
+      logLine('움직이지 마… 시선은 움직임에 반응한다!', 'warn');
+      logLine('티라노는 이쪽을 잠시 노려보다가, 무관심하게 고개를 돌려 숲으로 사라졌다.', 'good');
+      state.trexGone = true;
+      state.enc = null;
+      awardAvoid('trex');
+      worldActionDone({ noEnemy: true });
+      return true;
+    }
+    logLine('숨을 곳이 마땅치 않다. 녀석이 금세 이쪽을 찾아낸다!', 'alert');
+    worldActionDone();
+    return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     명령 처리 — 이동 · 탐색 · 아이템
+     ══════════════════════════════════════════════════════════════ */
+  function drainBatteryOnMove() {
+    if (!state.flashlightOn) return;
+    state.battery = Math.max(0, state.battery - 1);
+    if (state.battery <= 0) {
+      state.flashlightOn = false;
+      logLine('손전등 불빛이 깜빡이다 꺼졌다. 배터리가 다 됐다. (`사용 예비 배터리`)', 'warn');
+    }
+  }
+
+  function cmdMove(dirKey) {
+    var r = ROOM_BY_ID[state.room];
+    if (state.enc && state.enc.hp > 0) {
+      logLine('녀석이 앞을 막고 있다! `도망`이나 `숨기`, `공격`으로 맞서자.', 'warn');
+      return false;
+    }
+    var dest = r.exits[dirKey];
+    if (!dest) {
+      logLine('그쪽으로는 길이 없다. [출구: ' + exitLabel(r) + ']', 'dim');
+      return false;
+    }
+    drainBatteryOnMove();
+    enterRoom(dest);
+    if (!state.ended) worldActionDone({ noEnemy: true });
+    return true;
+  }
+
+  function cmdLook() {
+    var r = ROOM_BY_ID[state.room];
+    describeRoom(r);
+    if (state.enc) logLine('[교전 중] ' + DINOS[state.enc.key].name + ' HP ' + state.enc.hp + '/' + state.enc.maxHp, 'dino');
+    return false;
+  }
+
+  function cmdInspect(target) {
+    var r = ROOM_BY_ID[state.room];
+    if (state.enc) {
+      if (target) {
+        var d = DINOS[state.enc.key];
+        var shortKey = { compy: ['콤프'], dilo: ['딜로'], raptor: ['랩터', '벨로시'], trex: ['티라노', '렉스'] }[state.enc.key] || [];
+        var isDino = target.indexOf(d.name.replace(' 무리', '')) >= 0 || d.name.indexOf(target) >= 0;
+        for (var si = 0; si < shortKey.length; si++) if (target.indexOf(shortKey[si]) >= 0) isDino = true;
+        if (isDino) {
+          logLine(d.name + ' — 표정을 살필 틈도 없다. `공격` 아니면 `도망`/`숨기`다.', 'dino');
+          return false;
+        }
+      }
+      logLine('녀석을 앞에 두고 천천히 살펴볼 틈이 없다.', 'warn');
+      return false;
+    }
+    if (!canSee(r)) {
+      logLine('어두워서 아무것도 살펴볼 수 없다. 손전등을 켜 보자.', 'dim');
+      return false;
+    }
+    if (!target) {
+      var list = r.inspect ? r.inspect.map(function (e) { return e.names[0]; }).join(' / ') : '';
+      logLine('무엇을 살펴볼까? ' + (list ? '여기서 살펴볼 수 있는 것: ' + list : '이곳에 살펴볼 것은 없다.'), 'hint');
+      return false;
+    }
+    var e = findInspect(r, target);
+    if (!e) {
+      logLine('여기서 "' + target + '"은(는) 살펴볼 수 없다.', 'dim');
+      return false;
+    }
+    if (e.special) {
+      specialInspect(e, r);
+    } else {
+      logLine(e.text, 'desc');
+      if (e.clue) onClueFound(r, e);
+    }
+    worldActionDone({ noEnemy: true });
+    return true;
+  }
+
+  function cmdAct(target) {
+    var r = ROOM_BY_ID[state.room];
+    if (state.enc) { logLine('녀석이 앞을 막고 있다! 지금은 작동할 틈이 없다.', 'warn'); return false; }
+    if (!canSee(r)) { logLine('어두워서 아무것도 작동할 수 없다.', 'dim'); return false; }
+    var t = target || r.defaultAct || '';
+    if (!t) { logLine('여기서 작동할 것은 없다.', 'dim'); return false; }
+    if (target === '문' && r.id === 16) t = '캐비닛';
+    if (target === '자판기' && (r.id === 2 || r.id === 16)) return cmdShop();
+    return cmdInspect(t);
+  }
+
+  function cmdTake(target) {
+    var r = ROOM_BY_ID[state.room];
+    if (state.enc) { logLine('녀석을 앞에 두고 물건을 챙길 틈이 없다.', 'warn'); return false; }
+    if (!canSee(r)) {
+      logLine('어두워서 아무것도 줍지 못한다. 손전등을 켜거나 전력을 복구하자.', 'dim');
+      return false;
+    }
+    var fl = floorOf(state.room);
+    if (!fl.length) { logLine('이곳에 주울 것이 없다.', 'dim'); return false; }
+    var idx = -1;
+    if (!target) {
+      idx = 0;
+    } else {
+      var res = resolveItemName(target);
+      for (var i = 0; i < fl.length; i++) {
+        if (fl[i].name === res || fl[i].name === target || fl[i].name.indexOf(target) >= 0 || target.indexOf(fl[i].name) >= 0) { idx = i; break; }
+      }
+    }
+    if (idx < 0) {
+      var seen = {}, names = [];
+      fl.forEach(function (it) { if (!seen[it.name]) { seen[it.name] = true; names.push(it.name); } });
+      logLine('여기에 "' + target + '"은(는) 없다. 바닥: ' + names.join(', '), 'dim');
+      return false;
+    }
+    var it = fl.splice(idx, 1)[0];
+    var info = ITEMS[it.name];
+    addItem(it.name);
+    var extra = '';
+    if (info.kind === 'ammo') extra = ' 탄약 +2발 (현재 ' + state.shells + '발)';
+    else if (it.name === '손전등') extra = ' 배터리 ' + state.battery + '칸.';
+    else if (it.name === '샷건') extra = ' 샷건을 장착했다.';
+    else if (it.name === '테이저') extra = ' 충전 ' + state.taser + '회.';
+    else if (it.name === 'DNA 샘플') extra = ' — 진엔딩 필수품!';
+    var gained = 0;
+    if (!state.scored[it.uid]) {
+      state.scored[it.uid] = true;
+      gained = info.score || 40;
+      addScore(gained);
+    }
+    var expGain = (it.name === 'DNA 샘플') ? 20 : 5;
+    gainExp(expGain);
+    sfx('beep');
+    logLine('`' + it.name + '`을(를) 주웠다.' + extra + (gained ? ' (+' + gained + ' · EXP +' + expGain + ')' : ' (EXP +' + expGain + ')'), 'item');
+    worldActionDone({ noEnemy: true });
+    return true;
+  }
+
+  function cmdDrop(target) {
+    if (state.enc) { logLine('녀석을 앞에 두고 물건을 버릴 틈이 없다.', 'warn'); return false; }
+    if (!target) { logLine('무엇을 버릴까? (`버리기 구급약`)', 'dim'); return false; }
+    var name = resolveItemName(target);
+    if (!name || !hasItem(name)) { logLine('소지품에 "' + target + '"이(가) 없다.', 'dim'); return false; }
+    if (name !== '구급약' && name !== '예비 배터리' && name !== '고급 메디킷') {
+      logLine('`' + name + '`은(는) 중요한 물건이라 버릴 수 없다.', 'warn');
+      return false;
+    }
+    removeItem(name);
+    if (!state.floor[state.room]) state.floor[state.room] = [];
+    var uid = 'drop-' + state.room + '-' + name + '-' + (state.turns + 1);
+    state.scored[uid] = true;
+    state.floor[state.room].push({ uid: uid, name: name });
+    logLine('`' + name + '`을(를) 바닥에 내려놓았다.', 'dim');
+    worldActionDone({ noEnemy: true });
+    return true;
+  }
+
+  function toggleFlashlight(forceOn) {
+    if (!hasItem('손전등')) { logLine('손전등이 없다.', 'dim'); return false; }
+    var want = (typeof forceOn === 'boolean') ? forceOn : !state.flashlightOn;
+    if (want) {
+      if (state.battery <= 0) { logLine('손전등 배터리가 다 됐다. `사용 예비 배터리`로 갈아 끼우자.', 'warn'); return false; }
+      state.flashlightOn = true;
+      logLine('손전등을 켰다. (배터리 ' + state.battery + '칸)', 'good');
+    } else {
+      state.flashlightOn = false;
+      logLine('손전등을 껐다.', 'dim');
+    }
+    return true;
+  }
+
+  function equipWeapon(target) {
+    if (!target) {
+      logLine('현재 무기: ' + weaponLabel() + ' — `장착 샷건` / `장착 테이저` / `장착 전술 엽총` / `장착 맨손`', 'dim');
+      return false;
+    }
+    if (target.indexOf('맨손') >= 0 || target === '주먹') {
+      state.weapon = 'fists';
+      logLine('맨손으로 싸울 준비를 했다.', 'dim');
+      return true;
+    }
+    var name = resolveItemName(target);
+    var map = { '샷건': 'shotgun', '전술 엽총': 'tactical', '테이저': 'taser', '전기 충격봉': 'baton' };
+    if (map[name]) {
+      if (!hasItem(name)) { logLine(name + '이(가) 없다.', 'dim'); return false; }
+      state.weapon = map[name];
+      logLine(name + '을(를) 장착했다. — ' + weaponLabel(), 'good');
+      return true;
+    }
+    logLine('그런 무기는 없다. (`장착 샷건`, `장착 테이저`, `장착 전기 충격봉`, `장착 전술 엽총`, `장착 맨손`)', 'dim');
+    return false;
+  }
+
+  function cmdUse(target, hint) {
+    var r = ROOM_BY_ID[state.room];
+    if (hint === 'on') { toggleFlashlight(true); return false; }
+    if (hint === 'off') { toggleFlashlight(false); return false; }
+    if (!target) {
+      logLine('무엇을 사용할까? 예: `사용 구급약`, `켜기 손전등`, `사용 연료통`', 'hint');
+      return false;
+    }
+    var name = resolveItemName(target);
+    if (name === '손전등') { toggleFlashlight(); return false; }
+    if (!name || !hasItem(name)) {
+      logLine('`' + target + '`이(가) 소지품에 없다.', 'dim');
+      return false;
+    }
+    if (name === '구급약' || name === '고급 메디킷') {
+      if (state.hp >= state.maxHp && state.poisoned <= 0) { logLine('지금은 쓸 필요가 없다.', 'dim'); return false; }
+      var healAmt = name === '고급 메디킷' ? 80 : 35;
+      var before = state.hp;
+      state.hp = Math.min(state.maxHp, state.hp + healAmt);
+      var cured = state.poisoned > 0;
+      state.poisoned = 0;
+      removeItem(name);
+      sfx('heal');
+      logLine(name + '을(를) 사용했다. HP +' + (state.hp - before) + (cured ? ' · 중독 치료!' : '') + ' (HP ' + state.hp + '/' + state.maxHp + ')', 'good');
+      worldActionDone();
+      return true;
+    }
+    if (name === '예비 배터리') {
+      if (!hasItem('손전등')) { logLine('손전등이 없어 배터리를 쓸 수 없다.', 'dim'); return false; }
+      if (state.battery >= 20) { logLine('배터리가 이미 가득 찼다.', 'dim'); return false; }
+      state.battery = Math.min(20, state.battery + 8);
+      removeItem(name);
+      sfx('beep');
+      logLine('손전등 배터리를 갈아 끼웠다. (배터리 ' + state.battery + '칸)', 'good');
+      return true;
+    }
+    if (name === '연료통') {
+      if (state.enc) { logLine('녀석을 앞에 두고 연료를 넣을 틈이 없다.', 'warn'); return false; }
+      if (r.id !== 6) { logLine('연료통은 보조 발전소에서 사용할 수 있다.', 'dim'); return false; }
+      startGenerator();
+      worldActionDone({ noEnemy: true });
+      return true;
+    }
+    if (name === '보안 카드') {
+      if (r.id !== 16) { logLine('보안 카드는 무기고의 철제 캐비닛에 쓸 수 있다.', 'dim'); return false; }
+      return cmdAct('캐비닛');
+    }
+    if (name === '보트 열쇠') {
+      if (r.id !== 17) { logLine('보트 열쇠는 남부 선착장의 모터보트에 쓸 수 있다.', 'dim'); return false; }
+      logLine('시동 장치에 열쇠를 꽂았다. `출항`을 입력하면 배가 출발한다.', 'good');
+      return false;
+    }
+    if (name === '샷건' || name === '테이저' || name === '전기 충격봉' || name === '전술 엽총') {
+      return equipWeapon(name);
+    }
+    if (name === '케블라 조끼') {
+      logLine(state.armor === '케블라 조끼' ? '케블라 조끼를 착용 중이다. (방어 +' + armorDef() + ')' : '케블라 조끼를 착용했다.', 'good');
+      return false;
+    }
+    if (name === 'DNA 샘플') {
+      logLine('극저온 용기라 함부로 열 수 없다. 헬기까지 안전하게 들고 가자.', 'dim');
+      return false;
+    }
+    logLine('`' + name + '`은(는) 지금 사용할 수 없다.', 'dim');
+    return false;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     스탯 분배 · 상점 · 장비 강화
+     ══════════════════════════════════════════════════════════════ */
+  function cmdDistribute(arg) {
+    var st = state.stats;
+    if (!arg) {
+      logLine('[스탯] Lv.' + state.lv + ' · 스탯 포인트 ' + state.statPoints + 'p · EXP ' + state.exp + '/' + state.nextExp, 'desc');
+      logLine('힘 ' + st.str + ' (공격 +' + (st.str * 2) + ') · 체력 ' + st.vit + ' (최대 HP +' + (st.vit * 12) + ') · 민첩 ' + st.agi + ' (회피 +' + (st.agi * 4) + '% · 도망 +' + (st.agi * 3) + '%)', 'desc');
+      logLine('공격 보너스 +' + atkBonus() + ' · 방어 ' + defTotal() + ' · 최대 HP ' + state.maxHp + ' · 스태미나 ' + state.maxStamina, 'dim');
+      logLine('`분배 힘` / `분배 체력` / `분배 민첩` — 1포인트씩 투자', 'hint');
+      return false;
+    }
+    if (state.statPoints <= 0) { logLine('스탯 포인트가 없다. (레벨업 시 +2p)', 'dim'); return false; }
+    var key = null;
+    var low = arg.toLowerCase();
+    if (arg.indexOf('힘') >= 0 || arg.indexOf('공격') >= 0 || low.indexOf('str') >= 0) key = 'str';
+    else if (arg.indexOf('체력') >= 0 || arg.indexOf('생명') >= 0 || low.indexOf('hp') >= 0 || low.indexOf('vit') >= 0) key = 'vit';
+    else if (arg.indexOf('민첩') >= 0 || arg.indexOf('회피') >= 0 || low.indexOf('agi') >= 0 || low.indexOf('dex') >= 0) key = 'agi';
+    if (!key) { logLine('무엇에 투자할까? `분배 힘` / `분배 체력` / `분배 민첩`', 'dim'); return false; }
+    st[key] = (st[key] || 0) + 1;
+    state.statPoints--;
+    var beforeMax = state.maxHp;
+    recalcDerived();
+    if (key === 'vit') state.hp = Math.min(state.maxHp, state.hp + (state.maxHp - beforeMax));
+    sfx('beep');
+    var label = { str: '힘', vit: '체력', agi: '민첩' }[key];
+    logLine('스탯 포인트 1p를 ' + label + '에 투자했다. (남은 ' + state.statPoints + 'p)', 'good');
+    if (key === 'str') logLine('힘 ' + st.str + ' → 공격 보너스 +' + atkBonus(), 'hint');
+    if (key === 'vit') logLine('체력 ' + st.vit + ' → 최대 HP ' + state.maxHp + ' (현재 HP ' + state.hp + '/' + state.maxHp + ')', 'hint');
+    if (key === 'agi') logLine('민첩 ' + st.agi + ' → 회피 ' + Math.round(dodgeChance() * 100) + '% · 도망 +' + (st.agi * 3) + '% · 스태미나 ' + state.maxStamina, 'hint');
+    autosave();
+    updateAll();
+    return false;
+  }
+
+  function isShopRoom() { return state && (state.room === 2 || state.room === 16); }
+
+  function cmdShop() {
+    if (!isShopRoom()) {
+      logLine('여기에는 무인 보급 상점이 없다. 방문자 센터 로비나 무기고의 자판기를 찾자.', 'dim');
+      return false;
+    }
+    logLine('== 무인 보급 상점 — 보유 ' + state.credits + ' CR ==', 'room');
+    SHOP.forEach(function (s) {
+      var own = s.unique && hasItem(s.item) ? ' [보유]' : '';
+      logLine(' ' + s.no + '. ' + s.name + ' — ' + s.price + ' CR · ' + s.desc + own, 'desc');
+    });
+    logLine('보유: 강화 키트 ' + state.kits + ' · 보호 칩 ' + state.chips + ' · `구매 번호` 또는 `구매 이름` · `판매`(전리품 일괄)', 'hint');
+    return false;
+  }
+
+  function findShopItem(arg) {
+    var low = String(arg || '').toLowerCase().trim();
+    if (!low) return null;
+    if (/^\d+$/.test(low)) {
+      var n = parseInt(low, 10);
+      for (var k = 0; k < SHOP.length; k++) if (SHOP[k].no === n) return SHOP[k];
+      return null;
+    }
+    if (low === '메디킷') low = '고급 메디킷';
+    if (low === '배터리') low = '배터리';
+    for (var i = 0; i < SHOP.length; i++) {
+      var s = SHOP[i];
+      if (s.id === low || s.name.toLowerCase() === low || s.item.toLowerCase() === low) return s;
+    }
+    for (var j = 0; j < SHOP.length; j++) {
+      if (SHOP[j].name.toLowerCase().indexOf(low) >= 0 || low.indexOf(SHOP[j].name.toLowerCase()) >= 0) return SHOP[j];
+    }
+    return null;
+  }
+
+  function cmdBuy(arg) {
+    if (!isShopRoom()) { logLine('여기에는 상점이 없다. 방문자 센터 로비나 무기고에서 이용하자.', 'dim'); return false; }
+    if (!arg) { logLine('무엇을 살까? `구매 1` 또는 `구매 구급약` (`상점`으로 목록 보기)', 'hint'); return false; }
+    var s = findShopItem(arg);
+    if (!s) { logLine('상점에 그런 물건은 없다. `상점`으로 목록을 확인하자.', 'dim'); return false; }
+    if (s.unique && hasItem(s.item)) { logLine('`' + s.name + '`은(는) 이미 보유 중이다.', 'dim'); return false; }
+    if (state.credits < s.price) {
+      logLine('크레딧이 부족하다. 필요 ' + s.price + ' CR / 보유 ' + state.credits + ' CR', 'warn');
+      return false;
+    }
+    state.credits -= s.price;
+    addItem(s.item);
+    if (s.item === '전기 충격봉') state.weapon = 'baton';
+    if (s.item === '전술 엽총') state.weapon = 'tactical';
+    if (s.item === '케블라 조끼') state.armor = '케블라 조끼';
+    sfx('beep');
+    var extra = '';
+    if (s.item === '전기 충격봉' || s.item === '전술 엽총') extra = ' 장착했다.';
+    else if (s.item === '케블라 조끼') extra = ' 자동 착용했다. (방어 +' + armorDef() + ')';
+    else if (s.item === '산탄') extra = ' (탄약 ' + state.shells + '발)';
+    else if (s.item === '예비 배터리') extra = ' (배터리 아이템 +1)';
+    else if (s.item === '강화 키트') extra = ' (키트 ' + state.kits + '개)';
+    else if (s.item === '보호 칩') extra = ' (칩 ' + state.chips + '개)';
+    logLine('구매 완료! ' + s.name + ' (-' + s.price + ' CR · 남은 ' + state.credits + ' CR).' + extra, 'good');
+    autosave();
+    updateAll();
+    return false;
+  }
+
+  function cmdSell(arg) {
+    if (!isShopRoom()) { logLine('전리품은 무인 보급 상점(방문자 센터 로비·무기고)에서만 판매할 수 있다.', 'dim'); return false; }
+    if (!state.loot.length) { logLine('팔 전리품이 없다. (공룡을 처치하면 전리품이 떨어진다)', 'dim'); return false; }
+    var toSell = [];
+    var all = (!arg || arg === '전체' || arg === '모두' || arg === 'all');
+    if (all) {
+      toSell = state.loot.slice();
+    } else {
+      var names = Object.keys(LOOT);
+      var match = null;
+      for (var i = 0; i < names.length; i++) {
+        if (names[i].indexOf(arg) >= 0 || arg.indexOf(names[i]) >= 0) { match = names[i]; break; }
+      }
+      if (!match) { logLine('팔 수 있는 전리품이 아니다: "' + arg + '". (`판매`로 전체 판매, 또는 `판매 랩터 발톱`)', 'dim'); return false; }
+      for (var j = 0; j < state.loot.length; j++) if (state.loot[j] === match) toSell.push(match);
+      if (!toSell.length) { logLine('`' + match + '`은(는) 가지고 있지 않다.', 'dim'); return false; }
+    }
+    var counts = {};
+    var total = 0;
+    toSell.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; total += LOOT[n].sell; });
+    var remaining = state.loot.slice();
+    toSell.forEach(function (n) { var ix = remaining.indexOf(n); if (ix >= 0) remaining.splice(ix, 1); });
+    state.loot = remaining;
+    addCredits(total);
+    sfx('beep');
+    var parts = Object.keys(counts).map(function (n) { return n + ' ×' + counts[n] + '(+' + (LOOT[n].sell * counts[n]) + ' CR)'; });
+    logLine('전리품 판매 완료! ' + parts.join(', ') + ' → +' + total + ' CR (보유 ' + state.credits + ' CR)', 'good');
+    autosave();
+    updateAll();
+    return false;
+  }
+
+  function cmdEnhance(arg) {
+    if (state.enc) { logLine('녀석을 앞에 두고 강화할 틈이 없다.', 'warn'); return false; }
+    var raw = String(arg || '').trim();
+    var tokens = raw ? raw.split(/\s+/) : [];
+    var useChip = false;
+    var nameTokens = [];
+    tokens.forEach(function (tk) {
+      if (tk === '칩' || tk === '칩사용' || tk === '보호칩' || tk.toLowerCase() === 'chip') useChip = true;
+      else nameTokens.push(tk);
+    });
+    var namePart = nameTokens.join(' ').trim();
+    if (!namePart) {
+      logLine('== 장비 강화 작업대 ==', 'room');
+      logLine('보유 크레딧 ' + state.credits + ' CR · 강화 키트 ' + state.kits + ' · 보호 칩 ' + state.chips, 'dim');
+      logLine('무기: ' + weaponLabel(), 'desc');
+      logLine('방어구: ' + armorLabel(), 'desc');
+      logLine('성공 확률: +1 100% · +2 85% · +3 70% · +4 55% · +5 40%', 'hint');
+      logLine('비용: +1 30 · +2 70 · +3 130 · +4 220 · +5 340 CR (강화 키트 1개) · 실패 시 장비 파괴 없음', 'hint');
+      logLine('`강화 샷건` 처럼 입력 · 보호 칩 사용: `강화 샷건 칩` (확률 +15%)', 'hint');
+      return false;
+    }
+    var owned = [];
+    ENH_ITEMS.forEach(function (n) { if (hasItem(n)) owned.push(n); });
+    if (!owned.length) { logLine('강화할 장비가 없다. (무기·방어구를 먼저 구하자)', 'dim'); return false; }
+    var low = namePart.toLowerCase();
+    var target = null;
+    for (var i = 0; i < owned.length; i++) {
+      if (owned[i].toLowerCase() === low) { target = owned[i]; break; }
+    }
+    if (!target) {
+      for (var j = 0; j < owned.length; j++) {
+        if (owned[j].toLowerCase().indexOf(low) >= 0 || low.indexOf(owned[j].toLowerCase()) >= 0) { target = owned[j]; break; }
+      }
+    }
+    if (!target) { logLine('강화할 수 없는 장비다. 보유 장비: ' + owned.join(', '), 'dim'); return false; }
+    var cur = enhLv(target);
+    if (cur >= ENH_MAX) { logLine('`' + target + '`은(는) 이미 최대 강화 [+' + ENH_MAX + ']다.', 'hint'); return false; }
+    if (useChip && state.chips <= 0) { logLine('보호 칩이 없다. (상점에서 구매)', 'dim'); return false; }
+    var next = cur + 1;
+    var cost = ENH_COSTS[next];
+    var rate = Math.min(1, ENH_RATES[next] + (useChip ? 0.15 : 0));
+    if (state.credits < cost) {
+      logLine('크레딧이 부족하다. 강화 +' + next + ' 필요 ' + cost + ' CR / 보유 ' + state.credits + ' CR', 'warn');
+      return false;
+    }
+    if (state.kits < 1) {
+      logLine('강화 키트가 부족하다. 상점에서 `구매 강화 키트` (60 CR)', 'warn');
+      return false;
+    }
+    state.credits -= cost;
+    state.kits -= 1;
+    if (useChip) state.chips -= 1;
+    var pct = Math.round(rate * 100);
+    sfx('beep');
+    logLine('── 강화 시도: ' + target + ' +' + cur + ' → +' + next + ' (성공 확률 ' + pct + '%' + (useChip ? ' · 보호 칩 +15%' : '') + ') ──', 'you');
+    logLine('작업대 위에서 장비를 분해하고 다시 조립한다…', 'dim');
+    if (Math.random() < rate) {
+      state.enh[target] = next;
+      sfx('heal');
+      var isArmor = target === '케블라 조끼';
+      logLine('★ 강화 성공! ' + target + ' [+' + next + '] — ' + (isArmor ? '방어력 +2' : '공격력 +4') + ' ★ (남은 ' + state.credits + ' CR · 키트 ' + state.kits + ')', 'good');
+    } else {
+      sfx('warn');
+      logLine('…강화 실패! 장비는 무사하다. (크레딧 ' + cost + ' CR · 키트 1개 소모 · 남은 ' + state.credits + ' CR)', 'warn');
+      logLine(target + ' [+' + cur + '] 그대로 유지된다.', 'dim');
+    }
+    autosave();
+    updateAll();
+    return false;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     상태 · 임무 · 소지품 · 도움말
+     ══════════════════════════════════════════════════════════════ */
+  function cmdStatus() {
+    var r = ROOM_BY_ID[state.room];
+    var st = state.stats;
+    var lines = [
+      '┌─ 상태 ──────────────────────',
+      '│ Lv.' + state.lv + '  EXP ' + state.exp + '/' + state.nextExp + '  스탯 포인트 ' + state.statPoints + 'p',
+      '│ HP ' + state.hp + '/' + state.maxHp + '  스태미나 ' + state.stamina + '/' + state.maxStamina,
+      '│ 공격 +' + atkBonus() + '  방어 ' + defTotal() + '  (힘 ' + st.str + ' · 체력 ' + st.vit + ' · 민첩 ' + st.agi + ')',
+      '│ 크레딧 ' + state.credits + ' CR  키트 ' + state.kits + '  보호 칩 ' + state.chips,
+      '│ 위치 [' + pad2(r.id) + '] ' + r.name + '  턴 ' + state.turns + '  점수 ' + state.score,
+      '│ 무기 ' + weaponLabel() + ' · 테이저 ' + state.taser + '회 · 충격봉 ' + state.baton + '회',
+      '│ 방어구 ' + armorLabel() + ' · 손전등 ' + (state.flashlightOn ? 'ON' : 'OFF') + '(' + state.battery + '칸) · 중독 ' + (state.poisoned > 0 ? state.poisoned + '턴' : '없음'),
+      '│ 전력 ' + (state.power ? 'ON' : 'OFF') + ' · 발전기 ' + (state.generator ? 'ON' : 'OFF') + ' · 구조신호 ' + (state.signal ? 'ON' : 'OFF'),
+      '└────────────────────────────'
+    ];
+    if (state.loot.length) {
+      var c = {};
+      state.loot.forEach(function (n) { c[n] = (c[n] || 0) + 1; });
+      lines.splice(lines.length - 1, 0, '│ 전리품 ' + Object.keys(c).map(function (n) { return n + '×' + c[n]; }).join(', '));
+    }
+    lines.forEach(function (l) { logLine(l, 'box'); });
+    return false;
+  }
+
+  function cmdQuest() {
+    var q = [
+      '[임무 — 누블라 제7연구소 탈출]',
+      (state.power ? '[x]' : '[ ]') + ' ① 전력 복구 (연료통 → 보조 발전소 → 중앙 통제실 레버)',
+      (hasItem('DNA 샘플') ? '[x]' : '[ ]') + ' ② 냉동 보관고에서 DNA 샘플 확보',
+      (state.signal ? '[x]' : '[ ]') + ' ③ 통신탑 정상에서 구조 신호 송출',
+      '[ ] ④ 헬기 착륙장에서 탈출 (진엔딩)',
+      '※ 대안: 보트 열쇠 → 남부 선착장에서 `출항` (생존 엔딩)',
+      '※ 성장: EXP로 레벨업 → `분배 힘|체력|민첩` · 상점 `상점`/`구매`/`판매` · 장비 `강화` (+5)'
+    ];
+    q.forEach(function (l) { logLine(l, 'desc'); });
+    return false;
+  }
+
+  function cmdInventory() {
+    if (!state.inv.length) {
+      logLine('[소지품] 비어 있다.', 'dim');
+    } else {
+      var counts = {};
+      state.inv.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
+      var parts = Object.keys(counts).map(function (n) { return n + (counts[n] > 1 ? ' ×' + counts[n] : '') + enhTag(n); });
+      logLine('[소지품] ' + parts.join(', '), 'item');
+    }
+    logLine('무기: ' + weaponLabel() + ' · 방어구: ' + armorLabel() + ' · 탄약 ' + state.shells + '발 · 테이저 ' + (hasItem('테이저') ? state.taser + '회' : '없음') + ' · 충격봉 ' + (hasItem('전기 충격봉') ? state.baton + '회' : '없음'), 'dim');
+    logLine('손전등 ' + (hasItem('손전등') ? (state.flashlightOn ? 'ON/' : 'OFF/') + state.battery + '칸' : '없음') + ' · 크레딧 ' + state.credits + ' CR · 키트 ' + state.kits + ' · 보호 칩 ' + state.chips, 'dim');
+    if (state.loot.length) {
+      var lc = {};
+      state.loot.forEach(function (n) { lc[n] = (lc[n] || 0) + 1; });
+      logLine('[전리품] ' + Object.keys(lc).map(function (n) { return n + '×' + lc[n] + '(' + LOOT[n].sell + ' CR)'; }).join(', '), 'item');
+    }
+    return false;
+  }
+
+  function cmdHelp() {
+    var lines = [
+      '[명령어]',
+      '이동: 북(ㄴ/n) 남(ㅅ/s) 동(ㄷ/e) 서(ㅈ/w) 위(u) 아래(d) · 출구',
+      '탐색: 보기(l) · 조사 <대상> · 지도(map) · 주변',
+      '물건: 줍기 <물건> · 버리기 <물건> · 사용 <물건> · 켜기/끄기 · 소지품(i) · 장착 <무기>',
+      '전투: 공격(a) · 도망(flee) · 숨기(hide) · 열기/누르기/작동',
+      '성장: 상태(st) · 분배 힘|체력|민첩 · 임무(q)',
+      '상점: 상점(목록) · 구매 <번호|이름> · 판매 [전리품|전체]  (방문자 센터 로비·무기고)',
+      '강화: 강화 [장비] [칩] · 제련 — +1 100% / +2 85% / +3 70% / +4 55% / +5 40% (실패 시 파괴 없음)',
+      '시스템: 저장 · 불러오기 · 도움말(?) · 초기화(2단계 확인)',
+      '예: `조사 지프`, `사용 구급약`, `켜기 손전등`, `작동 스위치`, `구매 5`, `강화 샷건`, `출항`'
+    ];
+    lines.forEach(function (l) { logLine(l, 'desc'); });
+    return false;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     저장 · 불러오기 · 초기화
+     ══════════════════════════════════════════════════════════════ */
+  function readBest() {
+    var raw = rawGet(K_BEST);
+    if (raw) {
+      try {
+        var b = JSON.parse(raw);
+        if (b && typeof b.best === 'number' && b.best >= 0) return b;
+      } catch (e) {}
+    }
+    return { best: 0, ending: null, at: 0 };
+  }
+
+  function autosave() {
+    if (!state || state.ended) return;
+    var prev = rawGet(K_STATE);
+    if (prev) {
+      try {
+        var p = JSON.parse(prev);
+        if (validateState(p)) rawSet(K_BACKUP, prev);
+      } catch (e) {}
+    }
+    var js = JSON.stringify(state);
+    rawSet(K_STATE, js);
+    rawSet(K_META, JSON.stringify({
+      lastSavedAt: Date.now(), lv: state.lv, exp: state.exp, turns: state.turns,
+      room: state.room, score: state.score, hp: state.hp, credits: state.credits, bytes: js.length
+    }));
+    updateStorageBadge();
+  }
+
+  function loadSavedState() {
+    var raw = rawGet(K_STATE);
+    if (!raw) return { state: null, recovered: false, corrupt: false };
+    try {
+      var s = JSON.parse(raw);
+      if (validateState(s) && !s.ended) return { state: normalizeState(s), recovered: false, corrupt: false };
+    } catch (e) {}
+    var bak = rawGet(K_BACKUP);
+    if (bak) {
+      try {
+        var b = JSON.parse(bak);
+        if (validateState(b) && !b.ended) {
+          rawSet(K_STATE, bak);
+          return { state: normalizeState(b), recovered: true, corrupt: false };
+        }
+      } catch (e2) {}
+    }
+    rawRemove(K_STATE);
+    return { state: null, recovered: false, corrupt: true };
+  }
+
+  function cmdSave() {
+    if (!state || state.ended) return false;
+    autosave();
+    var r = ROOM_BY_ID[state.room];
+    logLine('저장했다. (Lv.' + state.lv + ' · 턴 ' + state.turns + ' · 점수 ' + state.score + ' · [' + pad2(r.id) + '] ' + r.name + ')', 'good');
+    return false;
+  }
+
+  function cmdLoad() {
+    var raw = rawGet(K_STATE);
+    var loaded = null;
+    if (raw) {
+      try {
+        var s = JSON.parse(raw);
+        if (validateState(s)) loaded = normalizeState(s);
+      } catch (e) {}
+    }
+    if (!loaded) { logLine('불러올 저장 기록이 없다.', 'dim'); return false; }
+    state = loaded;
+    gameActive = true;
+    hideOverlays();
+    clearLog();
+    logLine('── 불러오기 완료 (Lv.' + state.lv + ' · 턴 ' + state.turns + ' · 점수 ' + state.score + ') ──', 'sys');
+    describeRoom(ROOM_BY_ID[state.room]);
+    if (state.enc) logLine('[교전 중] ' + DINOS[state.enc.key].name + ' HP ' + state.enc.hp + '/' + state.enc.maxHp, 'dino');
+    updateAll();
+    return true;
+  }
+
+  function doResetWipe() {
+    rawRemove(K_STATE);
+    rawRemove(K_BEST);
+    rawRemove(K_META);
+    rawRemove(K_BACKUP);
+    resetPending = false;
+    state = null;
+    gameActive = false;
+    clearLog();
+    logLine('모든 저장·최고 기록을 초기화했다. (테마·소리 설정은 유지)', 'sys');
+    renderTitle();
+    showTitle();
+    updateAll();
+  }
+
+  function cmdReset(arg) {
+    if (arg === '확인' || arg === '확인!') {
+      if (!resetPending) {
+        logLine('먼저 `초기화`를 입력해 주세요.', 'dim');
+        return false;
+      }
+      doResetWipe();
+      return true;
+    }
+    resetPending = true;
+    logLine('정말 모든 저장·최고 기록을 초기화할까? 계속하려면 `초기화 확인`을 입력하세요.', 'warn');
+    return false;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     엔딩
+     ══════════════════════════════════════════════════════════════ */
+  function finishEnding(type) {
+    if (!state || state.ended) return;
+    var bonus = 0;
+    var growth = (state.lv - 1) * 50 + enhTotal() * 60;
+    if (type === 'heli') {
+      bonus = 1000 + Math.max(0, state.hp) * 10 + Math.max(0, 150 - state.turns) * 2;
+    } else if (type === 'boat') {
+      bonus = 500 + Math.max(0, state.hp) * 5;
+    }
+    bonus += growth;
+    state.ended = type;
+    state.endedAt = Date.now();
+    state.lastEnding = type;
+    state.score = Math.max(0, Math.floor(state.score + bonus));
+    var info = ENDINGS[type];
+
+    if (type === 'heli') {
+      sfx('ending');
+      logLine('', 'sys');
+      logLine('로터 소리가 점점 커진다. 구조 헬기가 착륙장 위로 내려앉는다!', 'good');
+      logLine('당신은 DNA 샘플을 안고 기체에 올랐다. 헬기가 섬을 벗어난다.', 'good');
+      logLine('★ TRUE ENDING — 헬기 탈출 (진엔딩) ★', 'room');
+    } else if (type === 'boat') {
+      sfx('ending');
+      logLine('', 'sys');
+      logLine('시동이 걸린다. 밧줄을 풀자 모터보트가 안개 속으로 미끄러져 나간다.', 'good');
+      logLine('★ SURVIVAL ENDING — 선착장 탈출 (생존 엔딩) ★', 'room');
+    } else {
+      logLine('', 'sys');
+      logLine('★ BAD ENDING — 조난 (배드 엔딩) ★', 'room');
+    }
+    logLine('엔딩 보너스 +' + bonus + ' (성장 보너스 +' + growth + ' 포함) · 최종 점수 ' + state.score, 'good');
+
+    var prevBest = readBest();
+    var isNew = state.score > (prevBest.best || 0);
+    if (isNew) {
+      rawSet(K_BEST, JSON.stringify({ best: state.score, ending: type, at: Date.now() }));
+    } else {
+      rawSet(K_BEST, JSON.stringify(prevBest));
+    }
+
+    rawRemove(K_STATE);
+    rawRemove(K_BACKUP);
+    rawSet(K_META, JSON.stringify({
+      lastEnding: type, lastScore: state.score, bonus: bonus, growth: growth, lv: state.lv,
+      turns: state.turns, hp: state.hp, endedAt: state.endedAt, at: Date.now()
+    }));
+
+    if (state.score > 0) {
+      try { if (window.ArcadeStats) window.ArcadeStats.reportScore(state.score); } catch (e) {}
+    }
+
+    showEndingOverlay(type, bonus, growth, isNew, prevBest.best || 0);
+    updateAll();
+  }
+
+  function showEndingOverlay(type, bonus, growth, isNew, prevBest) {
+    var info = ENDINGS[type];
+    document.getElementById('endBadge').textContent = '■ ' + info.badge + ' ■';
+    document.getElementById('endTitle').textContent = info.title;
+    document.getElementById('endSub').textContent = info.sub;
+    document.getElementById('endStory').textContent = info.story;
+    var lines = [
+      '최종 점수: ' + state.score.toLocaleString('ko-KR') + '점 (Lv.' + state.lv + ' · 장비 강화 합 +' + enhTotal() + ')',
+      '엔딩 보너스: +' + bonus.toLocaleString('ko-KR') + (type === 'heli' ? ' (헬기 +1,000 · HP×10 · 남은 턴×2)' : type === 'boat' ? ' (선착장 +500 · HP×5)' : ''),
+      '성장 보너스: +' + growth.toLocaleString('ko-KR') + ' (레벨×50 · 강화×60)',
+      '탐험 구역: ' + Object.keys(state.visited).length + '/18 · 턴 ' + state.turns + ' · HP ' + state.hp + '/' + state.maxHp + ' · 크레딧 ' + state.credits + ' CR'
+    ];
+    document.getElementById('endScore').textContent = lines.join('\n');
+    document.getElementById('endBest').textContent = isNew
+      ? '★ 신기록! 내 최고 ' + state.score.toLocaleString('ko-KR') + '점'
+      : '내 최고 기록: ' + Math.max(prevBest, state.score).toLocaleString('ko-KR') + '점';
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     HUD · 칩 · 오버레이
+     ══════════════════════════════════════════════════════════════ */
+  function updateHud() {
+    var lvEl = document.getElementById('hudLv');
+    var hpEl = document.getElementById('hudHp');
+    var scEl = document.getElementById('hudScore');
+    var crEl = document.getElementById('hudCr');
+    var rmEl = document.getElementById('hudRoom');
+    var flEl = document.getElementById('hudFlags');
+    if (!state) {
+      lvEl.textContent = '1';
+      hpEl.textContent = '100/100';
+      scEl.textContent = '0';
+      crEl.textContent = '0';
+      rmEl.textContent = '[01] 헬기 착륙장';
+      flEl.textContent = '전력 OFF';
+      flEl.className = 'hud-flag';
+      return;
+    }
+    lvEl.textContent = String(state.lv);
+    hpEl.textContent = state.hp + '/' + state.maxHp;
+    scEl.textContent = state.score.toLocaleString('ko-KR');
+    crEl.textContent = String(state.credits);
+    var r = ROOM_BY_ID[state.room];
+    rmEl.textContent = '[' + pad2(r.id) + '] ' + r.name;
+    var flags = [];
+    flags.push('전력 ' + (state.power ? 'ON' : 'OFF'));
+    if (hasItem('손전등')) flags.push('손전등 ' + (state.flashlightOn ? 'ON' : 'OFF'));
+    if (state.poisoned > 0) flags.push('중독 ' + state.poisoned);
+    flEl.textContent = flags.join(' · ');
+    flEl.className = 'hud-flag' + (state.power ? ' on' : '');
+  }
+
+  function updateChips() {
+    chipsEl.innerHTML = '';
+    if (!gameActive || !state || state.ended) return;
+    var list = [];
+    var r = ROOM_BY_ID[state.room];
+    var see = canSee(r);
+    if (state.enc && state.enc.hp > 0) {
+      list.push({ label: '공격', cmd: '공격', cls: 'danger' });
+      list.push({ label: '도망', cmd: '도망' });
+      if (state.enc.key === 'trex') list.push({ label: '숨기', cmd: '숨기', cls: 'warn' });
+      if (hasItem('고급 메디킷')) list.push({ label: '고급 메디킷', cmd: '사용 고급 메디킷' });
+      else if (hasItem('구급약')) list.push({ label: '구급약', cmd: '사용 구급약' });
+      if (hasItem('테이저') && state.weapon !== 'taser' && state.taser > 0) list.push({ label: '테이저', cmd: '장착 테이저' });
+      if (hasItem('전기 충격봉') && state.weapon !== 'baton' && state.baton > 0) list.push({ label: '충격봉', cmd: '장착 전기 충격봉' });
+      if (hasItem('샷건') && state.weapon !== 'shotgun' && state.shells > 0) list.push({ label: '샷건', cmd: '장착 샷건' });
+      if (hasItem('전술 엽총') && state.weapon !== 'tactical' && state.shells > 0) list.push({ label: '전술 엽총', cmd: '장착 전술 엽총' });
+    } else {
+      exitCmds(r).forEach(function (k) {
+        list.push({ label: DIR_LABEL[k], cmd: DIR_LABEL[k], cls: 'exit' });
+      });
+      if (!see) {
+        if (hasItem('손전등') && !state.flashlightOn && state.battery > 0) {
+          list.push({ label: '손전등 켜기', cmd: '켜기 손전등', cls: 'warn' });
+        }
+      } else {
+        var fl = floorOf(r.id);
+        if (fl.length) list.push({ label: '줍기', cmd: '줍기 ' + fl[0].name });
+        if (r.id === 3) {
+          if (!state.power) list.push({ label: '전력 스위치', cmd: '작동 스위치', cls: 'warn' });
+        } else if (r.id === 6) {
+          if (!state.generator) list.push({ label: '발전기', cmd: '조사 발전기', cls: 'warn' });
+        } else if (r.id === 15) {
+          list.push({ label: '발자국', cmd: '조사 발자국' });
+        } else if (r.id === 16) {
+          if (!state.armoryOpen) list.push({ label: '캐비닛', cmd: '조사 캐비닛', cls: 'warn' });
+        } else if (r.id === 17) {
+          if (hasItem('보트 열쇠')) list.push({ label: '출항', cmd: '출항', cls: 'warn' });
+          else list.push({ label: '보트', cmd: '조사 보트' });
+        } else if (r.id === 18) {
+          if (state.power && !state.signal) list.push({ label: '송신기 작동', cmd: '작동 송신기', cls: 'warn' });
+          else if (!state.power) list.push({ label: '송신기', cmd: '조사 송신기' });
+        } else if (r.id === 9) {
+          list.push({ label: '브라키오', cmd: '조사 브라키오사우루스' });
+        } else if (r.inspect && r.inspect.length) {
+          list.push({ label: '조사', cmd: '조사 ' + r.inspect[0].names[0] });
+        }
+      }
+      if (isShopRoom()) {
+        list.push({ label: '상점', cmd: '상점', cls: 'warn' });
+        if (state.loot.length) list.push({ label: '판매', cmd: '판매' });
+      }
+      if (state.statPoints > 0) list.push({ label: '분배 ' + state.statPoints + 'p', cmd: '분배', cls: 'warn' });
+      if (hasEnhanceable()) list.push({ label: '강화', cmd: '강화' });
+      list.push({ label: '지도', cmd: '지도' });
+      list.push({ label: '가방', cmd: '소지품' });
+      list.push({ label: '상태', cmd: '상태' });
+    }
+    for (var c = 0; c < list.length; c++) {
+      var ch = document.createElement('button');
+      ch.type = 'button';
+      ch.className = 'chip' + (list[c].cls ? ' ' + list[c].cls : '');
+      ch.textContent = list[c].label;
+      ch.setAttribute('data-cmd', list[c].cmd);
+      ch.addEventListener('click', function (ev) {
+        var cmd = ev.currentTarget.getAttribute('data-cmd');
+        execCommand(cmd, true);
+      });
+      chipsEl.appendChild(ch);
+    }
+  }
+
+  function updateAll() {
+    updateHud();
+    updateChips();
+    updateStorageBadge();
+  }
+
+  function showTitle() {
+    document.getElementById('titleOverlay').classList.remove('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+    inputEl.placeholder = '새 게임을 시작하세요';
+    updateStorageBadge();
+  }
+  function hideOverlays() {
+    document.getElementById('titleOverlay').classList.add('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+  }
+
+  function renderTitle(loaded) {
+    var l = loaded || loadSavedState();
+    var hasSave = !!(l.state && !l.state.ended);
+    var btnC = document.getElementById('btnContinue');
+    var saveInfo = document.getElementById('titleSaveInfo');
+    var bestInfo = document.getElementById('titleBestInfo');
+    if (hasSave) {
+      var r = ROOM_BY_ID[l.state.room];
+      saveInfo.innerHTML = '<b>이어하기 가능</b> · Lv.' + l.state.lv + ' · [' + pad2(r.id) + '] ' + r.name + ' · 턴 ' + l.state.turns + ' · 점수 ' + Number(l.state.score).toLocaleString('ko-KR') + ' · HP ' + l.state.hp + '/' + l.state.maxHp + ' · ' + l.state.credits + ' CR';
+      btnC.disabled = false;
+      btnC.textContent = '↺ 이어하기 — Lv.' + l.state.lv + ' [' + pad2(r.id) + '] ' + r.name;
+    } else {
+      saveInfo.textContent = '저장된 기록 없음 — 새 게임을 시작하세요';
+      btnC.disabled = true;
+      btnC.textContent = '↺ 이어하기';
+    }
+    var b = readBest();
+    if (b.best > 0) {
+      var e = ENDINGS[b.ending] ? ENDINGS[b.ending].title : '';
+      bestInfo.innerHTML = '내 최고 기록: <b>' + Number(b.best).toLocaleString('ko-KR') + '점</b>' + (e ? ' (' + e + ')' : '');
+    } else {
+      bestInfo.textContent = '내 최고 기록: 아직 없음';
+    }
+    if (l.recovered) logLine('⚠ 손상된 저장 데이터를 백업에서 복구했다.', 'warn');
+    if (l.corrupt) logLine('⚠ 손상된 저장 데이터를 읽지 못해 새 게임으로 시작한다. (복구 가능한 백업 없음)', 'warn');
+    resetNewConfirm();
+  }
+
+  function resetNewConfirm() {
+    newConfirmPending = false;
+    if (newConfirmTimer) { clearTimeout(newConfirmTimer); newConfirmTimer = null; }
+    var b = document.getElementById('btnNew');
+    if (b) b.textContent = '▶ 새 게임';
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     게임 시작 · 이어하기 · 재시작
+     ══════════════════════════════════════════════════════════════ */
+  function beginPlay() {
+    if (playCounted) return;
+    playCounted = true;
+    try { if (window.ArcadeStats) window.ArcadeStats.countPlay(); } catch (e) {}
+  }
+
+  function startNewGame() {
+    resetNewConfirm();
+    hideOverlays();
+    state = newState();
+    gameActive = true;
+    clearLog();
+    logLine('NUBLA ISLAND TERMINAL v1.1 — 세션 시작', 'sys');
+    logLine('폭풍이 지나간 섬. 헬기가 떠난 뒤 당신 혼자 남았다.', 'desc');
+    logLine('목표: 전력을 복구하고 DNA 샘플을 챙겨 통신탑으로 구조 신호를 보낸 뒤 헬기 착륙장으로. (`임무`)', 'hint');
+    inputEl.placeholder = '명령어 입력 (예: 보기, 북, 지도)';
+    beginPlay();
+    state.room = 0;
+    enterRoom(1);
+    if (!state.ended) autosave();
+    updateAll();
+    try { inputEl.focus(); } catch (e) {}
+  }
+
+  function continueGame() {
+    var l = loadSavedState();
+    if (!l.state) { renderTitle(l); logLine('이어할 저장 기록이 없다.', 'dim'); return; }
+    hideOverlays();
+    state = l.state;
+    gameActive = true;
+    clearLog();
+    logLine('── 이어하기 (Lv.' + state.lv + ' · 턴 ' + state.turns + ' · 점수 ' + state.score + ') ──', 'sys');
+    inputEl.placeholder = '명령어 입력 (예: 보기, 북, 지도)';
+    if (l.recovered) logLine('⚠ 손상된 저장을 백업에서 복구했다.', 'warn');
+    beginPlay();
+    describeRoom(ROOM_BY_ID[state.room]);
+    if (state.enc) logLine('[교전 중] ' + DINOS[state.enc.key].name + ' HP ' + state.enc.hp + '/' + state.enc.maxHp, 'dino');
+    updateAll();
+    try { inputEl.focus(); } catch (e) {}
+  }
+
+  function restartFromEnding() {
+    document.getElementById('endOverlay').classList.add('hidden');
+    startNewGame();
+  }
+
+  function backToTitle() {
+    document.getElementById('endOverlay').classList.add('hidden');
+    state = null;
+    gameActive = false;
+    renderTitle();
+    showTitle();
+    updateAll();
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     명령 파서 · 실행
+     ══════════════════════════════════════════════════════════════ */
+  function parseDir(s) {
+    var t = s.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (t.indexOf('go ') === 0) t = t.slice(3).trim();
+    else if (t.indexOf('이동 ') === 0) t = t.slice(3).trim();
+    else if (t.indexOf('가 ') === 0) t = t.slice(2).trim();
+    t = t.replace(/(쪽|으로|로가|로|가)$/g, '').trim();
+    var map = {
+      '북': 'N', '북쪽': 'N', 'ㅂ': 'N', 'ㄴ': 'N', 'n': 'N', 'north': 'N',
+      '남': 'S', '남쪽': 'S', 'ㅅ': 'S', 's': 'S', 'south': 'S',
+      '동': 'E', '동쪽': 'E', 'ㄷ': 'E', 'e': 'E', 'east': 'E',
+      '서': 'W', '서쪽': 'W', 'ㅈ': 'W', 'w': 'W', 'west': 'W',
+      '위': 'U', '위쪽': 'U', 'u': 'U', 'up': 'U', '올라가': 'U',
+      '아래': 'D', '아래쪽': 'D', '밑': 'D', 'd': 'D', 'down': 'D', '내려가': 'D'
+    };
+    return map[t] || null;
+  }
+
+  var VERBS = {
+    look: ['보기', '봐', '봐요', '둘러보기', '둘러봐', 'look', 'l', '주변', '주위'],
+    map: ['지도', '약도', 'map', 'm'],
+    inspect: ['조사', '살펴', '살펴봐', '살피기', '살펴보기', '확인', '찾기', 'examine', 'x', 'search', 'inspect'],
+    take: ['줍기', '주워', '줍는다', '획득', 'take', 'get', 'pick', '얻기'],
+    drop: ['버리기', '버려', 'drop'],
+    use: ['사용', '써', '이용', 'use', '마시기', '먹기', '켜기', '켜', '끄기', '꺼', 'on', 'off'],
+    inventory: ['소지품', '가방', '인벤', '소지', 'i', 'inv', 'items', 'inventory'],
+    equip: ['장착', '무기', 'equip'],
+    attack: ['공격', '때리기', '때려', '쏘기', '쏴', '친다', '사격', 'a', 'attack', 'hit', 'shoot', 'kill', '싸우기', '전투'],
+    flee: ['도망', '도망쳐', '후퇴', 'flee', 'run', 'escape', 'retreat'],
+    hide: ['숨기', '숨는다', '숨어', '은신', 'hide', 'sneak'],
+    act: ['열기', '열어', '누르기', '눌러', '작동', '작동해', '당기기', '당겨', 'open', 'activate', 'push', 'press'],
+    status: ['상태', '내정보', 'st', 'status', 'stat', '정보'],
+    quest: ['임무', '목표', 'q', 'quest', 'mission'],
+    distribute: ['분배', '스탯', '올리기', '투자', 'allocate'],
+    shop: ['상점', '목록', 'shop', 'store'],
+    buy: ['구매', '사기', 'buy', 'purchase'],
+    sell: ['판매', '팔기', 'sell'],
+    enhance: ['강화', '제련', 'upgrade', 'enhance'],
+    save: ['저장', 'save'],
+    load: ['불러오기', '불러와', '로드', 'load'],
+    help: ['도움말', '명령어', '도움', 'help', '?', 'h', '명령'],
+    reset: ['초기화', '리셋', 'reset'],
+    depart: ['출항', '탈출', '보트', '출발'],
+    exit: ['출구']
+  };
+
+  function verbOf(tok) {
+    if (!tok) return null;
+    for (var v in VERBS) {
+      if (VERBS[v].indexOf(tok) >= 0) return v;
+    }
+    return null;
+  }
+
+  function execCommand(raw, fromChip) {
+    raw = String(raw === undefined || raw === null ? '' : raw).trim();
+    if (!raw) return;
+    sfx('click');
+
+    if (!gameActive || !state) {
+      var low0 = raw.toLowerCase();
+      if (low0 === '시작' || low0 === '새게임' || low0 === '새 게임' || low0 === 'start' || low0 === '새') { startNewGame(); return; }
+      if (low0 === '이어하기' || low0 === 'continue') { continueGame(); return; }
+      logLine('타이틀 화면이다. `새 게임`을 누르거나 `시작`을 입력하세요.', 'dim');
+      return;
+    }
+
+    logLine('> ' + raw, 'you');
+    if (history[history.length - 1] !== raw) history.push(raw);
+    histIdx = -1;
+
+    if (state.ended) {
+      var lowE = raw.toLowerCase();
+      if (lowE === '다시' || lowE === '다시 시작' || lowE === '재시작' || lowE === 'restart') { restartFromEnding(); return; }
+      if (lowE === '타이틀' || lowE === 'title' || lowE === '메뉴') { backToTitle(); return; }
+      if (lowE === '도움말' || lowE === '?' || lowE === 'help') { cmdHelp(); return; }
+      if (lowE === '초기화' || lowE === '초기화 확인') { cmdReset(lowE === '초기화 확인' ? '확인' : ''); return; }
+      logLine('게임이 끝났다. `다시 시작` 또는 `타이틀`을 입력하세요.', 'dim');
+      return;
+    }
+
+    if (resetPending) {
+      if (raw === '초기화 확인' || raw === '초기화 확인!') { cmdReset('확인'); return; }
+      resetPending = false;
+      logLine('초기화를 취소했다.', 'dim');
+      if (raw === '초기화') { cmdReset(''); return; }
+    }
+
+    var dkey = parseDir(raw);
+    if (dkey) { cmdMove(dkey); return; }
+
+    var low = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+    var parts = low.split(' ');
+    var first = parts[0];
+    var rest = parts.slice(1).join(' ').trim();
+    var verb = verbOf(first);
+
+    if (verb === 'exit') { logLine('[출구: ' + exitLabel(ROOM_BY_ID[state.room]) + ']', 'exit'); logLine('이동: ' + exitCmds(ROOM_BY_ID[state.room]).map(function (k) { return DIR_LABEL[k] + '(' + k.toLowerCase() + ')'; }).join(' · '), 'hint'); return; }
+    if (verb === 'look') { cmdLook(); return; }
+    if (verb === 'map') { cmdMap(); return; }
+    if (verb === 'inspect') { cmdInspect(rest); return; }
+    if (verb === 'take') { cmdTake(rest); return; }
+    if (verb === 'drop') { cmdDrop(rest); return; }
+    if (verb === 'use') {
+      if (first === '켜기' || first === '켜' || first === 'on') { cmdUse(rest || '손전등', 'on'); return; }
+      if (first === '끄기' || first === '꺼' || first === 'off') { cmdUse(rest || '손전등', 'off'); return; }
+      cmdUse(rest, null);
+      return;
+    }
+    if (verb === 'inventory') { cmdInventory(); return; }
+    if (verb === 'equip') { equipWeapon(rest); return; }
+    if (verb === 'attack') { cmdAttack(rest); return; }
+    if (verb === 'flee') { cmdFlee(); return; }
+    if (verb === 'hide') { cmdHide(); return; }
+    if (verb === 'act') { cmdAct(rest); return; }
+    if (verb === 'status') { cmdStatus(); return; }
+    if (verb === 'quest') { cmdQuest(); return; }
+    if (verb === 'distribute') { cmdDistribute(rest); return; }
+    if (verb === 'shop') { cmdShop(); return; }
+    if (verb === 'buy') { cmdBuy(rest); return; }
+    if (verb === 'sell') { cmdSell(rest); return; }
+    if (verb === 'enhance') { cmdEnhance(rest); return; }
+    if (verb === 'save') { cmdSave(); return; }
+    if (verb === 'load') { cmdLoad(); return; }
+    if (verb === 'help') { cmdHelp(); return; }
+    if (verb === 'reset') { cmdReset(rest); return; }
+    if (verb === 'depart') { cmdDepart(); return; }
+
+    if (raw.indexOf('손전등') >= 0 && (raw.indexOf('켜') >= 0 || raw.indexOf('on') >= 0)) { cmdUse('손전등', 'on'); return; }
+    if (raw.indexOf('손전등') >= 0 && (raw.indexOf('꺼') >= 0 || raw.indexOf('off') >= 0)) { cmdUse('손전등', 'off'); return; }
+
+    logLine('그 명령어는 잘 모르겠어요. `보기`, `북`, `조사 지프`, `지도`, `상점`, `분배 힘`, `강화`, `도움말` 등을 쳐 보세요!', 'dim');
+  }
+
+  function cmdDepart() {
+    var r = ROOM_BY_ID[state.room];
+    if (state.enc) { logLine('녀석이 앞을 막고 있다! 배를 띄울 틈이 없다.', 'warn'); return false; }
+    if (r.id !== 17) { logLine('여기서는 출항할 수 없다. 남부 선착장으로 가야 한다.', 'dim'); return false; }
+    if (!hasItem('보트 열쇠')) { logLine('시동 장치가 비어 있다. 보트 열쇠가 필요하다.', 'warn'); return false; }
+    finishEnding('boat');
+    return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     이벤트 연결 · 부팅
+     ══════════════════════════════════════════════════════════════ */
+  document.getElementById('cmdForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = inputEl.value;
+    if (!v.trim()) return;
+    inputEl.value = '';
+    execCommand(v, false);
+  });
+
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!history.length) return;
+      if (histIdx < 0) histIdx = history.length - 1;
+      else histIdx = Math.max(0, histIdx - 1);
+      inputEl.value = history[histIdx];
+      try { inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length); } catch (er) {}
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (histIdx < 0) return;
+      histIdx++;
+      if (histIdx >= history.length) { histIdx = -1; inputEl.value = ''; }
+      else inputEl.value = history[histIdx];
+    }
+  });
+
+  document.getElementById('btnTheme').addEventListener('click', function () {
+    var order = ['crt', 'amber', 'sea'];
+    var nx = order[(order.indexOf(prefs.theme) + 1) % order.length];
+    setTheme(nx);
+    sfx('click');
+  });
+  document.getElementById('btnSfx').addEventListener('click', function () { toggleSfx(); });
+
+  ['themeCrt', 'themeAmber', 'themeSea'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme')); sfx('click'); });
+  });
+
+  document.getElementById('btnNew').addEventListener('click', function () {
+    var l = loadSavedState();
+    if (l.state && !newConfirmPending) {
+      newConfirmPending = true;
+      var b = document.getElementById('btnNew');
+      b.textContent = '⚠ 정말 새로 시작? 다시 누르기';
+      newConfirmTimer = setTimeout(resetNewConfirm, 2600);
+      return;
+    }
+    startNewGame();
+  });
+  document.getElementById('btnContinue').addEventListener('click', function () { continueGame(); });
+  document.getElementById('btnRestart').addEventListener('click', function () { restartFromEnding(); });
+  document.getElementById('btnBackTitle').addEventListener('click', function () { backToTitle(); });
+
+  function boot() {
+    storageOk = probeStorage();
+    prefs = loadPrefs();
+    applyTheme();
+    applySfxLabel();
+    if (!storageOk) {
+      updateStorageBadge();
+      logLine('⚠ 브라우저 저장이 차단되어 있다. 이번 판은 메모리에만 유지된다.', 'warn');
+    }
+    var l = loadSavedState();
+    pendingLoad = l;
+    logLine('NUBLA ISLAND TERMINAL v1.1 — 연결됨', 'sys');
+    logLine('타이틀에서 `▶ 새 게임` 또는 `↺ 이어하기`를 선택하세요.', 'dim');
+    renderTitle(l);
+    showTitle();
+    updateAll();
+  }
+
+  /* 검증용 읽기 전용 훅 (게임 상태를 바꾸지 않음) */
+  window.__mud = {
+    state: function () { return state ? JSON.parse(JSON.stringify(state)) : null; },
+    rooms: function () {
+      return ROOMS.map(function (r) {
+        return { id: r.id, key: r.key, name: r.name, exits: r.exits, dark: r.dark || null, items: r.items.slice() };
+      });
+    },
+    mapText: function () { return mapPlainText(); },
+    endings: function () { return { heli: 'TRUE ENDING', boat: 'SURVIVAL ENDING', bad: 'BAD ENDING' }; },
+    shop: function () { return SHOP.map(function (s) { return { no: s.no, name: s.name, price: s.price, item: s.item }; }); },
+    enhRules: function () { return { costs: ENH_COSTS, rates: ENH_RATES, max: ENH_MAX, bonus: ENH_BONUS }; },
+    stats: function () {
+      var A = window['Arcade' + 'Stats'];
+      return A ? { slug: A.slug, ns: A.ns, bestKey: A.bestKey, mode: A.mode, format: A.format } : null;
+    }
+  };
+
+  boot();
+})();
+</script>
+<script id="arcadeStatsScript">
+/* 🕹️ 파비 오락실 통합 로비 — 게임별 전체 최고 기록·플레이 수 (Abacus / CountAPI, 무료·가입 불필요)
+   · 로컬(localhost/127.0.0.1/file:)에서는 서버 호출을 건너뜀
+   · 4초 타임아웃 + 조용한 실패 + localStorage 마지막 값 폴백
+   · 전체 최고는 절대 하향 덮어쓰기하지 않음(로컬·서버 중 더 좋은 기록만 표시)
+   · 실패한 내 기록은 localStorage 재전송 큐에 보관 → 다음 판·재접속·네트워크 복구 때 재전송
+   · 순위 초기화 없이 실제 플레이만 반영 */
+(() => {
+  'use strict';
+  const SLUG = 'jurassic-mud';
+  const BEST_KEY = 'torutucal_arcade_jurassic-mud_best_v1';
+  const MODE = 'high';
+  const FORMAT = 'score';
+  const API = 'https://abacus.jasoncameron.dev';
+  const NS = 'torutucal-ship-it-arcade-' + SLUG;
+  const COUNTAPI = 'https://countapi.mileshilliard.com/api/v1';
+  const TIMEOUT_MS = 4000;
+  const PLAYS_CACHE = 'arcade_' + SLUG + '_plays_cache_v1';
+  const BEST_CACHE = 'arcade_' + SLUG + '_best_cache_v1';
+  const PENDING_KEY = 'arcade_' + SLUG + '_pending_best_v1';
+  const BLOCKED = { blocked: true };
+
+  const host = location.hostname;
+  const apiEnabled = location.protocol !== 'file:' &&
+    host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+
+  const playEl = document.getElementById('arcadePlayCount');
+  const bestEl = document.getElementById('arcadeGlobalBest');
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; }
+  }
+  function writeCache(key, n) {
+    try { localStorage.setItem(key, String(n)); } catch {}
+  }
+  function removeCache(key) {
+    try { localStorage.removeItem(key); } catch {}
+  }
+  function formatBest(v) {
+    if (v === null || !(v > 0)) return '—';
+    if (FORMAT === 'time') return (v / 100).toFixed(2) + '초';
+    if (FORMAT === 'percent') return Math.floor(v).toLocaleString('ko-KR') + '%';
+    return Math.floor(v).toLocaleString('ko-KR') + '점';
+  }
+  function hasBest(v) {
+    return v !== null && v !== undefined && v > 0;
+  }
+  function isBetter(score, best) {
+    if (!(score > 0)) return false;
+    if (!hasBest(best)) return true;
+    return MODE === 'high' ? score > best : score < best;
+  }
+
+  const state = {
+    plays: readCache(PLAYS_CACHE),
+    best: readCache(BEST_CACHE)
+  };
+
+  function paint() {
+    if (playEl) playEl.textContent = state.plays === null ? '—' : state.plays.toLocaleString('ko-KR');
+    if (bestEl) bestEl.textContent = formatBest(state.best);
+  }
+
+  async function callAbacus(path, opts) {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404 && opts && opts.zeroOn404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callCountApiGet() {
+    if (!apiEnabled) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/get/${BEST_KEY}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* 🛡️ /set 최후 방어 — 서버 latest · 화면 state.best · 영속 BEST_CACHE · 재전송 큐 중
+     어느 하나라도 score보다 좋은 기록을 보유하면 /set을 보내지 않는다.
+     (score === state.best인 방금 세운 정상 기록 업로드는 통과) */
+  async function callCountApiSet(score, latest) {
+    if (!apiEnabled) return null;
+    score = Math.floor(Number(score));
+    if (!(score > 0)) return BLOCKED;
+    const cached = readCache(BEST_CACHE);
+    const pending = readPending();
+    if (hasBest(latest) && isBetter(latest, score)) return BLOCKED;
+    if (hasBest(state.best) && isBetter(state.best, score)) return BLOCKED;
+    if (hasBest(cached) && isBetter(cached, score)) return BLOCKED;
+    if (hasBest(pending) && isBetter(pending, score)) return BLOCKED;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${COUNTAPI}/set/${BEST_KEY}?value=${encodeURIComponent(score)}`, {
+        method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const value = Number(data && data.value);
+      return Number.isFinite(value) ? Math.floor(value) : score;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function refreshPlays() {
+    const value = await callAbacus(`/get/${NS}/plays`, { zeroOn404: true });
+    if (value !== null && (state.plays === null || value >= state.plays)) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  let playSeq = 0;
+  async function countPlay() {
+    if (!apiEnabled) return;
+    const mySeq = ++playSeq;
+    const value = await callAbacus(`/hit/${NS}/plays`);
+    if (value === null) return;
+    if (mySeq === playSeq || state.plays === null || value > state.plays) {
+      state.plays = value;
+      writeCache(PLAYS_CACHE, value);
+      paint();
+    }
+  }
+
+  /* 🏆 전체 최고: 서버·로컬 중 더 좋은 기록만 표시(하향 덮어쓰기 금지)
+     · 실패한 내 기록은 localStorage 재전송 큐(PENDING_KEY)에 남겨 두었다가 다시 올림
+     · 다른 기기가 더 좋은 기록을 세웠으면 서버 값으로 승격하고 큐를 비움 */
+  let syncedBest = null;
+  let pendingBest = 0;
+  let activeBest = 0;
+  let bestBusy = false;
+  let sessionBrokeGlobal = false;
+
+  function normalize(raw) {
+    let v = Number(raw);
+    if (!Number.isFinite(v)) return 0;
+    if (FORMAT === 'time') v = Math.round(v * 100); // 초 → 1/100초 정수
+    else v = Math.floor(v);
+    if (!(v > 0)) return 0;
+    if (FORMAT === 'percent') v = Math.min(100, v);
+    return v;
+  }
+  function readPending() {
+    const v = readCache(PENDING_KEY);
+    return (v !== null && v > 0) ? Math.floor(v) : 0;
+  }
+  function writePending(v) {
+    if (v > 0) writeCache(PENDING_KEY, v);
+    else removeCache(PENDING_KEY);
+  }
+  function mergePending(score) {
+    if (!(score > 0)) return;
+    if (pendingBest === 0) pendingBest = score;
+    else pendingBest = MODE === 'high' ? Math.max(pendingBest, score) : Math.min(pendingBest, score);
+    writePending(pendingBest);
+  }
+  function adoptPersistedPending() {
+    const p = readPending();
+    if (p > 0 && (pendingBest === 0 || isBetter(p, pendingBest))) mergePending(p);
+    return pendingBest;
+  }
+  function mergeSynced(value) {
+    if (value === null) return;
+    if (!hasBest(value)) { if (syncedBest === null) syncedBest = 0; return; }
+    if (syncedBest === null || !hasBest(syncedBest) || isBetter(value, syncedBest)) syncedBest = value;
+  }
+  function displayGlobalBest(value) {
+    if (!hasBest(value)) return;
+    if (!hasBest(state.best) || isBetter(value, state.best)) {
+      state.best = value;
+      writeCache(BEST_CACHE, value);
+      paint();
+    }
+  }
+
+  async function refreshGlobalBest() {
+    const latest = await callCountApiGet();
+    if (latest === null) return;                    // 실패 시 캐시 값 유지
+    mergeSynced(latest);
+    displayGlobalBest(latest);                      // 서버가 더 좋을 때만 올림 — 하향 없음
+    if (adoptPersistedPending() > 0) flushBest();   // 못 올린 내 기록이 있으면 재전송
+  }
+
+  function queueBest(score) {
+    if (!apiEnabled || !(score > 0)) return;
+    if (hasBest(state.best) && isBetter(state.best, score)) return;   // 캐시된 더 좋은 기록 보호
+    if (syncedBest !== null && !isBetter(score, syncedBest)) return;  // 서버가 이미 같거나 더 좋음
+    if (activeBest > 0 && !isBetter(score, activeBest)) return;
+    mergePending(score);
+    flushBest();
+  }
+
+  async function flushBest() {
+    if (!apiEnabled || bestBusy) return;
+    bestBusy = true;
+    try {
+      adoptPersistedPending();
+      while (pendingBest > 0) {
+        const score = pendingBest;
+        pendingBest = 0;
+        activeBest = score;
+
+        // 1) 최신 전체 최고를 다시 읽어 동시 덮어쓰기 완화
+        const latest = await callCountApiGet();
+        if (latest === null) { mergePending(score); break; }   // 읽기 실패 → 큐에 보관
+        mergeSynced(latest);
+
+        if (hasBest(latest) && !isBetter(score, latest)) {
+          // 그 사이 서버가 같거나 더 좋은 기록을 보유 → /set 없이 서버 값으로 승격
+          sessionBrokeGlobal = false;
+          displayGlobalBest(latest);
+          writePending(pendingBest);   // 도중에 더 좋은 기록이 쌓였으면 유지
+          activeBest = 0;
+          continue;
+        }
+        if (pendingBest > 0 && isBetter(pendingBest, score)) {
+          // 대기 중 더 좋은 기록이 들어옴 → 그 기록만 올리면 됨
+          mergePending(score);
+          activeBest = 0;
+          continue;
+        }
+
+        // 2) 서버에 새 전체 최고 저장 (가드 통과 시에만)
+        const saved = await callCountApiSet(score, latest);
+        if (saved === BLOCKED) {
+          // 더 좋은 로컬·캐시·대기 기록이 있어 차단 → 이 score는 버림(더 좋은 기록은 유지)
+          writePending(pendingBest);
+          activeBest = 0;
+          if (pendingBest > 0) continue;
+          break;
+        }
+        if (saved === null) {
+          // 저장 실패: 표시·캐시는 그대로(하향 롤백 금지), 재전송 큐에 보관
+          mergePending(score);
+          activeBest = 0;
+          break;
+        }
+        const confirmed = MODE === 'high'
+          ? Math.max(saved, score)
+          : (saved > 0 && saved < score ? saved : score);
+        mergeSynced(confirmed);
+        sessionBrokeGlobal = true;
+        displayGlobalBest(confirmed);
+        writePending(pendingBest);
+        activeBest = 0;
+      }
+    } catch {
+      // 조용히 무시
+    } finally {
+      bestBusy = false;
+      activeBest = 0;
+    }
+  }
+
+  function reportScore(raw, recheck) {
+    const score = normalize(raw);
+    if (!(score > 0)) return sessionBrokeGlobal;
+
+    if (hasBest(state.best)) {
+      if (isBetter(score, state.best)) {
+        sessionBrokeGlobal = true;
+        state.best = score;
+        writeCache(BEST_CACHE, score);
+        paint();
+        queueBest(score);
+      } else if (recheck && (syncedBest === null || isBetter(score, syncedBest)) && !isBetter(state.best, score)) {
+        queueBest(score);
+      }
+    } else if (syncedBest === 0) {
+      // 서버가 비어 있음(404)을 확인한 경우 → 내 기록을 표시하고 서버에 저장
+      sessionBrokeGlobal = true;
+      state.best = score;
+      writeCache(BEST_CACHE, score);
+      paint();
+      queueBest(score);
+    } else {
+      // 전체 최고 미확인(GET 실패 등) → 서버에서 확인된 뒤에만 표시 (추정값으로 덮지 않음)
+      queueBest(score);
+    }
+    return sessionBrokeGlobal;
+  }
+
+  window.ArcadeStats = {
+    slug: SLUG,
+    ns: NS,
+    bestKey: BEST_KEY,
+    mode: MODE,
+    format: FORMAT,
+    countPlay,
+    reportScore,
+    refreshPlays,
+    refreshGlobalBest,
+    isNewGlobalRecord: () => sessionBrokeGlobal,
+    getState: () => ({ plays: state.plays, best: state.best, syncedBest, pendingBest, pendingStored: readPending() }),
+    _normalize: normalize,
+    _formatBest: formatBest,
+    _isBetter: isBetter,
+    _flushBest: flushBest,
+    _callCountApiSet: callCountApiSet,
+    _readPending: readPending
+  };
+
+  // 네트워크 복구·탭 복귀 시 실패했던 기록 재전송
+  window.addEventListener('online', () => { if (adoptPersistedPending() > 0) flushBest(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && adoptPersistedPending() > 0) flushBest();
+  });
+
+  paint();
+  refreshPlays();
+  refreshGlobalBest();
+  if (adoptPersistedPending() > 0) flushBest();
+})();
+</script>
+</body>
+</html>
