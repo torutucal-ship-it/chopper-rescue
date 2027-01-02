@@ -410,7 +410,7 @@
         '....H.........H.......',
         '##H####H###H######H###',
         '..H....H...H......H...',
-        '..H....H.$ H..G...H.$.',
+        '..H....H.$.H..G...H.$.',
         '..H.####H####.####H###',
         '..H.....H.........H...',
         'P.H..$..H.........H..G',
@@ -440,7 +440,7 @@
       map: [
         '...........E..........',
         '.$........$........$..',
-        '###H###.#####.####H###',
+        '###H#########.####H###',
         '...H..............H...',
         '...H---$--G---$---H...',
         '...H..............H...',
@@ -490,6 +490,7 @@
   let totalGold = 0;
   let collectedGold = 0;
   let exitRevealed = false;
+  let exitCells = new Set(); // 탈출 사다리로 확장된 칸(gy * COLS + gx) — 금괴를 다 모으면 채워진다
   let gameState = 'title'; // title, playing, cleared, dead, gameover, victory
   let lastTime = 0;
   let animTick = 0;
@@ -535,6 +536,7 @@
     totalGold = 0;
     collectedGold = 0;
     exitRevealed = false;
+    exitCells.clear();
     guardGrace = 1.0;
 
     for (let y = 0; y < ROWS; y++) {
@@ -588,9 +590,31 @@
     if (gx < 0 || gx >= COLS) return '@';
     if (gy < 0) return '.';
     if (gy >= ROWS) return '@';
+    if (exitCells.has(gy * COLS + gx)) return 'H';
     const t = grid[gy][gx];
     if (t === 'E') return exitRevealed ? 'H' : '.';
     return t;
+  }
+
+  function isExitLadderAt(gx, gy) {
+    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return false;
+    return exitCells.has(gy * COLS + gx) || (exitRevealed && grid[gy][gx] === 'E');
+  }
+
+  // 금괴를 모두 모아 탈출구가 열리면, 각 'E' 아래로 첫 단단한 발판(#/@)을 만날 때까지
+  // 빈 칸과 밧줄('-')을 탈출 사다리로 이어 준다. 원본 grid의 'E'는 그대로 두고 exitCells로 관리한다.
+  function revealExitLadders() {
+    exitCells.clear();
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (grid[y][x] !== 'E') continue;
+        for (let yy = y + 1; yy < ROWS; yy++) {
+          const t = grid[yy][x];
+          if (isSolid(t) || t === 'H' || t === '$' || isHoleAt(x, yy)) break;
+          exitCells.add(yy * COLS + x);
+        }
+      }
+    }
   }
 
   function isSolid(t) {
@@ -611,6 +635,21 @@
     if (t === 'H') return true;
     if (forPlayer && guardInHoleAt(gx, gy)) return true;
     return false;
+  }
+
+  // 몸이 사다리 열에 닿았는지(2px 여유) 보고 가장 가까운 사다리 열을 찾는다.
+  // 순수 위(▲)든 대각선 위(↗·↖)든 사다리 열에 닿은 채 위로 밀면 바로 스냅해 오른다.
+  const LADDER_SNAP = TILE - 2;
+  function findLadderGx(rowY, gx) {
+    let best = null;
+    let bestDist = LADDER_SNAP + 1;
+    for (const cand of [gx, Math.floor(player.x / TILE), Math.floor((player.x + TILE - 1) / TILE)]) {
+      if (cand < 0 || cand >= COLS) continue;
+      if (tileAt(cand, rowY) !== 'H') continue;
+      const d = Math.abs(player.x - cand * TILE);
+      if (d <= LADDER_SNAP && d < bestDist) { best = cand; bestDist = d; }
+    }
+    return best;
   }
 
   function dig(dir) {
@@ -690,21 +729,9 @@
     const here = tileAt(gx, gy);
     const below = tileAt(gx, gy + 1);
 
-    // Find nearby ladder column within 14px for forgiving touch/joystick climbing
-    let ladderGx = null;
-    for (const cand of [gx, Math.floor(player.x / TILE), Math.floor((player.x + TILE - 1) / TILE)]) {
-      if (tileAt(cand, gy) === 'H' && Math.abs(player.x - cand * TILE) <= 14) {
-        ladderGx = cand;
-        break;
-      }
-    }
-    let belowLadderGx = null;
-    for (const cand of [gx, Math.floor(player.x / TILE), Math.floor((player.x + TILE - 1) / TILE)]) {
-      if (tileAt(cand, gy + 1) === 'H' && Math.abs(player.x - cand * TILE) <= 14) {
-        belowLadderGx = cand;
-        break;
-      }
-    }
+    // Find nearby ladder column (forgiving snap): up, or diagonal ↗·↖ while touching a ladder column, grabs it
+    const ladderGx = findLadderGx(gy, gx);
+    const belowLadderGx = findLadderGx(gy + 1, gx);
 
     const alignedX = Math.abs(player.x - gx * TILE) < 10;
     const alignedY = Math.abs(player.y - gy * TILE) < 10;
@@ -795,6 +822,7 @@
         setTimeout(() => beep(880, 0.1), 60);
         if (collectedGold >= totalGold && !exitRevealed) {
           exitRevealed = true;
+          revealExitLadders();
           beep(523, 0.08);
           setTimeout(() => beep(659, 0.08), 80);
           setTimeout(() => beep(784, 0.14), 160);
@@ -928,6 +956,52 @@
     });
   }
 
+  function drawExitLadderCell(px, py, gx, gy) {
+    const pulse = 0.5 + 0.5 * Math.sin(animTick * 6 + gy * 0.55);
+    // 밝은 에메랄드·금색 발광 배경
+    ctx.fillStyle = `rgba(52, 211, 153, ${(0.16 + 0.16 * pulse).toFixed(3)})`;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = `rgba(253, 224, 71, ${(0.10 + 0.14 * pulse).toFixed(3)})`;
+    ctx.fillRect(px + 3, py, TILE - 6, TILE);
+    // 사다리 기둥(금색↔에메랄드로 반짝임)
+    ctx.fillStyle = pulse > 0.5 ? '#fde047' : '#6ee7b7';
+    ctx.fillRect(px + 4, py, 3, TILE);
+    ctx.fillRect(px + TILE - 7, py, 3, TILE);
+    // 발판
+    ctx.fillStyle = '#34d399';
+    for (let r = 4; r < TILE; r += 8) {
+      ctx.fillRect(px + 4, py + r, TILE - 8, 2);
+    }
+    // 위로 흐르는 반짝임
+    const sp = (animTick * 1.3 + gy * 0.37) % 1;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(0.85 * (1 - sp)).toFixed(3)})`;
+    ctx.fillRect(px + 6 + ((gx * 7 + gy * 5) % 3) * 6, py + 2 + sp * (TILE - 6), 2, 3);
+  }
+
+  function drawExitBadge(ex) {
+    const label = 'EXIT ▲';
+    ctx.save();
+    ctx.font = "bold 10px 'Galmuri11', 'Pretendard', sans-serif";
+    const tw = Math.ceil(ctx.measureText(label).width) + 10;
+    const th = 13;
+    const cx = Math.max(tw / 2 + 2, Math.min(canvas.width - tw / 2 - 2, ex * TILE + TILE / 2));
+    const bx = Math.round(cx - tw / 2);
+    const by = 1 + Math.round(Math.sin(animTick * 5) * 1);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 4);
+    else ctx.rect(bx, by, tw, th);
+    ctx.fillStyle = 'rgba(4, 22, 16, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.fillStyle = '#070a12';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -961,11 +1035,15 @@
           ctx.fillStyle = '#64748b';
           ctx.fillRect(px + 4, py + 4, 4, 4);
         } else if (t === 'H') {
-          ctx.fillStyle = '#eab308';
-          ctx.fillRect(px + 5, py, 3, TILE);
-          ctx.fillRect(px + TILE - 8, py, 3, TILE);
-          for (let r = 4; r < TILE; r += 8) {
-            ctx.fillRect(px + 5, py + r, TILE - 10, 2);
+          if (exitRevealed && isExitLadderAt(x, y)) {
+            drawExitLadderCell(px, py, x, y);
+          } else {
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(px + 5, py, 3, TILE);
+            ctx.fillRect(px + TILE - 8, py, 3, TILE);
+            for (let r = 4; r < TILE; r += 8) {
+              ctx.fillRect(px + 5, py + r, TILE - 10, 2);
+            }
           }
         } else if (t === '-') {
           ctx.fillStyle = '#94a3b8';
@@ -976,6 +1054,15 @@
           ctx.fillRect(px + 6, py + 14 + bob, TILE - 12, 11);
           ctx.fillStyle = '#fde047';
           ctx.fillRect(px + 8, py + 11 + bob, TILE - 16, 5);
+        }
+      }
+    }
+
+    // Revealed exit ladder: EXIT ▲ badge on top of each exit column
+    if (exitRevealed) {
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (grid[y][x] === 'E') drawExitBadge(x);
         }
       }
     }
